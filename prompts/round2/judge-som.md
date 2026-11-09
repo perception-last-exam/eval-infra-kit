@@ -22,7 +22,7 @@ You are not grading the reconstruction and you are not estimating the real value
 The manifest can list thousands of entities, so read it with code rather than opening the file:
 1. Print the top-level fields.
 2. Print one line per entity: `id`, `name`, `parent` and `description`.
-3. Find every entity the measurement above could refer to. Search names and descriptions for its words and their synonyms. Then follow `parent` to the parts nested under each match, and `relations` to what sits on or in it.
+3. Find every entity the measurement above could refer to. Search `id`, `name` and `description` for its words and their synonyms (a "brush" may be indexed as a "toothbrush"). Match whole words: a word inside another object's name is not a match ("peach_plate" is a plate, not a peach). Then follow `parent` to the parts nested under each match, and `relations` to what sits on or in it. Many manifests have no `relations`; where they are missing or do not settle where something is, decide from the geometry (see "Where things are" below).
 4. Note each candidate's `id` and `scene_path`. These are what you bind and measure in the steps below.
 
 Use the manifest to decide what is what, and for declared values: mass, density, material, composition and temperature. Never report its geometric numbers (`bbox_m`, `landmarks`, `joints`, `volume_m3`, lengths, radii). Measure those from the geometry.
@@ -37,7 +37,7 @@ Use the manifest to decide what is what, and for declared values: mass, density,
 - **`particles/<id>.npz`** (optional): for moving liquids or granular material, `pos` (frames × particles × 3) and `volume_m3`.
 - **`render.mp4`, `NOTES.md` and `src/`:** the model's own render, notes and code. Use them to understand what is what, but never take a number from them.
 
-An entity's geometry is its scene object (Blender object, USD prim or glTF node) plus everything nested under it, with modifiers, transforms and animation applied at the frame you measure. Coordinates are world meters.
+An entity's geometry is its scene object (Blender object, USD prim or glTF node) plus everything nested under it, plus the geometry of every entity whose `parent` chain in the manifest leads to it (parts are not always nested in the scene file), with modifiers, transforms and animation applied at the frame you measure. Coordinates are world meters.
 
 ## How to work
 
@@ -48,7 +48,8 @@ An entity's geometry is its scene object (Blender object, USD prim or glTF node)
    - If it names a moment ("at the end", "after the pour"), find that moment in the reconstruction's own timeline and record which frame you used.
    - Otherwise use frame 0, or the static state.
 4. **Bind.** Decide which entities and which surface points the words refer to.
-   - Start from the candidates you found in the manifest. Choose among them by their names, descriptions, parents and relations, then confirm with the geometry. When text is not enough, render the scene from a few views with each candidate in its own color, and look.
+   - Start from every candidate you found in the manifest, not just the first plausible one; you will list them all in `candidates`. Choose among them by their names, descriptions, parents and relations, then confirm with the geometry. When text is not enough, render the scene from a few views with each candidate in its own color, and look.
+   - When the description picks an object out by what it holds, carries or touches ("the saucepan that holds the soup"), check that relation in the geometry, for example which container's interior the contents' mesh lies in. Names and descriptions alone can mislead.
    - If nothing in the manifest matches, look through the scene file for an object the manifest did not index before you report `missing`.
    - To match the marks in `som.png` to entities, render the reconstruction from a similar viewpoint and compare.
    - "Above", "height", "vertical", "horizontal" and "lying flat" use the manifest's up direction: `up_axis`, or the `up` vector.
@@ -68,12 +69,27 @@ An entity's geometry is its scene object (Blender object, USD prim or glTF node)
 - **Length along something flexible** (cable, strap, cloth edge): the length along its centerline between the stated ends. Use the curve if it is a curve; otherwise extract the centerline from the mesh.
 - **Volume:** the enclosed volume of a closed mesh.
   - A liquid or granular material: the volume of its own mesh.
-  - A container's capacity: the volume of its interior up to the rim.
+  - A container's capacity: the volume of its interior up to the rim, with the rim opening closed by a flat cap. This is how capacity is defined, not a fallback, so it is not `approximate`.
+  - Check a capacity before you report it: for a round container it lies between the volume of a cone and of a cylinder with the same inner rim diameter and inner depth. If it does not, your interior surface or cap is wrong; fix it.
   - If the mesh is not closed, close the opening as simply as possible and mark the result `approximate`.
 - **Mass or weight:** the sum of `mass_kg` over the entities the description covers, in the unit asked.
   - An entity's mass includes its parts but not its contents: a full bottle is the bottle plus the liquid.
   - If `mass_kg` is missing, use density × the volume of the geometry and mark the result `approximate`.
+- **Centre of mass or balance point:** the mass-weighted average of the centroids of every entity the description covers, including all their parts.
+  - An entity's own mass is its `mass_kg` minus the `mass_kg` of its parts. Spread it evenly through the entity's own closed mesh, so it sits at that mesh's volume centroid.
+  - Contents are not included, as for mass.
+  - If `mass_kg` is missing, or an entity's parts add up to more than its own `mass_kg`, use density × volume for every mesh of the object instead and mark the result `approximate`.
+  - A balance point "measured along" a direction or a line is the distance from the named end point to the centre of mass, projected onto that direction or line.
 - **Declared properties** (temperature, material, composition): read the declared value from the manifest.
+- **Where things are** ("in", "inside", "on", "standing in", "lying in"): decide from the geometry; `relations` are only a hint.
+  - A thing's outline seen from above is the convex hull of its geometry projected onto the horizontal plane.
+  - Something is in a container if its lowest point lies inside the container's outline seen from above, or within 1 cm of it, and below the container's rim.
+  - Something is on a surface if its lowest point lies inside the surface's outline seen from above and no more than 2 cm above it, or if it rests on something that is.
+  - Left and right are as seen facing the reference object from its front.
+  - Apply these tests as written, whatever the object's orientation: something lying across a container is in it if its lowest point passes the test.
+- **Counts:** count separate objects that match the description.
+  - An entity whose `parent` is another matched entity is a part of it, not another object.
+  - Never count contents (liquids, powders, residue, drops), labels, or caps and lids attached to an object, and never count the container itself.
 - **Pixel distance in a frame:** project both 3D points through `camera.json` at that frame and take the distance between them in pixels.
 - **Visible pixel area in a frame:** the number of pixels at that frame whose nearest visible surface belongs to the object, so anything else in the scene can block it. Either cast one ray through each pixel center, at the video's resolution through `camera.json`, or render an object-index pass with no anti-aliasing.
 - **Focal length:** `fx` of `K` at the frame, in pixels.
@@ -90,6 +106,7 @@ An entity's geometry is its scene object (Blender object, USD prim or glTF node)
   - Distances, sizes, gaps, heights, angles, lengths, volumes and pixel measures come from the geometry and the camera.
   - Never take them from numbers written in `manifest.json` (`bbox_m`, `landmarks`, `joints`, `volume_m3`, lengths, radii), in `NOTES.md` or in the code.
   - Declared values count only for what geometry cannot show: mass, density, material, composition and temperature.
+  - A centre of mass is computed from the geometry and the declared masses as described above, never read from a declared value such as `physics:centerOfMass`.
 - **Your files.** Write everything (`measure.py`, `result.json`, renders, scratch files) in this folder. Never write inside `submission/` or outside this folder.
 - **Do not repair the reconstruction.** Measure it as it is: do not move, rescale or remodel anything.
 - **Missing things.**
@@ -108,6 +125,10 @@ An entity's geometry is its scene object (Blender object, USD prim or glTF node)
   "status": "ok",
   "frame": 0,
   "entities": ["tape_measure", "battery_pack"],
+  "candidates": [
+    {"id": "tape_measure", "used": true, "why": "the only tape measure; its hook tip is point A"},
+    {"id": "measuring_tape_case", "used": false, "why": "the case of the same tape measure, not its hook"}
+  ],
   "points_m": {"A": [0.181, -0.052, 0.763], "B": [0.534, 0.102, 0.766]},
   "method": "what you bound and how you computed it, in one or two sentences",
   "notes": ""
@@ -116,6 +137,7 @@ An entity's geometry is its scene object (Blender object, USD prim or glTF node)
 
 - **`unit`:** the unit of `value`.
 - **`entities`:** the manifest `id` of every entity you measured or summed.
+- **`candidates`:** every entity you considered for each thing the description names, including the ones you rejected, each with `used` and a one-line reason. List all plausible matches (every liquid when the description names a liquid, every jar when it counts jars), not only the one you chose.
 - **`status`:** one of
   - `ok`;
   - `approximate`: a part or point was located on coarser geometry;
