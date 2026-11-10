@@ -4,11 +4,12 @@ Based on the video `input.mp4` in this folder, recreate {RECONSTRUCTION_BOUND} a
 
 Make the highest-quality, most fine-grained reconstruction you can. Reconstruct every object meticulously, true to its real shape, color, pattern, texture, transparency, reflectivity, size, material, composition, volume, mass, density, temperature, orientation, the opening of hinged parts, the bending of flexible things, and position relative to everything else, including how any of these change during the video. Metric accuracy comes first.
 
-After you finish, hidden questions about this scene will be answered by measuring your reconstruction. They can be about any object or part within the bound. Anything missing from your reconstruction cannot be measured and counts as wrong.
+After you finish, hidden questions about this scene will be answered by measuring your reconstruction. They can be about any required object or part within the bound. Anything required but missing from your reconstruction cannot be measured and counts as wrong.
 
 ## What to reconstruct
 
-- **Objects.** Every object within the bound is its own object, never merged with another. Anything that is not bound or fixed to something else is a separate object. Things outside the bound are optional.
+- **Human exclusion.** If any real people or human body parts appear in `input.mp4`, including partial views such as hands, arms, faces or feet, exclude them from the 3D scene, `manifest.json` and every frame of `render.mp4`. This applies even when they are within the reconstruction bound or interact with objects. Reconstruct the objects they hold or move, including those objects' motion, while omitting the people and body parts. Do not preserve their appearance in textures, reflections or composited video.
+- **Objects.** Every remaining object within the bound is its own object, never merged with another. Anything that is not bound or fixed to something else is a separate object. Things outside the bound are optional.
 - **Parts.** Wherever the video shows them, model an object's parts as separate children of that object: lids, caps, handles, buttons, hooks, plugs, legs, drawers, doors, wheels. Small and thin things count.
 - **Geometry.** Real 3D geometry at true scale. Solid things are closed (watertight) meshes. Containers have their real wall thickness and an open interior, so their capacity can be measured. Billboards, image planes, point clouds and Gaussian splats are not accepted as final geometry.
 - **Placement.** Objects resting on something touch it, nothing floats or passes through anything else, and real gaps stay open.
@@ -17,7 +18,7 @@ After you finish, hidden questions about this scene will be answered by measurin
 - **Physical properties.** For every object and part, record its material, density and mass; for anything noticeably hotter or colder than the room, its temperature; for mixtures (drinks, food, alloys, fabric blends), its composition.
 - **Joints.** For anything hinged, sliding or articulated, robots included, model the moving parts separately and record each joint: its type, axis, pivot and current value.
 - **Camera.** Recover the camera's intrinsics and its pose at every frame of the video.
-- **Motion.** If anything moves or changes shape during the video, animate it so that the scene matches the video at every frame.
+- **Motion.** If any included object moves or changes shape during the video, animate it so that the scene matches the video at every frame, with real people and human body parts omitted.
 - **Appearance.** Match each object's color, pattern, texture, transparency and reflectivity.
 
 ## Coordinate system
@@ -127,6 +128,7 @@ Add these when they apply:
 
 ### render.mp4
 - **Source.** An H.264 MP4 rendered from the scene through `camera.json`, with any renderer.
+- **Human exclusion.** No real people or human body parts may appear in any rendered frame, even if they appear in the corresponding input frame.
 - **Match the input.** Same frame count, frame rate and resolution as `input.mp4`; check both with `ffprobe -count_frames`.
 - **Engine.** Any render engine and quality.
 
@@ -151,7 +153,8 @@ Use whatever helps, and install what is missing, preferably into a virtual envir
 - **Internet.** Use it only to install software and read documentation. Never look up the objects in this scene, their products or their specifications.
 - **Work alone.** Nobody will answer questions, so make reasonable assumptions, write them in NOTES.md, and keep going until you are done.
 - **Before finishing:**
-  - compare renders of your scene against video frames from across the whole video, and fix what disagrees;
+  - compare renders of your scene against video frames from across the whole video, and fix what disagrees, allowing for the deliberate exclusion of real people and human body parts;
+  - confirm that no real people or human body parts are included in the scene, manifest or rendered video;
   - reopen the scene file in a fresh process and confirm that every manifest entity resolves to its geometry and that its `bbox_m` matches;
   - confirm that `camera.json` has one entry per video frame;
   - confirm that `render.mp4` matches `input.mp4` in frame count, frame rate and resolution.
