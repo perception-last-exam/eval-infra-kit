@@ -6,7 +6,9 @@ Machine: Ubuntu 22.04, kernel 5.15, Docker 25.0.3 (rootful, NVIDIA runtime), 8 R
 
 - **Scripted suite: 25 of 25** with `R2S_BACKEND=docker` (`tests/results-docker.json`).
 - **Codex 0.172.0, ChatGPT login, `gpt-6-luna` low: 4 of 4** (single, abort/resume, runner crash/resume, three in parallel; `tests/results-agents-codex-docker.json`). Scores 0.85 to 1.0, about 60 s each. Codex's own bubblewrap sandbox stayed on. Hosts used: `chatgpt.com`, `ab.chatgpt.com`, `pypi.org`, `files.pythonhosted.org`; refused: `*.oaiusercontent.com` (as on Apptainer). Host login unchanged, no credentials left in trial folders.
-- **Claude Code against the real service: not run.** No `claude setup-token` token or API key on this machine either. Workspace id is in `ANTHROPIC_WORKSPACE_ID`, which `agents.py` now reads.
+- **Claude Code 2.1.333 against the real service, `setup-token` login, `claude-haiku-5-5` low: 4 of 4** (same four tests; `tests/results-agents-claude-code-docker.json`). All scored 1.0 in 30 to 50 s. Hosts used: `api.anthropic.com`, `pypi.org`, `files.pythonhosted.org`; nothing refused. This is the first real-service run of Claude Code on either back end.
+  - The secret scan flagged one string per trial: `state/claude/policy-limits.json.signature.json`, a server-signed policy cache (JWS type `cc-signed-cache+jws`: plan and limits, not a credential). `count_secrets` now skips exactly that type.
+  - For API-key runs with an organisation key, `agents.py` now also reads the workspace id from `ANTHROPIC_WORKSPACE_ID`.
 
 What changed to get there:
 

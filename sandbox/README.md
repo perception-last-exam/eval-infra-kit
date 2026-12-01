@@ -129,7 +129,7 @@ Claude Code 2.1.332:
 - One trial per command. No job runner for many tasks × agents × repeats yet.
 - A real usage limit has not been hit in the sandbox. The wait-and-resume path is tested with scripted agents that print Codex's and Claude Code's limit messages.
 - The longest real run so far is under an hour. Multi-hour runs are untested.
-- Docker back end: tested 2026-12-01 on a second machine (25 of 25 scripted, Codex 4 of 4). Claude Code against the real service is still untested on both back ends. See `DOCKER_HANDOFF.md`.
+- Docker back end: tested 2026-12-01 on a second machine (25 of 25 scripted, Codex 4 of 4). Claude Code 4 of 4 against the real service on Docker; not yet on Apptainer. See `DOCKER_HANDOFF.md`.
 
 ## Layout
 

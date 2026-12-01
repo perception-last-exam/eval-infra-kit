@@ -77,8 +77,23 @@ def count_secrets(paths):
         except OSError:
             continue
         for pat in SECRET_PATTERNS:
-            n += len(re.findall(pat, text))
+            n += sum(1 for m in re.finditer(pat, text) if not _signed_cache(m.group(0)))
     return n
+
+
+def _signed_cache(s):
+    """Claude Code keeps server-signed caches (e.g. policy-limits.json.signature.json): a JWS of type
+    cc-signed-cache+jws that states the account's plan and limits. It cannot authenticate anything, so it
+    is not counted as a secret. Every other JWT still is."""
+    if not s.startswith("eyJ"):
+        return False
+    try:
+        import base64
+        h = s.split(".")[0]
+        head = json.loads(base64.urlsafe_b64decode(h + "=" * (-len(h) % 4)))
+        return head.get("typ") == "cc-signed-cache+jws"
+    except (ValueError, UnicodeDecodeError):
+        return False
 
 
 def _tail(path, n=20000):
