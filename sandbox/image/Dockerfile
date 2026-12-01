@@ -1,5 +1,5 @@
 # r2s-base for Docker: same content as r2s-base.def (Apptainer).
-# NOT built or run by the author: the machine it was written on has no Docker. See ../DOCKER_HANDOFF.md.
+# Built and tested 2026-12-01 (Docker 25.0.3, RTX A6000). See ../DOCKER_HANDOFF.md.
 #   docker build -t r2s-base:0.1 -f image/Dockerfile image/
 FROM ubuntu:24.04
 ARG BLENDER_VERSION=4.5.3

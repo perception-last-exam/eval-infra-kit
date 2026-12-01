@@ -151,7 +151,7 @@ class Trial:
         return ContainerSpec(name=self.name, scratch=str(d / ".runner"), image=self.cfg["image"], cmd=["bash", "/opt/r2s/entry.sh", *cmd], mounts=mounts,
                              env=env, workdir="/work", home=Mount(str(d / "home"), "/home/agent"),
                              network="none", gpu=gpu, memory_mb=self.limits["memory_mb"], cpus=self.limits["cpus"],
-                             pids=self.limits["pids"])
+                             pids=self.limits["pids"], nested_sandbox=self.agent.own_sandbox)
 
     def _start_proxy(self):
         net = self.dir / "net"
@@ -523,7 +523,9 @@ class Trial:
                         os.kill(pid, signal.SIGKILL)
                     except ProcessLookupError:
                         pass
-                self.log(f"resuming; killed {len(left)} leftover processes; {len(self.status['attempts'])} attempts so far")
+                # A container held by a daemon (Docker) outlives its runner; the back end removes it by name.
+                left = left + self.backend.reap(ContainerSpec(name=self.name, image=self.cfg["image"], cmd=[]))
+                self.log(f"resuming; killed {len(left)} leftover processes or containers; {len(self.status['attempts'])} attempts so far")
             if self.status["state"] != "agent_done":
                 final = self.run_agent()
                 if final in (None, "aborted"):

@@ -18,6 +18,7 @@ sys.path.insert(0, str(ROOT))
 from r2s.backends import pids_with_tag  # noqa: E402
 
 PY = sys.executable
+BACKEND = os.environ.get("R2S_BACKEND", "apptainer")
 JOB = "robust-" + time.strftime("%m%d-%H%M%S")
 JOBS = ROOT / "jobs"
 TMP_TASKS = JOBS / JOB / "_tasks"
@@ -105,7 +106,8 @@ def t_isolation():
         "plain HTTP refused": "403" in n["proxy_plain_http_GET"],
         "pip install works": "tomli_w tomli_w" in p["pip_install"],
         "refusals are logged": "example.com" in r["network"]["denied"],
-        "GPU variable set": p["gpu"]["CUDA_VISIBLE_DEVICES"] == str(r["gpu"]) and r["gpu"] != "",
+        "GPU variable set": p["gpu"]["R2S_GPU"] == str(r["gpu"]) and r["gpu"] != ""
+                            and (p["gpu"]["CUDA_VISIBLE_DEVICES"] == str(r["gpu"]) if BACKEND == "apptainer" else p["gpu"]["nvidia_smi_gpus"].strip() == "1"),
         "Blender renders on the GPU": "R2S_RENDER ('" in p["gpu"].get("blender_render", "") and p["gpu"].get("render_written"),
         "verifier has no network": json.loads((tdir("iso") / "verifier/out/result.json").read_text())["verifier_env"]["network"] == "unreachable",
         "verifier cannot write the submission": json.loads((tdir("iso") / "verifier/out/result.json").read_text())["verifier_env"]["submission_read_only"],
@@ -235,8 +237,10 @@ def t_parallel():
     seen = [json.loads((tdir(f"par{i}") / "work/output/probe.json").read_text()) for i in range(n) if (tdir(f"par{i}") / "work/output/probe.json").exists()]
     own = all(s["trial"] == f"par{i}" and s["others_visible"] == [] for i, s in enumerate(seen))
     ok = (all(r and r["score"] == 1.0 for r in rows) and len(set(gpus)) == n and "" not in gpus and len(seen) == n and own
-          and [s["cvd"] for s in seen] == gpus)
-    return ok, {"scores": [r and r["score"] for r in rows], "gpus": gpus, "each_saw_only_its_own_work": own}
+          and [s["r2s_gpu"] for s in seen] == gpus
+          and ([s["cvd"] for s in seen] == gpus if BACKEND == "apptainer" else all(s["gpus_seen"] == 1 for s in seen)))
+    return ok, {"scores": [r and r["score"] for r in rows], "gpus": gpus, "each_saw_only_its_own_work": own,
+                "r2s_gpu": [s["r2s_gpu"] for s in seen], "gpus_seen": [s["gpus_seen"] for s in seen]}
 
 
 def t_reverify():
@@ -298,7 +302,8 @@ def t_usage_limit_claude():
     r = row("limit-claude")
     st = [a["status"] for a in r["attempts"]]
     reset = r["attempts"][0].get("reset", "")
-    return st == ["usage_limit", "ok"] and r["score"] == 1.0 and reset.startswith("2027-01-01"), {"attempts": st, "reset_parsed": reset}
+    want = time.strftime("%Y-%m-%dT%H:%M", time.localtime(int(subprocess.run(["date", "-d", "2027-01-01 00:00:00", "+%s"], capture_output=True, text=True, env=dict(os.environ, TZ="UTC")).stdout)))
+    return st == ["usage_limit", "ok"] and r["score"] == 1.0 and reset.startswith(want), {"attempts": st, "reset_parsed": reset, "expected": want}
 
 
 def t_proxy_restart():

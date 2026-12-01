@@ -65,7 +65,7 @@ Enforced (each has a test):
 
 Not enforced:
 
-- **GPU choice.** `CUDA_VISIBLE_DEVICES` is set, and Blender then sees one GPU. A process that clears the variable can use the others. Docker's `--gpus device=N` would enforce it.
+- **GPU choice (Apptainer).** `CUDA_VISIBLE_DEVICES` is set, and Blender then sees one GPU. A process that clears the variable can use the others. The Docker back end enforces it with `--gpus device=N`.
 - **The agent can read its own login token.** A subscription CLI has to hold it. With the `installs` network profile some public hosts are reachable. For leaderboard runs, prefer the `model` profile or API keys.
 - **Folder names leak.** `/proc/self/mountinfo` shows the host path of `/task`. The files next to it are not reachable. Keep ground truth outside the task folder if the name matters.
 - **Disk is a watchdog, not a quota.** A fast writer can overshoot the cap by what it writes in one check interval (15 s by default).
@@ -129,13 +129,13 @@ Claude Code 2.1.332:
 - One trial per command. No job runner for many tasks × agents × repeats yet.
 - A real usage limit has not been hit in the sandbox. The wait-and-resume path is tested with scripted agents that print Codex's and Claude Code's limit messages.
 - The longest real run so far is under an hour. Multi-hour runs are untested.
-- Docker back end: skeleton only. See `DOCKER_HANDOFF.md`.
+- Docker back end: tested 2026-12-01 on a second machine (25 of 25 scripted, Codex 4 of 4). Claude Code against the real service is still untested on both back ends. See `DOCKER_HANDOFF.md`.
 
 ## Layout
 
 ```
 r2s/            runner (backends, trial, agents, egress proxy, in-container entry and relay)
-image/          r2s-base.def (Apptainer), Dockerfile (untested), build.sh, gpu-cache/
+image/          r2s-base.def (Apptainer), Dockerfile, seccomp-nested-sandbox.json and apparmor-r2s-nested (Docker), build.sh, gpu-cache/
 tasks/          smoke-table, real-IMG_6990, hello, _probe
 tests/          run_robustness.py, run_agents.py, probes/, replay/, results*.json
 jobs/           trial folders (safe to delete)

@@ -20,8 +20,9 @@ def pick_gpu(jobs_dir):
     locks = Path(jobs_dir) / ".gpu-locks"
     locks.mkdir(parents=True, exist_ok=True)
     cands = sorted((int(m), int(i)) for i, m in (line.split(",") for line in out.strip().splitlines()))
+    max_used = int(os.environ.get("R2S_GPU_MAX_USED_MB", "2000"))    # raise on a shared machine whose GPUs are never idle
     for used, idx in cands:
-        if used > 2000:
+        if used > max_used:
             continue
         lock = locks / f"{idx}.lock"
         try:

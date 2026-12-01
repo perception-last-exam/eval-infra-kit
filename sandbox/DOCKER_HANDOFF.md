@@ -1,5 +1,30 @@
 # Docker back end: hand-off
 
+## Result (2026-12-01, second machine)
+
+Machine: Ubuntu 22.04, kernel 5.15, Docker 25.0.3 (rootful, NVIDIA runtime), 8 RTX A6000 (driver 545.23.08), shared with other users' jobs.
+
+- **Scripted suite: 25 of 25** with `R2S_BACKEND=docker` (`tests/results-docker.json`).
+- **Codex 0.172.0, ChatGPT login, `gpt-6-luna` low: 4 of 4** (single, abort/resume, runner crash/resume, three in parallel; `tests/results-agents-codex-docker.json`). Scores 0.85 to 1.0, about 60 s each. Codex's own bubblewrap sandbox stayed on. Hosts used: `chatgpt.com`, `ab.chatgpt.com`, `pypi.org`, `files.pythonhosted.org`; refused: `*.oaiusercontent.com` (as on Apptainer). Host login unchanged, no credentials left in trial folders.
+- **Claude Code against the real service: not run.** No `claude setup-token` token or API key on this machine either. Workspace id is in `ANTHROPIC_WORKSPACE_ID`, which `agents.py` now reads.
+
+What changed to get there:
+
+1. **Point 1, Codex's sandbox: option (a).** Docker's default seccomp profile blocks `unshare` (bwrap: "No permissions to create a new namespace"), and AppArmor `docker-default` blocks the mount calls. Containers whose agent has its own sandbox (`ContainerSpec.nested_sandbox`) now get `image/seccomp-nested-sandbox.json` (moby v25.0.3 default plus `unshare`, `clone`, `clone3`, `setns`, `mount`, `umount2`, `pivot_root` and the new mount API) and AppArmor `unconfined`. `--cap-drop ALL` and `no-new-privileges` stay. 40 of 40 starts.
+   - Tighter AppArmor: `image/apparmor-r2s-nested` is docker-default plus `mount`/`pivot_root`. Loading it needs root, so it is **not loaded or tested**: `sudo apparmor_parser -r -W image/apparmor-r2s-nested`, then `export R2S_APPARMOR_NESTED=r2s-nested` and rerun `t_codex_inner_sandbox t_isolation`.
+2. **Point 3, runner crash:** `pids_with_tag` does see the container's processes here (rootful daemon, but `--user` keeps the host uid). `Trial.run(resume=True)` now also calls `backend.reap()`, which removes the container by name.
+3. **Point 5, GPU:** with `--gpus device=N` the container sees one GPU as index 0, so `CUDA_VISIBLE_DEVICES` is left unset (the host index would break CUDA). Both back ends now export `R2S_GPU=<host index>`; the isolation and parallel tests check it, and on Docker that `nvidia-smi` lists exactly one GPU. OptiX works with the `graphics` capability.
+4. **Point 6, GPU cache:** `tests/warm_gpu_cache_docker.sh`. On the A6000 (sm_86) Blender ships prebuilt kernels, so the warm-up takes 15 s and the cache is 1 MB (OptiX only).
+5. **Points 4, 7, 9:** files in trial folders belong to the host user; `/dev/shm` over `--read-only` works; the limits probe passes. Point 2: env files are gone after start.
+6. **Not Docker-specific, found here:**
+   - The egress socket path exceeded the 108-byte unix socket limit on a deeper checkout (`OSError: AF_UNIX path too long`). `egress.py` now binds by file name from inside the folder.
+   - `t_usage_limit_claude` assumed a UTC host; it now compares in local time.
+   - `pick_gpu` skipped every GPU with over 2 GB in use, which never happens on a shared machine. `R2S_GPU_MAX_USED_MB` raises that (the runs above used 44000).
+
+**Open for Bryan:** `docker inspect` shows a container's environment to every member of the `docker` group (23 users on this machine). The env file only keeps secrets out of `ps`. Docker group membership is root-equivalent anyway, so on a shared Docker host, treat API keys passed to trials as visible to those users.
+
+---
+
 For the agent finishing this on a machine that has Docker. Read `README.md` first for what the sandbox does.
 
 ## Get the code

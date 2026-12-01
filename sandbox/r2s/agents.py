@@ -302,8 +302,9 @@ class ClaudeCode(Agent):
             if not key:
                 raise RuntimeError("no API key in the environment for Claude Code")
             env["ANTHROPIC_API_KEY"] = key
-            if self.cfg.get("workspace_id"):          # organisation keys that are not tied to one workspace
-                env["ANTHROPIC_CUSTOM_HEADERS"] = f"anthropic-workspace-id: {self.cfg['workspace_id']}"
+            wid = self.cfg.get("workspace_id") or os.environ.get("ANTHROPIC_WORKSPACE_ID", "")
+            if wid:                                   # organisation keys that are not tied to one workspace
+                env["ANTHROPIC_CUSTOM_HEADERS"] = f"anthropic-workspace-id: {wid}"
         if self.cfg.get("base_url"):
             env["ANTHROPIC_BASE_URL"] = self.cfg["base_url"]
         return env
