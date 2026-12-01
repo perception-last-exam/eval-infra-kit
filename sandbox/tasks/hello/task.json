@@ -1,0 +1,32 @@
+{
+ "id": "hello",
+ "instruction": "instruction.md",
+ "input_dir": "input",
+ "outputs": [
+  "output"
+ ],
+ "gpu": false,
+ "network": {
+  "profile": "installs",
+  "extra_hosts": []
+ },
+ "limits": {
+  "wall_clock_s": 600,
+  "disk_mb": 2000,
+  "memory_mb": 8000,
+  "cpus": 4,
+  "pids": 512
+ },
+ "verifier": {
+  "dir": "verifier",
+  "gt_dir": "gt",
+  "cmd": [
+   "bash",
+   "/verifier/run.sh"
+  ],
+  "timeout_s": 120,
+  "gpu": false,
+  "memory_mb": 2000,
+  "cpus": 2
+ }
+}

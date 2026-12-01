@@ -1,0 +1,537 @@
+"""One trial: stage the task, run the agent in a container, collect its output, score it in a
+separate container, and write one result row.
+
+Layout of a trial folder:
+  trial.json      what was asked for, with digests of everything that could change the result
+  status.json     where the trial is (for resume after a crash)
+  work/ home/ tmp/ state/     the agent's /work, home, /tmp and CLI state
+  net/egress.jsonl            every outbound request, allowed or refused
+  logs/                       agent output per attempt, runner log
+  artifacts/                  sanitised copy of the declared outputs, with manifest.json
+  verifier/out/result.json    what the verifier wrote
+  result.json                 the row
+"""
+import fcntl
+import hashlib
+import json
+import os
+import shutil
+import signal
+import stat
+import subprocess
+import sys
+import threading
+import time
+from datetime import datetime
+from pathlib import Path
+
+from .agents import CONTINUE_LIMIT, CONTINUE_STOP, count_secrets, get_agent
+from .backends import ContainerSpec, Mount, get_backend, pids_with_tag, sha256_file
+
+ROOT = Path(__file__).resolve().parent.parent
+PROFILES = {
+    "none": [],
+    "model": [],     # only the agent's own model hosts
+    "installs": ["pypi.org", "files.pythonhosted.org", "github.com", "codeload.github.com", ".githubusercontent.com",
+                 "huggingface.co", ".huggingface.co", ".hf.co", "download.pytorch.org", "download.blender.org"],
+}
+DEFAULT_LIMITS = {"wall_clock_s": 3600, "disk_mb": 20000, "memory_mb": 32000, "cpus": 8, "pids": 4096,
+                  "max_attempts": 12, "max_limit_wait_s": 6 * 3600, "flake_retries": 2}
+BASE_PATH = "/home/agent/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+
+
+def now():
+    return datetime.now().strftime("%Y-%m-%dT%H:%M:%S")
+
+
+def tree_digest(paths):
+    """sha256 over relative names and contents of files under the given paths (sorted)."""
+    h = hashlib.sha256()
+    for base in paths:
+        base = Path(base)
+        files = [base] if base.is_file() else sorted(p for p in base.rglob("*") if p.is_file() and "__pycache__" not in p.parts)
+        for f in files:
+            h.update(str(f.relative_to(base.parent)).encode() + b"\0")
+            h.update(sha256_file(f).encode() + b"\0")
+    return h.hexdigest()
+
+
+def dir_mb(paths):
+    try:
+        r = subprocess.run(["du", "-sm", "--apparent-size", *map(str, paths)], capture_output=True, text=True, timeout=120)
+        return sum(int(line.split()[0]) for line in r.stdout.splitlines() if line.split())
+    except (subprocess.TimeoutExpired, ValueError, OSError):
+        return -1
+
+
+def _alive(pid):
+    try:
+        os.kill(pid, 0)
+        return True
+    except (ProcessLookupError, PermissionError):
+        return False
+
+
+class Trial:
+    def __init__(self, trial_dir, config=None):
+        self.dir = Path(trial_dir).resolve()
+        self.cfg_path = self.dir / "trial.json"
+        if config is not None:
+            self.dir.mkdir(parents=True, exist_ok=False)
+            self.cfg = config
+            self.cfg_path.write_text(json.dumps(config, indent=1))
+        else:
+            self.cfg = json.loads(self.cfg_path.read_text())
+        self.task_dir = Path(self.cfg["task_dir"])
+        self.task = json.loads((self.task_dir / "task.json").read_text())
+        self.limits = {**DEFAULT_LIMITS, **self.task.get("limits", {}), **self.cfg.get("limits", {})}
+        self.backend = get_backend(self.cfg.get("backend", "apptainer"))
+        self.agent = get_agent(self.cfg["agent"], self.cfg.get("agent_cfg", {}))
+        self.name = self.cfg["trial_id"]
+        self.status = self._load_status()
+        self._abort = None
+        self._log_lock = threading.Lock()
+
+    # ---------- bookkeeping ----------
+    def _load_status(self):
+        p = self.dir / "status.json"
+        if p.exists():
+            return json.loads(p.read_text())
+        return {"state": "created", "attempts": [], "active_s": 0.0, "created": now()}
+
+    def _save_status(self):
+        tmp = self.dir / "status.json.tmp"
+        tmp.write_text(json.dumps(self.status, indent=1, default=str))
+        os.replace(tmp, self.dir / "status.json")
+
+    def log(self, msg):
+        with self._log_lock:
+            (self.dir / "logs").mkdir(exist_ok=True)
+            with open(self.dir / "logs" / "runner.log", "a") as f:
+                f.write(f"{now()} {msg}\n")
+        if not self.cfg.get("quiet"):
+            print(f"[{self.name}] {msg}", flush=True)
+
+    def pins(self):
+        image = self.cfg["image"]
+        return {
+            "image": self.backend.image_digest(image),
+            "sandbox": tree_digest([ROOT / "r2s"]),
+            "task": tree_digest([self.task_dir / "task.json", self.task_dir / self.task["instruction"],
+                                 self.task_dir / self.task.get("input_dir", "input")]),
+            "verifier": tree_digest([self.task_dir / self.task["verifier"]["dir"], self.task_dir / self.task["verifier"]["gt_dir"]])
+            if self.task.get("verifier") else None,
+        }
+
+    # ---------- containers ----------
+    def _agent_spec(self, cmd, env):
+        d = self.dir
+        mounts = [Mount(str(d / "work"), "/work"), Mount(str(d / "tmp"), "/tmp"), Mount(str(d / "tmp" / "shm"), "/dev/shm"),
+                  Mount(str(d / "state"), "/opt/state"), Mount(str(self.task_dir / self.task.get("input_dir", "input")), "/task", ro=True),
+                  Mount(str(d / "net" / "sock"), "/run/r2s"), Mount(str(ROOT / "r2s" / "incontainer"), "/opt/r2s", ro=True)]
+        mounts += self.agent.mounts()
+        acfg = self.cfg.get("agent_cfg", {})
+        mounts += [Mount(str(Path(m[0]).resolve()), m[1], ro=bool(m[2]) if len(m) > 2 else True) for m in acfg.get("extra_mounts", [])]
+        env = dict(env)
+        env.update(acfg.get("extra_env", {}))
+        path = BASE_PATH
+        if env.get("PATH_PREPEND"):
+            path = env.pop("PATH_PREPEND") + ":" + path
+        proxy = "http://127.0.0.1:3128"
+        env.update({"PATH": path, "TMPDIR": "/tmp", "LANG": "C.UTF-8", "TERM": "dumb",
+                    "HTTPS_PROXY": proxy, "HTTP_PROXY": proxy, "https_proxy": proxy, "http_proxy": proxy, "ALL_PROXY": proxy,
+                    "NO_PROXY": "127.0.0.1,localhost", "no_proxy": "127.0.0.1,localhost",
+                    "PIP_USER": "1", "PIP_BREAK_SYSTEM_PACKAGES": "1", "PYTHONUSERBASE": "/home/agent/.local",
+                    "CUDA_CACHE_PATH": "/home/agent/.nv/ComputeCache", "CUDA_CACHE_MAXSIZE": "2147483648",
+                    "OPTIX_CACHE_PATH": "/home/agent/.cache/optix",
+                    "R2S_TASK": self.task["id"]})
+        gpu = str(self.cfg.get("gpu", "")) if self.task.get("gpu") else ""
+        if self.agent.own_sandbox and self.backend.root_unbindable:
+            env["R2S_PRIVATE_MOUNTS"] = "1"
+        return ContainerSpec(name=self.name, scratch=str(d / ".runner"), image=self.cfg["image"], cmd=["bash", "/opt/r2s/entry.sh", *cmd], mounts=mounts,
+                             env=env, workdir="/work", home=Mount(str(d / "home"), "/home/agent"),
+                             network="none", gpu=gpu, memory_mb=self.limits["memory_mb"], cpus=self.limits["cpus"],
+                             pids=self.limits["pids"])
+
+    def _start_proxy(self):
+        net = self.dir / "net"
+        (net / "sock").mkdir(parents=True, exist_ok=True)     # only this folder is mounted into the container
+        sock = net / "sock" / "egress.sock"
+        netcfg = self.task.get("network", {})
+        allow = list(dict.fromkeys(self.agent.allow_hosts() + PROFILES[netcfg.get("profile", "model")] + netcfg.get("extra_hosts", [])))
+        self.allow = allow
+        if sock.exists():
+            sock.unlink()
+        proc = subprocess.Popen([sys.executable, "-m", "r2s.egress", "--sock", str(sock), "--log", str(net / "egress.jsonl"),
+                                 "--allow", ",".join(allow)], cwd=str(ROOT), stdin=subprocess.DEVNULL,
+                                stdout=subprocess.DEVNULL, stderr=open(self.dir / "logs" / "egress.stderr", "a"))
+        for _ in range(100):
+            if sock.exists():
+                self._proxy = proc
+                return proc
+            time.sleep(0.05)
+        proc.kill()
+        raise RuntimeError("egress proxy did not start")
+
+    def _watch(self, proc, spec, t0, stop_evt, verdict):
+        """Stops the container when the time or disk budget is used up, or on abort."""
+        interval = float(self.cfg.get("watch_interval_s", 15))
+        d = self.dir
+        while not stop_evt.wait(interval):
+            if proc.poll() is not None:
+                return
+            if getattr(self, "_proxy", None) is not None and self._proxy.poll() is not None:
+                self.log("the egress proxy died; restarting it")
+                self.status["proxy_restarts"] = self.status.get("proxy_restarts", 0) + 1
+                try:
+                    self._start_proxy()
+                except RuntimeError as e:
+                    self.log(f"could not restart the egress proxy: {e}")
+            active = self.status["active_s"] + (time.time() - t0)
+            reason = None
+            if self._abort:
+                reason = self._abort
+            elif active > self.limits["wall_clock_s"]:
+                reason = "timeout"
+            else:
+                mb = dir_mb([d / "work", d / "home", d / "tmp", d / "state"])
+                (d / "heartbeat").write_text(json.dumps({"t": now(), "active_s": round(active), "disk_mb": mb}))
+                if mb > self.limits["disk_mb"]:
+                    reason = "disk_limit"
+            if reason:
+                verdict["reason"] = reason
+                self.log(f"stopping the container: {reason}")
+                verdict["left"] = self.backend.stop(proc, spec)
+                return
+
+    def _limits_ok(self):
+        if "limits_enforced" not in self.status:
+            probe = ContainerSpec(name=self.name + "-p", image=self.cfg["image"], cmd=["true"], workdir="/", network="host",
+                                  memory_mb=256, cpus=1, pids=64)
+            argv, env = self.backend.argv_env(probe)
+            r = subprocess.run(argv, env=env, capture_output=True, text=True)
+            self.status["limits_enforced"] = r.returncode == 0
+            if r.returncode != 0:
+                self.log("this host cannot set memory/CPU/process limits for containers; running without them: " + r.stderr.strip()[-200:])
+        return self.status["limits_enforced"]
+
+    def _run_attempt(self, n, cmd, env):
+        d = self.dir
+        spec = self._agent_spec(cmd, env)
+        if not self._limits_ok():
+            spec.memory_mb = spec.cpus = spec.pids = 0
+        out_p, err_p = d / "logs" / f"agent-{n}.jsonl", d / "logs" / f"agent-{n}.stderr"
+        t0 = time.time()
+        verdict = {}
+        with open(out_p, "ab") as out, open(err_p, "ab") as err:
+            proc = self.backend.start(spec, out, err)
+            self.status.update(state="running", runner_pid=os.getpid(), container_pid=proc.pid)
+            self._save_status()
+            stop_evt = threading.Event()
+            w = threading.Thread(target=self._watch, args=(proc, spec, t0, stop_evt, verdict), daemon=True)
+            w.start()
+            rc = proc.wait()
+            stop_evt.set()
+            w.join(timeout=60)
+        left = verdict.get("left", []) + self.backend.reap(spec)
+        secs = time.time() - t0
+        self.status["active_s"] += secs
+        o = self.agent.outcome(rc, out_p, err_p)
+        if verdict.get("reason"):
+            o["status"] = verdict["reason"]
+        rec = {"n": n, "rc": rc, "seconds": round(secs, 1), "status": o["status"], "started": datetime.fromtimestamp(t0).strftime("%Y-%m-%dT%H:%M:%S"),
+               "leftover_pids": len(left), "session": self.agent.session}
+        for k in ("sandbox_flakes", "detail"):
+            if o.get(k):
+                rec[k] = o[k]
+        if o.get("reset"):
+            rec["reset"] = o["reset"].strftime("%Y-%m-%dT%H:%M:%S")
+        self.status["attempts"].append(rec)
+        self.status["session"] = self.agent.session
+        self._save_status()
+        self.log(f"attempt {n}: {o['status']} (rc {rc}, {secs:.0f} s)")
+        return o
+
+    # ---------- phases ----------
+    def run_agent(self):
+        d = self.dir
+        for sub in ("work", "home", "tmp/shm", "state", "net", "logs"):
+            (d / sub).mkdir(parents=True, exist_ok=True)
+        self._check_inputs()
+        self._seed_gpu_cache()
+        for name in self.task.get("stage", []):      # inputs the prompt expects in the working folder
+            dst = d / "work" / name
+            if not dst.exists():
+                shutil.copyfile(self.task_dir / self.task.get("input_dir", "input") / name, dst)
+        self.agent.session = self.status.get("session")
+        instruction = (self.task_dir / self.task["instruction"]).read_text()
+        env = self.agent.prepare(d / "state")
+        self._start_proxy()
+        final = None
+        message = None
+        flakes = 0
+        try:
+            while True:
+                n = len(self.status["attempts"]) + 1
+                if n > self.limits["max_attempts"]:
+                    final = "attempt_limit"
+                    break
+                resume = n > 1 and (self.agent.session is not None or self.cfg["agent"] == "fake")
+                if n > 1:
+                    env = self.agent.prepare(d / "state")     # credentials may have been renewed on the host
+                o = self._run_attempt(n, self.agent.command(instruction, resume, message), env)
+                s = o["status"]
+                if s == "usage_limit":
+                    wait = max(0.0, (o["reset"] - datetime.now()).total_seconds()) + float(self.cfg.get("limit_margin_s", 120))
+                    wait = min(wait, self.limits["max_limit_wait_s"])
+                    if "limit_wait_override_s" in self.cfg:
+                        wait = float(self.cfg["limit_wait_override_s"])
+                    self.status["state"] = "waiting_for_limit"
+                    self.status["wake"] = datetime.fromtimestamp(time.time() + wait).strftime("%Y-%m-%dT%H:%M:%S")
+                    self._save_status()
+                    self.log(f"usage limit; waiting {wait:.0f} s, then resuming the same session")
+                    end = time.time() + wait
+                    while time.time() < end and not self._abort:
+                        time.sleep(min(5, max(0.1, end - time.time())))
+                    if self._abort:
+                        final = self._abort
+                        break
+                    message = CONTINUE_LIMIT
+                    continue
+                if s == "flake" and flakes < self.limits["flake_retries"]:
+                    flakes += 1
+                    message = CONTINUE_STOP
+                    time.sleep(10)
+                    continue
+                final = s
+                break
+        finally:
+            proxy = self._proxy
+            proxy.terminate()
+            try:
+                proxy.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                proxy.kill()
+            note = self.agent.cleanup(d / "state")
+            if note:
+                self.status["auth_note"] = note
+            self.status["exit_reason"] = final or self._abort or "runner_error"
+            self.status["state"] = "agent_done" if final and final != "aborted" else "interrupted"
+            self._save_status()
+        return final
+
+    def _seed_gpu_cache(self):
+        """Blender compiles its GPU kernels on first use (minutes for CUDA) and caches them in the home
+        folder. A fresh home per trial would pay that every time, so start from a pre-warmed copy."""
+        warm = ROOT / "image" / "gpu-cache"
+        if not self.task.get("gpu") or not warm.is_dir():
+            return
+        for name, dst in (("ComputeCache", self.dir / "home" / ".nv" / "ComputeCache"), ("optix", self.dir / "home" / ".cache" / "optix")):
+            if (warm / name).is_dir() and not dst.exists():
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copytree(warm / name, dst)
+
+    def _check_inputs(self):
+        man = self.task_dir / "input.sha256"
+        if not man.exists():
+            return
+        for line in man.read_text().splitlines():
+            if not line.strip():
+                continue
+            digest, rel = line.split(None, 1)
+            if sha256_file(self.task_dir / rel.strip()) != digest:
+                raise RuntimeError(f"task input {rel} does not match input.sha256")
+
+    def collect(self):
+        """Copy declared outputs out of /work: regular files only, links and special files skipped."""
+        src_root = self.dir / "work"
+        dst_root = self.dir / "artifacts"
+        if dst_root.exists():
+            shutil.rmtree(dst_root)
+        dst_root.mkdir()
+        cap = int(self.task.get("artifact_cap_mb", 20000)) << 20
+        files, skipped, total = [], [], 0
+        for rel in self.task.get("outputs", ["output"]):
+            base = src_root / rel
+            try:
+                st = os.lstat(base)
+            except FileNotFoundError:
+                continue
+            if stat.S_ISLNK(st.st_mode):
+                skipped.append({"path": rel, "why": "symlink"})
+                continue
+            walk = [(base.parent, [], [base.name])] if stat.S_ISREG(st.st_mode) else os.walk(base, followlinks=False)
+            for cur, dirs, names in walk:
+                cur = Path(cur)
+                for dn in list(dirs):
+                    if os.path.islink(cur / dn):
+                        skipped.append({"path": str((cur / dn).relative_to(src_root)), "why": "symlink"})
+                        dirs.remove(dn)
+                for name in sorted(names):
+                    p = cur / name
+                    r = str(p.relative_to(src_root))
+                    try:
+                        s = os.lstat(p)
+                    except OSError:
+                        continue
+                    if not stat.S_ISREG(s.st_mode):
+                        skipped.append({"path": r, "why": "symlink" if stat.S_ISLNK(s.st_mode) else "special file"})
+                        continue
+                    if total + s.st_size > cap:
+                        skipped.append({"path": r, "why": "over the artifact size cap"})
+                        continue
+                    out = dst_root / r
+                    out.parent.mkdir(parents=True, exist_ok=True)
+                    fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW)
+                    h = hashlib.sha256()
+                    with os.fdopen(fd, "rb") as fi, open(out, "wb") as fo:
+                        while True:
+                            b = fi.read(1 << 20)
+                            if not b:
+                                break
+                            h.update(b)
+                            fo.write(b)
+                    os.chmod(out, 0o644)
+                    total += s.st_size
+                    files.append({"path": r, "bytes": s.st_size, "sha256": h.hexdigest()})
+        manifest = {"files": files, "skipped": skipped, "bytes": total}
+        (self.dir / "artifacts.manifest.json").write_text(json.dumps(manifest, indent=1))
+        self.log(f"collected {len(files)} files, {total >> 20} MB, skipped {len(skipped)}")
+        return manifest
+
+    def verify(self):
+        v = self.task.get("verifier")
+        if not v:
+            return {"state": "pending", "why": "task has no verifier"}
+        d = self.dir
+        vdir = d / "verifier"
+        if vdir.exists():
+            shutil.rmtree(vdir)
+        for sub in ("out", "tmp", "home"):
+            (vdir / sub).mkdir(parents=True)
+        mounts = [Mount(str(d / "artifacts"), "/submission", ro=True), Mount(str(self.task_dir / v["gt_dir"]), "/gt", ro=True),
+                  Mount(str(self.task_dir / v["dir"]), "/verifier", ro=True), Mount(str(vdir / "out"), "/out"),
+                  Mount(str(vdir / "tmp"), "/tmp")]
+        if v.get("needs_task_input"):
+            mounts.append(Mount(str(self.task_dir / self.task.get("input_dir", "input")), "/task", ro=True))
+        spec = ContainerSpec(name=self.name + "-v", scratch=str(d / ".runner"), image=self.cfg.get("verifier_image") or self.cfg["image"], cmd=v["cmd"], mounts=mounts,
+                             env={"PATH": BASE_PATH, "TMPDIR": "/tmp", "LANG": "C.UTF-8"}, workdir="/out",
+                             home=Mount(str(vdir / "home"), "/home/agent"), network="none",
+                             gpu=str(self.cfg.get("gpu", "")) if v.get("gpu") else "",
+                             memory_mb=v.get("memory_mb", 16000), cpus=v.get("cpus", 4), pids=v.get("pids", 1024))
+        t0 = time.time()
+        with open(vdir / "log.txt", "wb") as log:
+            proc = self.backend.start(spec, log, subprocess.STDOUT)
+            try:
+                rc = proc.wait(timeout=v.get("timeout_s", 900))
+                timed_out = False
+            except subprocess.TimeoutExpired:
+                timed_out, rc = True, -1
+            self.backend.stop(proc, spec)
+        res_p = vdir / "out" / "result.json"
+        out = {"state": "pending", "seconds": round(time.time() - t0, 1), "rc": rc}
+        if timed_out:
+            out["why"] = "verifier timed out"
+        elif not res_p.is_file() or res_p.is_symlink():
+            out["why"] = "verifier wrote no result"
+        else:
+            try:
+                r = json.loads(res_p.read_text())
+                if r.get("state") not in ("scored", "no_submission") or not isinstance(r.get("score"), (int, float)) or not 0 <= r["score"] <= 1:
+                    raise ValueError("bad state or score")
+                out.update(r)
+            except (ValueError, OSError) as e:
+                out["why"] = f"verifier result unreadable: {e}"
+        self.log(f"verifier: {out['state']}" + (f", score {out.get('score')}" if out["state"] != "pending" else f" ({out.get('why')})"))
+        return out
+
+    def net_summary(self):
+        allow, deny = {}, {}
+        p = self.dir / "net" / "egress.jsonl"
+        if p.exists():
+            for line in p.read_text().splitlines():
+                try:
+                    e = json.loads(line)
+                except ValueError:
+                    continue
+                if e.get("verdict") == "allow":
+                    allow[e["host"]] = allow.get(e["host"], 0) + 1
+                elif e.get("verdict") == "deny":
+                    k = e.get("host") or e.get("request") or e.get("reason")
+                    deny[k] = deny.get(k, 0) + 1
+        return {"allowed": allow, "denied": deny}
+
+    def finish(self, manifest, verdict):
+        d = self.dir
+        logs = sorted((d / "logs").glob("agent-*.jsonl"))
+        text_files = ([p for p in (d / "logs").iterdir() if p.is_file()]
+                      + [p for p in (d / "artifacts").rglob("*") if p.is_file() and p.stat().st_size < 5 << 20]
+                      + [p for p in (d / "state").rglob("*") if p.is_file() and p.stat().st_size < 50 << 20])
+        infra = self.status.get("exit_reason") in ("error", "runner_error", "attempt_limit", "aborted", "flake")
+        state, score, provisional = verdict.get("state", "pending"), verdict.get("score"), None
+        if infra and state != "pending":
+            # The agent ended on an error it did not get past: keep the numbers, but do not count them.
+            provisional = {"state": state, "score": score, "all_pass": verdict.get("all_pass")}
+            state, score = "pending", None
+        row = {
+            "trial": self.name, "task": self.task["id"], "agent": self.cfg["agent"], "agent_version": self.agent.version(),
+            "model": self.cfg.get("agent_cfg", {}).get("model"), "effort": self.cfg.get("agent_cfg", {}).get("effort"),
+            "auth": self.cfg.get("agent_cfg", {}).get("auth"), "backend": self.backend.name,
+            "state": state, "score": score, "all_pass": verdict.get("all_pass") if not provisional else None,
+            "provisional": provisional, "limits_enforced": self.status.get("limits_enforced"),
+            "measurements": verdict.get("measurements"), "verifier": {k: verdict.get(k) for k in ("seconds", "rc", "why") if verdict.get(k) is not None},
+            "exit_reason": self.status.get("exit_reason"), "agent_errored": infra,
+            "attempts": self.status["attempts"], "active_s": round(self.status["active_s"], 1),
+            "usage": self.agent.usage(logs), "network": self.net_summary(),
+            "artifacts": {"files": len(manifest["files"]), "bytes": manifest["bytes"], "skipped": manifest["skipped"]},
+            "disk_mb": dir_mb([d / "work", d / "home", d / "tmp", d / "state"]),
+            "secrets_in_logs": count_secrets(text_files), "credentials_left": [str(p.relative_to(d)) for p in (d / "state").rglob("auth.json")] + [str(p.relative_to(d)) for p in (d / "state").rglob(".credentials.json")],
+            "auth_note": self.status.get("auth_note"), "proxy_restarts": self.status.get("proxy_restarts", 0),
+            "gpu": self.cfg.get("gpu"), "pins": self.pins(),
+            "created": self.status.get("created"), "finished": now(),
+        }
+        (d / "result.json").write_text(json.dumps(row, indent=1, default=str))
+        self.status["state"] = "done"
+        self._save_status()
+        job_file = d.parent / "results.jsonl"
+        with open(job_file, "a") as f:                     # several trials of one job may finish at once
+            fcntl.flock(f, fcntl.LOCK_EX)
+            f.write(json.dumps(row, default=str) + "\n")
+        return row
+
+    def run(self, resume=False):
+        def on_signal(signum, frame):
+            self._abort = "aborted"
+            self.log(f"signal {signum}: stopping after the current check")
+        old = {s: signal.signal(s, on_signal) for s in (signal.SIGTERM, signal.SIGINT)}
+        try:
+            if self.status["state"] == "done":
+                return json.loads((self.dir / "result.json").read_text())
+            if resume:
+                other = self.status.get("runner_pid")
+                if self.status["state"] in ("running", "waiting_for_limit") and other and other != os.getpid() and _alive(other):
+                    raise RuntimeError(f"runner {other} is still working on this trial")
+                if self.status["state"] == "running":
+                    n = len(self.status["attempts"]) + 1
+                    self.agent.outcome(-9, self.dir / "logs" / f"agent-{n}.jsonl", self.dir / "logs" / f"agent-{n}.stderr")
+                    self.status["attempts"].append({"n": n, "rc": None, "status": "runner_died", "session": self.agent.session or self.status.get("session")})
+                    self.status["session"] = self.agent.session or self.status.get("session")
+                    self._save_status()
+                left = pids_with_tag(self.name)
+                for pid in left:
+                    try:
+                        os.kill(pid, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
+                self.log(f"resuming; killed {len(left)} leftover processes; {len(self.status['attempts'])} attempts so far")
+            if self.status["state"] != "agent_done":
+                final = self.run_agent()
+                if final in (None, "aborted"):
+                    self.log("interrupted; run `r2s resume` on this trial folder to continue")
+                    return None
+            manifest = self.collect()
+            verdict = self.verify()
+            return self.finish(manifest, verdict)
+        finally:
+            for s, h in old.items():
+                signal.signal(s, h)

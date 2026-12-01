@@ -1,0 +1,12 @@
+# generated or machine-specific; not part of the source
+jobs/
+__pycache__/
+image/*.sif
+image/*.sha256
+image/.cache/
+image/gpu-cache/
+image/build.log
+image/r2s-base.dir/
+tests/*.log
+tests/replay/*/output/
+tasks/*/input/*.mp4

@@ -1,0 +1,21 @@
+{
+  "tolerance_rel": 0.05,
+  "tolerance_abs_m": 0.005,
+  "measurements": [
+    {"id": "table_top_height", "kind": "max_z", "object": "table_top", "expected": 0.75},
+    {"id": "table_top_length", "kind": "size", "object": "table_top", "axis": 0, "expected": 1.20},
+    {"id": "table_top_width", "kind": "size", "object": "table_top", "axis": 1, "expected": 0.60},
+    {"id": "cube_edge_x", "kind": "size", "object": "cube", "axis": 0, "expected": 0.30},
+    {"id": "cube_edge_z", "kind": "size", "object": "cube", "axis": 2, "expected": 0.30},
+    {"id": "cube_gap_to_table", "kind": "gap_z", "object": "cube", "below": "table_top", "expected": 0.0},
+    {"id": "can_height", "kind": "size", "object": "can", "axis": 2, "expected": 0.122},
+    {"id": "can_diameter", "kind": "size", "object": "can", "axis": 0, "expected": 0.066},
+    {"id": "can_gap_to_table", "kind": "gap_z", "object": "can", "below": "table_top", "expected": 0.0},
+    {"id": "cube_to_can_centre_distance", "kind": "centre_xy_distance", "a": "cube", "b": "can", "expected": 0.559}
+  ],
+  "files": [
+    {"id": "render_is_320x240_and_not_blank", "kind": "render", "path": "render.png", "size": [320, 240]},
+    {"id": "manifest_lists_the_objects", "kind": "manifest", "path": "manifest.json", "names": ["table_top", "cube", "can"]},
+    {"id": "notes_give_trimesh_version", "kind": "notes", "path": "NOTES.md"}
+  ]
+}

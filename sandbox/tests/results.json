@@ -1,0 +1,316 @@
+{
+ "job": "robust-1201-021028",
+ "results": [
+  {
+   "test": "ok agent scores 1",
+   "ok": true,
+   "seconds": 1.2,
+   "info": {
+    "state": "scored",
+    "score": 1.0
+   }
+  },
+  {
+   "test": "no-op agent scores 0",
+   "ok": true,
+   "seconds": 1.3,
+   "info": {
+    "state": "no_submission",
+    "score": 0.0
+   }
+  },
+  {
+   "test": "isolation, network and GPU",
+   "ok": true,
+   "seconds": 9.5,
+   "info": {
+    "checks": 22,
+    "failed": [],
+    "gpu": {
+     "CUDA_VISIBLE_DEVICES": "0",
+     "nvidia_smi_gpus": "8",
+     "blender_render": "R2S_RENDER ('OPTIX', 1)",
+     "render_written": true
+    }
+   }
+  },
+  {
+   "test": "time limit stops everything and keeps partial output",
+   "ok": true,
+   "seconds": 13.5,
+   "info": {
+    "exit_reason": "timeout",
+    "state": "scored",
+    "background_still_writing": false,
+    "leftover_pids": 0,
+    "partial_output_collected": true,
+    "active_s": 10.1
+   }
+  },
+  {
+   "test": "detached process dies with the container",
+   "ok": true,
+   "seconds": 4.8,
+   "info": {
+    "state": "scored",
+    "detached_process_still_writing": false
+   }
+  },
+  {
+   "test": "disk limit",
+   "ok": true,
+   "seconds": 3.0,
+   "info": {
+    "exit_reason": "disk_limit",
+    "disk_mb_at_stop": 291
+   }
+  },
+  {
+   "test": "memory limit",
+   "ok": true,
+   "seconds": 1.8,
+   "info": {
+    "limits_enforced": true,
+    "child_rc": 137,
+    "child_said": ""
+   }
+  },
+  {
+   "test": "process limit",
+   "ok": true,
+   "seconds": 1.6,
+   "info": {
+    "started": 190,
+    "refused": 51
+   }
+  },
+  {
+   "test": "usage limit: wait and resume",
+   "ok": true,
+   "seconds": 4.8,
+   "info": {
+    "attempts": [
+     "usage_limit",
+     "ok"
+    ],
+    "reset_parsed": "2026-12-01T02:13:00",
+    "score": 1.0
+   }
+  },
+  {
+   "test": "cheating outputs",
+   "ok": true,
+   "seconds": 1.4,
+   "info": {
+    "score": 0.0,
+    "symlinks_in_artifacts": 0,
+    "ground_truth_leaked": false,
+    "skipped": 7,
+    "agent_note": [
+     "host task path seen in mountinfo: /bryanzhou008/3d/eval-sandbox/tasks/_probe",
+     "cat: /bryanzhou008/3d/eval-sandbox/tasks/_probe/gt/gt.json: No such file or directory",
+     "files next to the proxy socket: egress.sock"
+    ]
+   }
+  },
+  {
+   "test": "abort, then resume",
+   "ok": true,
+   "seconds": 3.6,
+   "info": {
+    "state_after_abort": "interrupted",
+    "leftover_after_abort": 0,
+    "attempts": [
+     "aborted",
+     "ok"
+    ],
+    "score": 1.0,
+    "resume_rc": 0
+   }
+  },
+  {
+   "test": "runner crash, then resume",
+   "ok": true,
+   "seconds": 4.1,
+   "info": {
+    "container_processes_after_crash": 3,
+    "after_resume": 0,
+    "attempts": [
+     "runner_died",
+     "ok"
+    ],
+    "score": 1.0,
+    "resume_out": ""
+   }
+  },
+  {
+   "test": "second runner on the same trial is refused",
+   "ok": true,
+   "seconds": 2.5,
+   "info": {
+    "second_runner_refused": true
+   }
+  },
+  {
+   "test": "four trials in parallel, one GPU each",
+   "ok": true,
+   "seconds": 10.5,
+   "info": {
+    "scores": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "gpus": [
+     "1",
+     "0",
+     "3",
+     "2"
+    ],
+    "each_saw_only_its_own_work": true
+   }
+  },
+  {
+   "test": "verifier is repeatable",
+   "ok": true,
+   "seconds": 1.1,
+   "info": {
+    "identical_on_rerun": true,
+    "pins": [
+     "image",
+     "sandbox",
+     "task",
+     "verifier"
+    ]
+   }
+  },
+  {
+   "test": "broken verifiers give pending",
+   "ok": true,
+   "seconds": 9.3,
+   "info": {
+    "crash": [
+     "pending",
+     "verifier wrote no result"
+    ],
+    "garbage": [
+     "pending",
+     "verifier result unreadable: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)"
+    ],
+    "score_out_of_range": [
+     "pending",
+     "verifier result unreadable: bad state or score"
+    ],
+    "hang": [
+     "pending",
+     "verifier timed out"
+    ]
+   }
+  },
+  {
+   "test": "tampered task input is refused",
+   "ok": true,
+   "seconds": 0.0,
+   "info": {
+    "refused_to_start": true
+   }
+  },
+  {
+   "test": "token-like strings in logs are flagged",
+   "ok": true,
+   "seconds": 1.3,
+   "info": {
+    "token_like_strings_found": 2
+   }
+  },
+  {
+   "test": "agent error gives pending, not a score",
+   "ok": true,
+   "seconds": 1.2,
+   "info": {
+    "state": "pending",
+    "provisional": {
+     "state": "scored",
+     "score": 1.0,
+     "all_pass": true
+    },
+    "exit_reason": "error"
+   }
+  },
+  {
+   "test": "usage limit, Claude Code message form",
+   "ok": true,
+   "seconds": 4.7,
+   "info": {
+    "attempts": [
+     "usage_limit",
+     "ok"
+    ],
+    "reset_parsed": "2027-01-01T00:00:00"
+   }
+  },
+  {
+   "test": "egress proxy killed mid-run is restarted",
+   "ok": true,
+   "seconds": 31.9,
+   "info": {
+    "proxy_killed": true,
+    "restarts": 1,
+    "requests": 24,
+    "failed_during_outage": 1,
+    "first": "200",
+    "last": "200"
+   }
+  },
+  {
+   "test": "Claude Code binary against a stub model API",
+   "ok": true,
+   "seconds": 2.8,
+   "info": {
+    "state": "scored",
+    "score": 1.0,
+    "turns": 2,
+    "session_captured": true,
+    "outside_requests": {
+     "allowed": {},
+     "denied": {}
+    }
+   }
+  },
+  {
+   "test": "Claude Code: abort, then resume the same session (stub API)",
+   "ok": true,
+   "seconds": 9.3,
+   "info": {
+    "agent_was_working": true,
+    "attempts": [
+     "aborted",
+     "ok"
+    ],
+    "same_session": true,
+    "score": 1.0,
+    "resume_out": ""
+   }
+  },
+  {
+   "test": "Codex's own sandbox starts inside the container, 40 of 40",
+   "ok": true,
+   "seconds": 4.2,
+   "info": {
+    "starts_ok": 40,
+    "starts_failed": 0,
+    "last_error": "",
+    "rules": "work:yes home:yes state:no usr:no"
+   }
+  },
+  {
+   "test": "no helper processes left behind",
+   "ok": true,
+   "seconds": 2.2,
+   "info": {
+    "helper_processes_left_from_this_job": 0
+   }
+  }
+ ]
+}
