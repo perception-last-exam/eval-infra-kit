@@ -11,7 +11,7 @@ Scripted suite on Docker: **32 of 32** (`tests/results-docker.json`). New tests 
   - `t_meter_claude` and `t_meter_budget`: the real Claude Code binary;
   - `t_codex_stub`, `t_codex_stub_budget` and `t_codex_stub_resume`: the real Codex binary against `tests/probes/stub_openai.py`, with its own bubblewrap sandbox on. The meter's count matches Codex's own report (60 = 60).
 - **Codex 0.172 "code mode":** its tools come in an `additional_tools` input item, and the shell is reached through a custom `exec` tool whose input is JavaScript calling `tools.exec_command({cmd})`. `stub_openai.py` answers in that form.
-- **Image pinning** (`image/Dockerfile`):
+- **Image pinning** (`image/Dockerfile`, built as `r2s-base:0.2`, now the default; 32/32 on it). The 2026-12-01 results above were on the unpinned `r2s-base:0.1`.
   - base `ubuntu:24.04@sha256:562111b8…`, the digest the tested image was built from;
   - Blender checked against its published sha256;
   - apt from the dated snapshot `20261201T000000Z`. The snapshot server is HTTPS-only, so `ca-certificates` comes from the normal archive first. The snapshot server is slow (about 11 s per index), and builds take much longer.
@@ -58,7 +58,7 @@ Everything is in `sandbox/` on the branch `eval-sandbox`. Python 3.10 or newer, 
 
 Not in the repository, by design:
 
-- **The image.** Build it: `docker build -t r2s-base:0.1 -f image/Dockerfile image/`.
+- **The image.** Build it: `docker build -t r2s-base:0.2 -f image/Dockerfile image/`.
 - **The GPU kernel cache** (`image/gpu-cache/`). Machine-specific; build it on your machine (point 6 below).
 - **The video for `tasks/real-IMG_6990`.** Put the normalized `IMG_6990.mp4` at `tasks/real-IMG_6990/input/input.mp4`; `input.sha256` checks it. Not needed for the test suite.
 - **The stored reconstruction for the replay check** (`tests/replay/IMG_6990/output/`). Any finished reconstruction of that video works. Not needed for the test suite.
@@ -79,14 +79,14 @@ Not in the repository, by design:
   - `image/Dockerfile`: same content as `image/r2s-base.def`.
 - Everything else is shared and does not know which back end runs: `r2s/trial.py`, `r2s/agents.py`, `r2s/egress.py`, `r2s/incontainer/`, the tasks and the tests.
 
-Select the back end with `--backend docker` or `R2S_BACKEND=docker`. The image defaults to `r2s-base:0.1`, or `R2S_IMAGE`.
+Select the back end with `--backend docker` or `R2S_BACKEND=docker`. The image defaults to `r2s-base:0.2`, or `R2S_IMAGE`.
 
 ## Goal
 
 The same tests pass on Docker as on Apptainer:
 
 ```bash
-docker build -t r2s-base:0.1 -f image/Dockerfile image/
+docker build -t r2s-base:0.2 -f image/Dockerfile image/
 R2S_BACKEND=docker python tests/run_robustness.py                     # 25 scripted tests, no model usage
 R2S_BACKEND=docker python tests/run_agents.py --agent codex --model gpt-6-luna
 R2S_BACKEND=docker python tests/run_agents.py --agent claude-code --model claude-haiku-5-5
