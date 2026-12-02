@@ -1,5 +1,23 @@
 # Docker back end: hand-off
 
+## Changes 2026-12-02 (same machine)
+
+Scripted suite on Docker: **32 of 32** (`tests/results-docker.json`). New tests are marked "new".
+
+- **Provider-side web search off in both CLIs** (new test `t_no_provider_web_search`). Claude Code already had `--disallowedTools WebSearch WebFetch`. The Codex config now sets `web_search = "disabled"`; Codex 0.172 accepts `disabled | cached | indexed | live`. That search runs through an allowed model host, so the egress log never sees it.
+- **Codex background traffic removed:** `check_for_update_on_startup = false`, plus `[features] plugins = false, remote_plugin = false`. Without these, Codex 0.172 fetches about 14 KB from `github.com` on every start. `ab.chatgpt.com` (feature flags) is still attempted, and the proxy refuses it.
+- **Token meter** (`r2s/meter.py`, README "Token meter"): API-key runs only, with no key in the container. New tests:
+  - `t_meter_unit`: 12 checks on the host against a stub;
+  - `t_meter_claude` and `t_meter_budget`: the real Claude Code binary;
+  - `t_codex_stub`, `t_codex_stub_budget` and `t_codex_stub_resume`: the real Codex binary against `tests/probes/stub_openai.py`, with its own bubblewrap sandbox on. The meter's count matches Codex's own report (60 = 60).
+- **Codex 0.172 "code mode":** its tools come in an `additional_tools` input item, and the shell is reached through a custom `exec` tool whose input is JavaScript calling `tools.exec_command({cmd})`. `stub_openai.py` answers in that form.
+- **Image pinning** (`image/Dockerfile`):
+  - base `ubuntu:24.04@sha256:562111b8…`, the digest the tested image was built from;
+  - Blender checked against its published sha256;
+  - apt from the dated snapshot `20261201T000000Z`. The snapshot server is HTTPS-only, so `ca-certificates` comes from the normal archive first. The snapshot server is slow (about 11 s per index), and builds take much longer.
+- **Test results per back end:** `run_robustness.py` writes `results.json` (Apptainer) or `results-<backend>.json`, and `run_agents.py` writes `results-agents-<agent>[-<backend>].json`. A run no longer overwrites the other back end's committed results.
+- The egress proxy already refused names that resolve to non-public addresses. The 2026-12-01 research notes that list this as missing are wrong.
+
 ## Result (2026-12-01, second machine)
 
 Machine: Ubuntu 22.04, kernel 5.15, Docker 25.0.3 (rootful, NVIDIA runtime), 8 RTX A6000 (driver 545.23.08), shared with other users' jobs.
@@ -112,8 +130,7 @@ A back end gets a `ContainerSpec` and must give these guarantees. The tests chec
 
 ## Not built yet (either back end)
 
-- **A token meter.** BenchCAD puts a metering reverse proxy between the agent and the model API: one output-token budget per case, counted at the API, subagents included. Ours is an allow-list proxy that cannot read usage (the traffic is encrypted end to end). Token counts in the result row come from the agent's own report. A meter only works for API-key runs, because it has to terminate the API connection.
-- **Stub-API tests for Codex.** Claude Code has one (`tests/probes/stub_anthropic.py`, used by two tests in the suite); Codex does not.
+- ~~A token meter~~ and ~~stub-API tests for Codex~~: built 2026-12-02. See README "Token meter", `r2s/meter.py`, `tests/probes/stub_openai.py`.
 - **Claude Code with a subscription** needs a token from `claude setup-token` in `~/.config/r2s/claude_oauth_token` (mode 600) or `CLAUDE_CODE_OAUTH_TOKEN`. The host login file is deliberately never read.
 - **A job command** that runs many tasks × agents × repeats with a concurrency limit. Today each `python -m r2s run` is one trial; run several at once for parallelism.
 - **Plain HTTP through the proxy.** Refused today; everything agents needed so far is HTTPS.

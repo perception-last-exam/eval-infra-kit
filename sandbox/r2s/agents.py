@@ -13,6 +13,9 @@ from pathlib import Path
 
 from .backends import Mount, sha256_file
 
+METER_URL = "http://127.0.0.1:3129"          # in-container relay to the host-side meter (r2s/meter.py)
+METER_PLACEHOLDER = "r2s-metered-no-key-here"    # what the agent sees instead of a key on metered runs
+
 CONTINUE_LIMIT = ("Your previous turn was cut off by a usage limit before you finished. Continue the task from where "
                   "you stopped and complete everything the original instructions ask for.")
 CONTINUE_STOP = ("The previous process stopped before the task was finished. Continue the original task in this same "
@@ -110,6 +113,7 @@ def _tail(path, n=20000):
 class Agent:
     name = "agent"
     own_sandbox = False
+    metered = False             # set by the runner: model calls go through the host meter, no key in the container
     limit_reset = staticmethod(codex_reset)
 
     def __init__(self, cfg):
@@ -144,6 +148,10 @@ class Agent:
     def usage(self, stdout_paths):
         return {}
 
+    def meter_upstream(self):
+        """(provider, key, extra headers) for the host meter on an API-key run, or None if not supported."""
+        return None
+
 
 class Codex(Agent):
     name = "codex"
@@ -165,7 +173,18 @@ class Codex(Agent):
         return [Mount(str(self._release()), "/opt/agents/codex", ro=True)]
 
     def allow_hosts(self):
+        if self.metered:
+            return []                  # the meter is the only route to the model
         return ["chatgpt.com", ".chatgpt.com", "api.openai.com", "auth.openai.com"]
+
+    def _api_key(self):
+        key = os.environ.get(self.cfg.get("api_key_env", "OPENAI_API_KEY"), "")
+        if not key:
+            raise RuntimeError("no API key in the environment for Codex")
+        return key
+
+    def meter_upstream(self):
+        return "openai", self._api_key(), {}
 
     def prepare(self, state_dir):
         home = Path(state_dir) / "codex"
@@ -175,10 +194,20 @@ class Codex(Agent):
                 f'model = "{self.cfg["model"]}"\n'
                 f'model_reasoning_effort = "{self.cfg.get("effort", "low")}"\n'
                 'approval_policy = "never"\n'
-                'sandbox_mode = "workspace-write"\n\n'
-                '[sandbox_workspace_write]\n'
+                'sandbox_mode = "workspace-write"\n'
+                # Provider-side web search runs on OpenAI's servers through an allowed host, so the egress
+                # proxy would never see it. Off unless a task explicitly asks for it.
+                f'web_search = "{self.cfg.get("web_search", "disabled")}"\n'
+                'check_for_update_on_startup = false\n'   # no background call to github.com; versions are pinned by mount
+                # metered runs: model calls go to the in-container relay and on to the host meter (top-level key)
+                + ('model_provider = "r2s"\n' if self.metered else '')
+                + '\n[sandbox_workspace_write]\n'
                 'network_access = true\n'
-                'writable_roots = ["/home/agent"]\n')
+                'writable_roots = ["/home/agent"]\n'
+                # plugins sync from github.com in the background; an eval run has no use for them
+                + '\n[features]\nplugins = false\nremote_plugin = false\n'
+                + (f'\n[model_providers.r2s]\nname = "r2s meter"\nbase_url = "{METER_URL}/v1"\nenv_key = "R2S_MODEL_KEY"\n'
+                   'wire_api = "responses"\nsupports_websockets = false\n' if self.metered else ''))
         env = {"CODEX_HOME": self.HOME, "PATH_PREPEND": "/opt/agents/codex/bin:/opt/agents/codex/codex-path"}
         if self.cfg.get("auth", "subscription") == "subscription":
             src = Path(self.cfg.get("auth_file") or Path.home() / ".codex" / "auth.json")
@@ -192,11 +221,11 @@ class Codex(Agent):
             shutil.copyfile(src, dst)
             os.chmod(dst, 0o600)
             self._auth = {"src": str(src), "sha": sha256_file(src), "src_mtime": src.stat().st_mtime}
+        elif self.metered:
+            self._api_key()                           # fail early if the host has no key for the meter
+            env["R2S_MODEL_KEY"] = METER_PLACEHOLDER  # the meter swaps in the real key outside the container
         else:
-            key = os.environ.get(self.cfg.get("api_key_env", "OPENAI_API_KEY"), "")
-            if not key:
-                raise RuntimeError("no API key in the environment for Codex")
-            env["CODEX_API_KEY"] = key
+            env["CODEX_API_KEY"] = self._api_key()
         return env
 
     def cleanup(self, state_dir):
@@ -288,7 +317,20 @@ class ClaudeCode(Agent):
         return [Mount(str(self._exe()), "/opt/agents/claude/claude", ro=True)]
 
     def allow_hosts(self):
-        return ["api.anthropic.com"]
+        return [] if self.metered else ["api.anthropic.com"]
+
+    def _api_key(self):
+        for name in (self.cfg.get("api_key_env"), "ANTHROPIC_API_KEY", "CLAUDE_API_KEY"):
+            if name and os.environ.get(name):
+                return os.environ[name]
+        raise RuntimeError("no API key in the environment for Claude Code")
+
+    def _workspace(self):
+        return self.cfg.get("workspace_id") or os.environ.get("ANTHROPIC_WORKSPACE_ID", "")
+
+    def meter_upstream(self):
+        wid = self._workspace()
+        return "anthropic", self._api_key(), ({"anthropic-workspace-id": wid} if wid else {})
 
     def prepare(self, state_dir):
         home = Path(state_dir) / "claude"
@@ -308,16 +350,13 @@ class ClaudeCode(Agent):
                 raise RuntimeError("no Claude Code subscription token; run `claude setup-token` and put the token in "
                                    f"{f} (mode 600) or CLAUDE_CODE_OAUTH_TOKEN, or use --auth api-key")
             env["CLAUDE_CODE_OAUTH_TOKEN"] = tok
+        elif self.metered:
+            self._api_key()                           # fail early if the host has no key for the meter
+            env["ANTHROPIC_API_KEY"] = METER_PLACEHOLDER
+            env["ANTHROPIC_BASE_URL"] = METER_URL     # the meter adds the real key and the workspace header
         else:
-            key = ""
-            for name in (self.cfg.get("api_key_env"), "ANTHROPIC_API_KEY", "CLAUDE_API_KEY"):
-                if name and os.environ.get(name):
-                    key = os.environ[name]
-                    break
-            if not key:
-                raise RuntimeError("no API key in the environment for Claude Code")
-            env["ANTHROPIC_API_KEY"] = key
-            wid = self.cfg.get("workspace_id") or os.environ.get("ANTHROPIC_WORKSPACE_ID", "")
+            env["ANTHROPIC_API_KEY"] = self._api_key()
+            wid = self._workspace()
             if wid:                                   # organisation keys that are not tied to one workspace
                 env["ANTHROPIC_CUSTOM_HEADERS"] = f"anthropic-workspace-id: {wid}"
         if self.cfg.get("base_url"):

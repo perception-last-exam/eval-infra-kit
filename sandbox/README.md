@@ -40,7 +40,7 @@ A trial stopped by the time or disk limit is scored on what exists at that point
 - Every row carries digests: image, sandbox code, task, verifier.
 - The tests include outputs that try to get a score without doing the task.
 
-Not taken yet: the metering proxy that enforces one token budget at the model API. See "Limits".
+Also taken (2026-12-02): the metering proxy that enforces one output-token budget at the model API, for API-key runs. See "Token meter".
 
 ## Agents and logins
 
@@ -72,7 +72,7 @@ Not enforced:
 
 ## Test results (2026-12-01, this server)
 
-Scripted agents, no model usage (`python tests/run_robustness.py`): **25 of 25 pass**, in about 2.2 minutes. Details in `tests/results.json`.
+Scripted agents, no model usage (`python tests/run_robustness.py`): **25 of 25 pass**, in about 2.2 minutes. Details in `tests/results.json`. (Apptainer, 2026-12-01. The suite has 32 tests since 2026-12-02; on Docker all 32 pass, see `tests/results-docker.json`.)
 
 - ok agent scores 1
 - no-op agent scores 0
@@ -123,9 +123,20 @@ Claude Code 2.1.332:
 - **Blender's first CUDA render takes about 4.5 minutes in a fresh container** (kernel compilation, cached in the home folder). The runner copies a pre-built cache (`image/gpu-cache/`, 50 MB) into each trial. Rebuild it per GPU model and driver with `tests/warm_gpu_cache.sh`.
 - **Codex with a ChatGPT login talks to `chatgpt.com`,** not `api.openai.com`. It also tries `*.oaiusercontent.com`, which is refused and not needed.
 
+## Token meter
+
+API-key runs (`--auth api-key`) go through a host-side meter (`r2s/meter.py`), and the agent container holds no key:
+
+- The CLI's base URL is `http://127.0.0.1:3129` inside the container. `incontainer/relay.py` pipes it to `net/sock/meter.sock`. The model hosts are taken off the egress allow-list, so the meter is the only route to the model.
+- The meter forwards only the generation, token-count and model-list paths. It drops the client's auth headers and adds the real key, which lives only in the meter's environment, never in argv or the container. It also adds the workspace header from `ANTHROPIC_WORKSPACE_ID`.
+- **Budget:** `limits.output_tokens` (task or `--cfg`) is one budget for the whole trial, subagents included. A request is admitted while (spent + reserved by requests in flight) < budget, so parallel calls overshoot by at most one reply. Then the meter answers 400 in the provider's format, and the attempt ends as `token_budget`, scored on what exists, like a timeout.
+- **Usage it cannot read** is counted as `unread` and never guessed, and the trial is recorded as `pending`. A reply the agent abandons is still read to the end and counted. WebSocket upgrades and chunked request bodies are refused; Codex is configured for HTTP Responses without WebSockets.
+- **Counters** are kept in `net/meter.json` after every request and reloaded on start, so `r2s resume` keeps the budget. The log is `net/meter.jsonl`, and the row carries `meter`.
+- **Subscription runs** (Claude `setup-token`, ChatGPT login) are not metered. A third party may not intermediate Claude.ai credentials, so their row says `meter.mode = "self"` and token counts come from the agent's own report.
+
 ## Limits
 
-- No token meter. Token counts come from the agent's own report.
+- Subscription runs are self-metered (see "Token meter"). The meter is tested against stub APIs only: no API key was available, so it has not metered a real provider yet.
 - One trial per command. No job runner for many tasks × agents × repeats yet.
 - A real usage limit has not been hit in the sandbox. The wait-and-resume path is tested with scripted agents that print Codex's and Claude Code's limit messages.
 - The longest real run so far is under an hour. Multi-hour runs are untested.

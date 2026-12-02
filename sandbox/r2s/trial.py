@@ -87,6 +87,7 @@ class Trial:
         self.limits = {**DEFAULT_LIMITS, **self.task.get("limits", {}), **self.cfg.get("limits", {})}
         self.backend = get_backend(self.cfg.get("backend", "apptainer"))
         self.agent = get_agent(self.cfg["agent"], self.cfg.get("agent_cfg", {}))
+        self.agent.metered = self._meter_mode() == "api"
         self.name = self.cfg["trial_id"]
         self.status = self._load_status()
         self._abort = None
@@ -153,6 +154,48 @@ class Trial:
                              network="none", gpu=gpu, memory_mb=self.limits["memory_mb"], cpus=self.limits["cpus"],
                              pids=self.limits["pids"], nested_sandbox=self.agent.own_sandbox)
 
+    def _meter_mode(self):
+        """"api": model calls go through the host meter (r2s/meter.py) and the container holds no key. Used
+        for API-key runs. "self": subscription logins, which a third party may not intermediate, so token
+        counts come from the agent's own report. "off": metering disabled, or a test points the agent at
+        its own endpoint (agent_cfg base_url)."""
+        acfg = self.cfg.get("agent_cfg", {})
+        if self.cfg.get("meter") is False or acfg.get("base_url") or self.cfg["agent"] == "fake":
+            return "off"
+        return "api" if acfg.get("auth") == "api-key" else "self"
+
+    def _start_meter(self):
+        net = self.dir / "net"
+        sock = net / "sock" / "meter.sock"
+        provider, key, headers = self.agent.meter_upstream()
+        budget = self.limits.get("output_tokens")
+        argv = [sys.executable, "-m", "r2s.meter", "--sock", str(sock), "--state", str(net / "meter.json"),
+                "--log", str(net / "meter.jsonl"), "--provider", provider]
+        if budget:
+            argv += ["--budget", str(int(budget))]
+        if self.cfg.get("meter_upstream"):                     # tests: a stub instead of the provider
+            argv += ["--upstream", self.cfg["meter_upstream"]]
+        if sock.exists():
+            sock.unlink()
+        # The key reaches the meter through its environment only: never argv, never the container.
+        env = dict(os.environ, R2S_METER_KEY=key, R2S_METER_HEADERS=json.dumps(headers))
+        proc = subprocess.Popen(argv, cwd=str(ROOT), env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                stderr=open(self.dir / "logs" / "meter.stderr", "a"))
+        for _ in range(100):
+            if sock.exists():
+                self._meter = proc
+                return proc
+            time.sleep(0.05)
+        proc.kill()
+        raise RuntimeError("model meter did not start")
+
+    def meter_state(self):
+        p = self.dir / "net" / "meter.json"
+        try:
+            return json.loads(p.read_text())
+        except (OSError, ValueError):
+            return None
+
     def _start_proxy(self):
         net = self.dir / "net"
         (net / "sock").mkdir(parents=True, exist_ok=True)     # only this folder is mounted into the container
@@ -187,6 +230,13 @@ class Trial:
                     self._start_proxy()
                 except RuntimeError as e:
                     self.log(f"could not restart the egress proxy: {e}")
+            if getattr(self, "_meter", None) is not None and self._meter.poll() is not None:
+                self.log("the model meter died; restarting it (its counters are kept in net/meter.json)")
+                self.status["meter_restarts"] = self.status.get("meter_restarts", 0) + 1
+                try:
+                    self._start_meter()
+                except RuntimeError as e:
+                    self.log(f"could not restart the model meter: {e}")
             active = self.status["active_s"] + (time.time() - t0)
             reason = None
             if self._abort:
@@ -237,6 +287,9 @@ class Trial:
         secs = time.time() - t0
         self.status["active_s"] += secs
         o = self.agent.outcome(rc, out_p, err_p)
+        ms = self.meter_state() if self.agent.metered else None
+        if ms and ms.get("exhausted") and o["status"] != "ok":
+            o["status"] = "token_budget"            # like a timeout: scored on what exists, never retried
         if verdict.get("reason"):
             o["status"] = verdict["reason"]
         rec = {"n": n, "rc": rc, "seconds": round(secs, 1), "status": o["status"], "started": datetime.fromtimestamp(t0).strftime("%Y-%m-%dT%H:%M:%S"),
@@ -267,6 +320,9 @@ class Trial:
         instruction = (self.task_dir / self.task["instruction"]).read_text()
         env = self.agent.prepare(d / "state")
         self._start_proxy()
+        self._meter = None
+        if self.agent.metered:
+            self._start_meter()
         final = None
         message = None
         flakes = 0
@@ -306,6 +362,13 @@ class Trial:
                 final = s
                 break
         finally:
+            for helper in (getattr(self, "_meter", None),):
+                if helper is not None:
+                    helper.terminate()
+                    try:
+                        helper.wait(timeout=10)
+                    except subprocess.TimeoutExpired:
+                        helper.kill()
             proxy = self._proxy
             proxy.terminate()
             try:
@@ -468,10 +531,15 @@ class Trial:
                       + [p for p in (d / "artifacts").rglob("*") if p.is_file() and p.stat().st_size < 5 << 20]
                       + [p for p in (d / "state").rglob("*") if p.is_file() and p.stat().st_size < 50 << 20])
         infra = self.status.get("exit_reason") in ("error", "runner_error", "attempt_limit", "aborted", "flake")
+        meter = {"mode": self._meter_mode(), **(self.meter_state() or {})}
         state, score, provisional = verdict.get("state", "pending"), verdict.get("score"), None
         if infra and state != "pending":
             # The agent ended on an error it did not get past: keep the numbers, but do not count them.
             provisional = {"state": state, "score": score, "all_pass": verdict.get("all_pass")}
+            state, score = "pending", None
+        if meter.get("unread") and state != "pending":
+            # The meter could not read the usage of a reply, so the budget is not known to hold: not counted.
+            provisional = {"state": state, "score": score, "all_pass": verdict.get("all_pass"), "why": "meter could not read usage"}
             state, score = "pending", None
         row = {
             "trial": self.name, "task": self.task["id"], "agent": self.cfg["agent"], "agent_version": self.agent.version(),
@@ -487,6 +555,7 @@ class Trial:
             "disk_mb": dir_mb([d / "work", d / "home", d / "tmp", d / "state"]),
             "secrets_in_logs": count_secrets(text_files), "credentials_left": [str(p.relative_to(d)) for p in (d / "state").rglob("auth.json")] + [str(p.relative_to(d)) for p in (d / "state").rglob(".credentials.json")],
             "auth_note": self.status.get("auth_note"), "proxy_restarts": self.status.get("proxy_restarts", 0),
+            "meter": meter, "meter_restarts": self.status.get("meter_restarts", 0),
             "gpu": self.cfg.get("gpu"), "pins": self.pins(),
             "created": self.status.get("created"), "finished": now(),
         }

@@ -8,6 +8,14 @@ if [ -S /run/r2s/egress.sock ]; then
     sleep 0.05
   done
 fi
+if [ -S /run/r2s/meter.sock ]; then
+  # API-key runs: the CLI's base URL is http://127.0.0.1:3129; the host-side meter adds the key and counts tokens.
+  python3 /opt/r2s/relay.py 3129 /run/r2s/meter.sock >/dev/null 2>&1 &
+  for _ in $(seq 100); do
+    (exec 3<>/dev/tcp/127.0.0.1/3129) 2>/dev/null && break
+    sleep 0.05
+  done
+fi
 if [ -n "${R2S_PRE:-}" ]; then
   # A helper to start before the agent (tests use it for a stub model API inside the container).
   bash -c "$R2S_PRE" >/tmp/r2s-pre.log 2>&1 &

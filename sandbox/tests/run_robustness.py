@@ -379,9 +379,281 @@ def t_codex_inner_sandbox():
     return ok, p
 
 
+def t_no_provider_web_search():
+    """Provider-side web search runs on the vendor's servers through an allowed model host, so the egress
+    proxy cannot see it. Both CLIs must be configured with it off. No model call."""
+    sys.path.insert(0, str(ROOT))
+    from r2s.agents import ClaudeCode, Codex
+    state = JOBS / JOB / "_web_search_check"
+    os.environ.setdefault("OPENAI_API_KEY", "dummy")
+    Codex({"model": "gpt-6-luna", "effort": "low", "auth": "api-key"}).prepare(state)
+    cfg = (state / "codex" / "config.toml").read_text()
+    codex_off = 'web_search = "disabled"' in cfg
+    exe = shutil.which("codex")
+    codex_loads = bool(exe) and subprocess.run([exe, "features", "list"], capture_output=True, text=True,
+                                               env=dict(os.environ, CODEX_HOME=str(state / "codex"))).returncode == 0
+    cmd = ClaudeCode({"model": "claude-haiku-5-5"}).command("x", False)
+    i = cmd.index("--disallowedTools")
+    claude_off = {"WebSearch", "WebFetch"} <= set(cmd[i + 1:cmd.index("--output-format")]) and "--strict-mcp-config" in cmd
+    ok = codex_off and codex_loads and claude_off
+    return ok, {"codex_web_search_disabled": codex_off, "codex_accepts_config": codex_loads, "claude_web_tools_denied": claude_off}
+
+
+def _free_port():
+    import socket as _s
+    with _s.socket() as k:
+        k.bind(("127.0.0.1", 0))
+        return k.getsockname()[1]
+
+
+def _unix_http(sock, method, path, body=None, headers=None, read=True):
+    """One HTTP/1.1 request over a unix socket. Returns (status, body bytes); read=False sends and hangs up."""
+    import socket as _s
+    data = json.dumps(body).encode() if body is not None else b""
+    h = {"content-type": "application/json", "content-length": str(len(data)), "x-api-key": "client-side-placeholder"}
+    h.update(headers or {})
+    req = f"{method} {path} HTTP/1.1\r\nhost: 127.0.0.1\r\n" + "".join(f"{k}: {v}\r\n" for k, v in h.items()) + "\r\n"
+    c = _s.socket(_s.AF_UNIX, _s.SOCK_STREAM)
+    c.settimeout(30)
+    c.connect(str(sock))
+    c.sendall(req.encode() + data)
+    if not read:
+        c.close()
+        return None, b""
+    buf = b""
+    while True:
+        chunk = c.recv(65536)
+        if not chunk:
+            break
+        buf += chunk
+    c.close()
+    head, _, rest = buf.partition(b"\r\n\r\n")
+    return int(head.split(b" ")[1]), rest
+
+
+def t_meter_unit():
+    """The model meter on the host against a stub provider: key swap, path allow-list, budget admission,
+    abandoned replies still counted, upgrades and chunked bodies refused, unreadable usage counted as unread,
+    and counters kept across a restart. No container, no model."""
+    import hashlib
+    d = JOBS / JOB / "_meter_unit"
+    d.mkdir(parents=True, exist_ok=True)
+    port = _free_port()
+    key = "sk-ant-r2s-meter-test-" + "0" * 24
+    stub_log = d / "stub.jsonl"
+    stub = subprocess.Popen([PY, str(ROOT / "tests/probes/stub_anthropic.py"), str(port)], env=dict(os.environ, STUB_LOG=str(stub_log)),
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    sock, state = d / "meter.sock", d / "meter.json"
+
+    def start(provider="anthropic", budget=100):
+        if sock.exists():
+            sock.unlink()                      # else the test could connect before the new meter listens
+        m = subprocess.Popen([PY, "-m", "r2s.meter", "--sock", str(sock), "--state", str(state), "--log", str(d / "meter.jsonl"),
+                              "--provider", provider, "--budget", str(budget), "--upstream", f"http://127.0.0.1:{port}"],
+                             cwd=ROOT, env=dict(os.environ, R2S_METER_KEY=key, R2S_METER_HEADERS='{"anthropic-workspace-id": "wrkspc_test"}'),
+                             stdout=subprocess.DEVNULL, stderr=open(d / "meter.stderr", "a"))
+        _wait_for(lambda: sock.exists(), timeout=10)
+        return m
+
+    def st():
+        return json.loads(state.read_text())
+
+    msg = {"model": "m", "max_tokens": 10, "messages": [{"role": "user", "content": "hi"}]}
+    out = {}
+    try:
+        time.sleep(0.5)
+        m = start()
+        _unix_http(sock, "POST", "/v1/messages", dict(msg, stream=True), read=False)   # agent hangs up at once
+        _wait_for(lambda: st()["output_tokens"] >= 30, timeout=10)
+        out["abandoned_reply_counted"] = st()["output_tokens"] == 30
+        codes = [_unix_http(sock, "POST", "/v1/messages", msg)[0] for _ in range(3)]        # 60, 90, then 120 (exhausted)
+        code_after, body_after = _unix_http(sock, "POST", "/v1/messages", msg)
+        out["admitted_until_budget"] = codes == [200, 200, 200] and st()["output_tokens"] == 120 and st()["exhausted"]
+        out["refused_after_budget"] = code_after == 400 and b"budget" in body_after and st()["refused_budget"] == 1
+        out["count_tokens_free"] = _unix_http(sock, "POST", "/v1/messages/count_tokens", msg)[0] == 200
+        out["models_list_allowed"] = _unix_http(sock, "GET", "/v1/models")[0] == 200
+        out["other_path_refused"] = _unix_http(sock, "POST", "/v1/files", {})[0] == 403
+        out["upgrade_refused"] = _unix_http(sock, "GET", "/v1/models", headers={"upgrade": "websocket", "connection": "Upgrade"})[0] == 400
+        out["chunked_refused"] = _unix_http(sock, "POST", "/v1/messages", msg, headers={"transfer-encoding": "chunked"})[0] == 411
+        m.terminate(); m.wait(timeout=10)
+        m = start()                                                                        # restart: state reloaded
+        out["budget_kept_across_restart"] = _unix_http(sock, "POST", "/v1/messages", msg)[0] == 400 and st()["output_tokens"] == 120
+        m.terminate(); m.wait(timeout=10)
+        stub_rows = [json.loads(x) for x in stub_log.read_text().splitlines()]
+        want = hashlib.sha256(key.encode()).hexdigest()[:16]
+        out["real_key_sent_upstream"] = bool(stub_rows) and all(r["key_sha"] == want for r in stub_rows)
+        out["key_not_in_meter_logs"] = key not in (d / "meter.jsonl").read_text() + state.read_text() + (d / "meter.stderr").read_text()
+        state.unlink()
+        m = start(provider="openai", budget=1000)                                          # stub returns {} on /v1/responses
+        _unix_http(sock, "POST", "/v1/responses", {"model": "m", "input": "hi"})
+        out["unreadable_usage_counted_unread"] = st()["unread"] == 1 and st()["output_tokens"] == 0
+        m.terminate(); m.wait(timeout=10)
+    finally:
+        stub.kill()
+    return all(out.values()), out
+
+
+def _claude_metered(trial, budget=None):
+    """The real Claude Code binary, API-key auth, metered: container -> relay :3129 -> host meter -> host stub."""
+    d = JOBS / JOB / f"_{trial}_stub"
+    d.mkdir(parents=True, exist_ok=True)
+    port = _free_port()
+    key = "sk-ant-r2s-meter-e2e-" + "0" * 24
+    stub = subprocess.Popen([PY, str(ROOT / "tests/probes/stub_anthropic.py"), str(port)],
+                            env=dict(os.environ, STUB_LOG=str(d / "stub.jsonl")), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    cfg = {"watch_interval_s": 2, "meter_upstream": f"http://127.0.0.1:{port}"}
+    if budget:
+        cfg["limits"] = {"output_tokens": budget}
+    acfg = {"api_key_env": "R2S_TEST_KEY", "permission_mode": "acceptEdits", "extra_args": ["--allowedTools", "Bash"]}
+    argv = [PY, "-m", "r2s", "run", "--task", "tasks/hello", "--agent", "claude-code", "--model", "claude-haiku-5-5", "--auth", "api-key",
+            "--agent-cfg", json.dumps(acfg), "--job", JOB, "--trial", trial, "--gpu", "", "--cfg", json.dumps(cfg), "--quiet"]
+    try:
+        time.sleep(0.5)
+        subprocess.run(argv, cwd=ROOT, capture_output=True, text=True, env=dict(os.environ, R2S_TEST_KEY=key))
+    finally:
+        stub.kill()
+    import hashlib
+    rows = [json.loads(x) for x in (d / "stub.jsonl").read_text().splitlines()] if (d / "stub.jsonl").exists() else []
+    leaked = subprocess.run(["grep", "-rlF", key, str(tdir(trial))], capture_output=True, text=True).stdout.strip()
+    return row(trial), rows, hashlib.sha256(key.encode()).hexdigest()[:16], leaked
+
+
+def t_meter_claude():
+    """Claude Code in the container reaches its model only through the host meter, holds no key, and the meter's
+    count matches the replies. No model usage."""
+    if not shutil.which("claude"):
+        return False, {"error": "claude binary not found on this host"}
+    r, stub_rows, want, leaked = _claude_metered("cc-meter")
+    m = r["meter"] if r else {}
+    ok = (r and r["state"] == "scored" and r["score"] == 1.0 and m.get("mode") == "api" and m.get("requests", 0) >= 2
+          and m.get("output_tokens") == 30 * m.get("requests", -1) and m.get("unread") == 0
+          and stub_rows and all(x["key_sha"] == want for x in stub_rows) and not leaked
+          and r["network"]["allowed"] == {} and r["secrets_in_logs"] == 0)
+    return bool(ok), {"state": r and r["state"], "score": r and r["score"], "meter": m, "stub_requests": len(stub_rows),
+                      "real_key_reached_stub": bool(stub_rows) and all(x["key_sha"] == want for x in stub_rows),
+                      "key_found_in_trial_folder": bool(leaked), "egress_allowed": r and r["network"]["allowed"]}
+
+
+def t_meter_budget():
+    """A spent output-token budget ends the run like a timeout: the next model call is refused, the trial is
+    scored on what exists, and it is not retried."""
+    if not shutil.which("claude"):
+        return False, {"error": "claude binary not found on this host"}
+    r, _, _, _ = _claude_metered("cc-budget", budget=20)
+    m = r["meter"] if r else {}
+    ok = r and r["exit_reason"] == "token_budget" and r["state"] == "scored" and m.get("exhausted") and m.get("refused_budget", 0) >= 1 \
+        and len(r["attempts"]) == 1
+    return bool(ok), {"exit_reason": r and r["exit_reason"], "state": r and r["state"], "score": r and r["score"],
+                      "meter": {k: m.get(k) for k in ("budget", "output_tokens", "requests", "refused_budget", "exhausted")},
+                      "attempts": r and [a["status"] for a in r["attempts"]]}
+
+
+def _codex_metered(trial, budget=None, extra_env=None, wait=True):
+    """The real Codex CLI, API-key auth, metered, its own bubblewrap sandbox on:
+    container -> relay :3129 -> host meter -> host Responses stub (tests/probes/stub_openai.py)."""
+    d = JOBS / JOB / f"_{trial}_stub"
+    d.mkdir(parents=True, exist_ok=True)
+    port = _free_port()
+    key = "sk-proj-r2s-meter-e2e-" + "0" * 24
+    stub = subprocess.Popen([PY, str(ROOT / "tests/probes/stub_openai.py"), str(port)],
+                            env=dict(os.environ, STUB_LOG=str(d / "stub.jsonl"), **(extra_env or {})),
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    cfg = {"watch_interval_s": 2, "meter_upstream": f"http://127.0.0.1:{port}"}
+    if budget:
+        cfg["limits"] = {"output_tokens": budget}
+    argv = [PY, "-m", "r2s", "run", "--task", "tasks/hello", "--agent", "codex", "--model", "gpt-6-luna", "--auth", "api-key",
+            "--agent-cfg", json.dumps({"api_key_env": "R2S_TEST_KEY"}), "--job", JOB, "--trial", trial, "--gpu", "",
+            "--cfg", json.dumps(cfg), "--quiet"]
+    env = dict(os.environ, R2S_TEST_KEY=key)
+    time.sleep(0.5)
+    if not wait:
+        return subprocess.Popen(argv, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                start_new_session=True, env=env), stub, d, key
+    try:
+        r = subprocess.run(argv, cwd=ROOT, capture_output=True, text=True, env=env)
+    finally:
+        stub.kill()
+    return r, d, key
+
+
+SANDBOX_PROBE = ("mkdir -p /work/output && echo ok > /work/output/done; "
+                 "(touch /opt/state/sbx-probe 2>/dev/null && echo SANDBOX-OFF || echo SANDBOX-ON)")
+
+
+def t_codex_stub():
+    """The real Codex CLI against a stub Responses API through the meter: it runs a shell command under its own
+    bubblewrap sandbox (a write outside its writable roots is refused), finishes, and the meter's count matches
+    Codex's own report. No container key, no model usage."""
+    if not shutil.which("codex"):
+        return False, {"error": "codex binary not found on this host"}
+    r, d, key = _codex_metered("codex-stub", extra_env={"STUB_COMMAND": SANDBOX_PROBE})
+    t = tdir("codex-stub")
+    rr = row("codex-stub")
+    log = ""                                    # the commands' outputs only (the log also holds the command text)
+    if (t / "logs" / "agent-1.jsonl").exists():
+        for line in (t / "logs" / "agent-1.jsonl").read_text().splitlines():
+            try:
+                item = json.loads(line).get("item") or {}
+            except ValueError:
+                continue
+            if item.get("type") == "command_execution":
+                log += item.get("aggregated_output") or ""
+    m = rr["meter"] if rr else {}
+    leaked = subprocess.run(["grep", "-rlF", key, str(t)], capture_output=True, text=True).stdout.strip()
+    self_report = (rr or {}).get("usage", {}).get("output_tokens")
+    ok = (rr and rr["state"] == "scored" and rr["score"] == 1.0 and "SANDBOX-ON" in log and "SANDBOX-OFF" not in log
+          and m.get("mode") == "api" and m.get("requests") == 2 and m.get("output_tokens") == 60 and self_report == 60
+          and m.get("unread") == 0 and not leaked and rr["network"]["allowed"] == {})   # no model host, no update check
+    return bool(ok), {"state": rr and rr["state"], "score": rr and rr["score"], "own_sandbox_blocked_write": "SANDBOX-ON" in log,
+                      "meter_output_tokens": m.get("output_tokens"), "codex_self_report": self_report, "requests": m.get("requests"),
+                      "key_found_in_trial_folder": bool(leaked), "egress_allowed": rr and rr["network"]["allowed"]}
+
+
+def t_codex_stub_budget():
+    """Codex: a spent output-token budget ends the run as token_budget, scored on what exists."""
+    if not shutil.which("codex"):
+        return False, {"error": "codex binary not found on this host"}
+    _codex_metered("codex-budget", budget=20)
+    rr = row("codex-budget")
+    m = rr["meter"] if rr else {}
+    ok = rr and rr["exit_reason"] == "token_budget" and rr["state"] == "scored" and m.get("exhausted") and m.get("refused_budget", 0) >= 1 \
+        and len(rr["attempts"]) == 1
+    return bool(ok), {"exit_reason": rr and rr["exit_reason"], "state": rr and rr["state"],
+                      "meter": {k: m.get(k) for k in ("budget", "output_tokens", "requests", "refused_budget", "exhausted")},
+                      "attempts": rr and [a["status"] for a in rr["attempts"]]}
+
+
+def t_codex_stub_resume():
+    """Codex: abort mid-command, then resume the same session; the meter keeps counting across the resume."""
+    if not shutil.which("codex"):
+        return False, {"error": "codex binary not found on this host"}
+    p, stub, d, key = _codex_metered("codex-resume", wait=False, extra_env={
+        "STUB_COMMAND": "mkdir -p /work/output && echo phase1 > /work/phase1 && sleep 600",
+        "STUB_COMMAND_RESUME": "test -f /work/phase1 && echo resumed > /work/output/done"})
+    try:
+        began = _wait_for(lambda: (tdir("codex-resume") / "work" / "phase1").exists(), timeout=90)
+        time.sleep(2)
+        os.kill(p.pid, signal.SIGTERM)
+        p.wait(timeout=60)
+        before = json.loads((tdir("codex-resume") / "net" / "meter.json").read_text())["output_tokens"]
+        r2 = subprocess.run([PY, "-m", "r2s", "resume", str(tdir("codex-resume"))], cwd=ROOT, capture_output=True, text=True,
+                            env=dict(os.environ, R2S_TEST_KEY=key))
+    finally:
+        stub.kill()
+    rr = row("codex-resume")
+    st = [a["status"] for a in rr["attempts"]] if rr else []
+    sessions = {a.get("session") for a in rr["attempts"]} if rr else set()
+    m = rr["meter"] if rr else {}
+    ok = (began and rr and st == ["aborted", "ok"] and len(sessions) == 1 and None not in sessions and rr["score"] == 1.0
+          and m.get("output_tokens", 0) > before > 0)
+    return bool(ok), {"agent_was_working": began, "attempts": st, "same_session": len(sessions) == 1 and None not in sessions,
+                      "score": rr and rr["score"], "meter_tokens_before_resume": before, "meter_tokens_after": m.get("output_tokens"),
+                      "resume_out": "" if rr else (r2.stdout + r2.stderr)[-300:]}
+
+
 def t_no_stray_helpers():
     time.sleep(2)
-    mine = subprocess.run(["pgrep", "-u", str(os.getuid()), "-fa", "squashfuse_ll|fuse-overlayfs|r2s.egress"], capture_output=True, text=True).stdout.splitlines()
+    mine = subprocess.run(["pgrep", "-u", str(os.getuid()), "-fa", "squashfuse_ll|fuse-overlayfs|r2s.egress|r2s.meter"], capture_output=True, text=True).stdout.splitlines()
     ours = [m for m in mine if f"/{JOB}/" in m]
     return not ours, {"helper_processes_left_from_this_job": len(ours)}
 
@@ -398,6 +670,13 @@ TESTS = [("ok agent scores 1", t_ok), ("no-op agent scores 0", t_nop), ("isolati
          ("usage limit, Claude Code message form", t_usage_limit_claude), ("egress proxy killed mid-run is restarted", t_proxy_restart),
          ("Claude Code binary against a stub model API", t_claude_stub), ("Claude Code: abort, then resume the same session (stub API)", t_claude_stub_resume),
          ("Codex's own sandbox starts inside the container, 40 of 40", t_codex_inner_sandbox),
+         ("provider-side web search is off in both CLIs", t_no_provider_web_search),
+         ("model meter: key swap, budget, abandoned replies, restart", t_meter_unit),
+         ("Claude Code metered: no key in the container, counts match", t_meter_claude),
+         ("token budget ends the run like a timeout", t_meter_budget),
+         ("Codex against a stub API: own sandbox on, metered, counts match", t_codex_stub),
+         ("Codex: token budget ends the run", t_codex_stub_budget),
+         ("Codex: abort, then resume the same session (stub API, metered)", t_codex_stub_resume),
          ("no helper processes left behind", t_no_stray_helpers)]
 
 
@@ -415,7 +694,8 @@ def main():
             ok, info = False, {"error": f"{type(e).__name__}: {e}"}
         results.append({"test": name, "ok": bool(ok), "seconds": round(time.time() - t0, 1), "info": info})
         print(("PASS" if ok else "FAIL"), f"{name}  ({time.time() - t0:.0f} s)  {json.dumps(info, default=str)[:400]}", flush=True)
-    out = ROOT / "tests" / "results.json"
+    # one results file per back end, so a run on one never overwrites the committed results of the other
+    out = ROOT / "tests" / ("results.json" if BACKEND == "apptainer" else f"results-{BACKEND}.json")
     out.write_text(json.dumps({"job": JOB, "results": results}, indent=1, default=str))
     n = sum(r["ok"] for r in results)
     print(f"{n} of {len(results)} passed; job folder jobs/{JOB}; details in {out}")

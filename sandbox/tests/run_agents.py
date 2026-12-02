@@ -119,6 +119,7 @@ for name in (A.tests or list(TESTS)):
         ok, info = False, {"error": f"{type(e).__name__}: {e}"}
     results.append({"test": name, "ok": bool(ok), "seconds": round(time.time() - t0), "info": info})
     print("PASS" if ok else "FAIL", name, f"({time.time() - t0:.0f} s)", json.dumps(info, default=str)[:900], flush=True)
-out = ROOT / "tests" / f"results-agents-{A.agent}.json"
+BACKEND = os.environ.get("R2S_BACKEND", "apptainer")
+out = ROOT / "tests" / (f"results-agents-{A.agent}.json" if BACKEND == "apptainer" else f"results-agents-{A.agent}-{BACKEND}.json")
 out.write_text(json.dumps({"job": JOB, "agent": A.agent, "model": A.model, "effort": A.effort, "auth": A.auth, "results": results}, indent=1, default=str))
 print(f"{sum(r['ok'] for r in results)} of {len(results)} passed; jobs/{JOB}; {out}")
