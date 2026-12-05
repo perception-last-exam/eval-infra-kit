@@ -1,0 +1,9 @@
+{
+  "units": "m",
+  "up": "+Z",
+  "objects": [
+    {"name": "table_top", "shape": "box", "size": [1.20, 0.60, 0.04], "top_z": 0.75, "center_xy": [0.0, 0.0]},
+    {"name": "cube", "shape": "box", "size": [0.30, 0.30, 0.30], "rests_on": "table_top", "center_xy": [-0.30, 0.0]},
+    {"name": "can", "shape": "cylinder", "diameter": 0.066, "height": 0.122, "rests_on": "table_top", "center_xy": [0.25, 0.10]}
+  ]
+}

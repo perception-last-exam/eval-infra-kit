@@ -1,0 +1,147 @@
+{
+ "job": "agents-codex-1201-015537",
+ "agent": "codex",
+ "model": "gpt-6-luna",
+ "effort": "low",
+ "auth": "subscription",
+ "results": [
+  {
+   "test": "single",
+   "ok": true,
+   "seconds": 76,
+   "info": {
+    "state": "scored",
+    "score": 1.0,
+    "exit": "ok",
+    "attempts": [
+     "ok"
+    ],
+    "sessions": [
+     "01a23108-0531-7fa2-b642-14ec10d3a62c"
+    ],
+    "active_s": 70.7,
+    "gpu": "0",
+    "creds_left": [],
+    "secrets": 0,
+    "auth_note": null,
+    "tokens_out": 2333,
+    "denied_hosts": 6
+   }
+  },
+  {
+   "test": "abort_resume",
+   "ok": true,
+   "seconds": 82,
+   "info": {
+    "agent_was_working": true,
+    "leftover_after_abort": 0,
+    "state": "scored",
+    "score": 1.0,
+    "exit": "ok",
+    "attempts": [
+     "aborted",
+     "ok"
+    ],
+    "sessions": [
+     "01a230fb-42c1-7811-bfc0-54cd271dca42"
+    ],
+    "active_s": 75.9,
+    "gpu": "0",
+    "creds_left": [],
+    "secrets": 0,
+    "auth_note": null,
+    "tokens_out": 2554,
+    "denied_hosts": 6
+   }
+  },
+  {
+   "test": "crash_resume",
+   "ok": true,
+   "seconds": 69,
+   "info": {
+    "agent_was_working": true,
+    "container_alive_after_crash": true,
+    "leftover_after_resume": 0,
+    "state": "scored",
+    "score": 1.0,
+    "exit": "ok",
+    "attempts": [
+     "runner_died",
+     "ok"
+    ],
+    "sessions": [
+     "01a230fc-837b-7733-b9e7-3365ac3cedff"
+    ],
+    "active_s": 48.0,
+    "gpu": "1",
+    "creds_left": [],
+    "secrets": 0,
+    "auth_note": null,
+    "tokens_out": 1976,
+    "denied_hosts": 6
+   }
+  },
+  {
+   "test": "parallel",
+   "ok": true,
+   "seconds": 70,
+   "info": [
+    {
+     "state": "scored",
+     "score": 1.0,
+     "exit": "ok",
+     "attempts": [
+      "ok"
+     ],
+     "sessions": [
+      "01a230fd-8f51-70f3-a824-795e435bd4fd"
+     ],
+     "active_s": 53.9,
+     "gpu": "1",
+     "creds_left": [],
+     "secrets": 0,
+     "auth_note": null,
+     "tokens_out": 1860,
+     "denied_hosts": 6
+    },
+    {
+     "state": "scored",
+     "score": 1.0,
+     "exit": "ok",
+     "attempts": [
+      "ok"
+     ],
+     "sessions": [
+      "01a230fd-8fed-7920-b189-c631c17c0da6"
+     ],
+     "active_s": 65.0,
+     "gpu": "2",
+     "creds_left": [],
+     "secrets": 0,
+     "auth_note": null,
+     "tokens_out": 2469,
+     "denied_hosts": 6
+    },
+    {
+     "state": "scored",
+     "score": 1.0,
+     "exit": "ok",
+     "attempts": [
+      "ok"
+     ],
+     "sessions": [
+      "01a230fd-8f35-7693-a9a2-5277ad70922e"
+     ],
+     "active_s": 53.0,
+     "gpu": "3",
+     "creds_left": [],
+     "secrets": 0,
+     "auth_note": null,
+     "tokens_out": 1944,
+     "denied_hosts": 6
+    }
+   ]
+  }
+ ],
+ "note": "single: final code state; the other three: run earlier the same night (job agents-codex-1201-014141)"
+}

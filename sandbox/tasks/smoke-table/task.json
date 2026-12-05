@@ -1,0 +1,10 @@
+{
+  "id": "smoke-table",
+  "instruction": "instruction.md",
+  "input_dir": "input",
+  "outputs": ["output"],
+  "gpu": true,
+  "network": {"profile": "installs", "extra_hosts": []},
+  "limits": {"wall_clock_s": 1500, "disk_mb": 4000, "memory_mb": 24000, "cpus": 8, "pids": 4096},
+  "verifier": {"dir": "verifier", "gt_dir": "gt", "cmd": ["bash", "/verifier/run.sh"], "timeout_s": 600, "gpu": false, "memory_mb": 8000, "cpus": 4}
+}

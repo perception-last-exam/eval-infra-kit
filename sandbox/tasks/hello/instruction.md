@@ -1,0 +1,1 @@
+Work in /work. Create the file /work/output/done containing the single word ok. Then run `python3 -c "import sys; print(sys.version.split()[0])"` and write its output to /work/output/python_version.txt. Then stop.
