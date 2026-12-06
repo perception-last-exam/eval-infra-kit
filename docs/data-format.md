@@ -54,8 +54,9 @@ No coordinate frame is given: the agent defines its own coordinate system (no or
 | `moment` | text | Dynamic scenes: which state ("start", "end", "after the 2nd fold"). Image-frame kinds: `frame_index` instead |
 | `frame_index` | int | `image_frame` queries only: 0-based frame of the normalized `input.mp4` (made with `prompts/round2/normalize_video.py`), never of the original MOV |
 | `gt_value` | number | |
-| `gt_unit` | enum | `mm` `cm` `m` `mL` `g` `kg` `degC` `deg` `px` `percent` |
+| `gt_unit` | enum | `mm` `cm` `m` `mL` `g` `kg` `degC` `deg` `px` `percent`; the scorer also converts `L` `cm3` `m3` `mm2` `cm2` `m2` `px2` `s` `ms` `min` `kg/m3` `g/cm3` `N` `count` `ratio` (`runs/protocol.py`). A unit outside this list cannot be scored until it is added there |
 | `gt_uncertainty` | number | ± in the same unit. **Must be ≤ 2.5 % of `gt_value`**; otherwise GT noise, not the model, decides pass/fail at 10 % |
+| `gt_abs_tol` | number | Only for `gt_value` 0, where relative error is undefined: the largest absolute error, in `gt_unit`, that counts as correct. Without it a 0-valued query is never scored |
 | `how_measured` | text | Instrument and procedure ("steel tape, hook on A, read at B, 3 readings: 41.1 / 41.2 / 41.2 cm") |
 | `evidence` | paths | Files in `evidence_dir`, named `<query_id>_*.jpg` |
 | `challenges` | enum (multi) | `occlusion` `clutter_stacking` `fast_or_shaky_camera` `frame_format` `low_light` `zoom_or_lens` `degraded_optics` `reflection_mirror` `transparency` `visual_illusion` `dynamic_scene` `imagined_state` `long_context` `needle_in_haystack` `physical_gap` `fit_affordance` `deformable` `small_or_thin` `irregular_shape` `color` `voice` `other`, plus your own (the Round 2 sign-up sheet's Challenges tab describes each) |

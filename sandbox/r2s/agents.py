@@ -1,7 +1,11 @@
 """Agent adapters: how each agent CLI is mounted, authenticated, launched, resumed and read.
 
 The CLIs are run as shipped, with their own permission system on (Codex workspace-write, Claude Code
-auto mode). Nothing here bypasses an agent's sandbox or approvals.
+auto mode). Nothing here bypasses an agent's sandbox or approvals by default. The one exception is an
+explicit opt-in, `--agent-cfg '{"inner_sandbox": false}'` for Codex, for hosts where bubblewrap cannot
+create user namespaces (kernel.apparmor_restrict_unprivileged_userns=1): Codex then runs its commands
+without its own sandbox, contained only by the container (no host files, egress allow-list, limits).
+The choice is recorded in trial.json.
 """
 import json
 import os
@@ -155,7 +159,10 @@ class Agent:
 
 class Codex(Agent):
     name = "codex"
-    own_sandbox = True          # runs its commands under bubblewrap; the back end must let that nest
+    @property
+    def own_sandbox(self):
+        """True: Codex runs its commands under bubblewrap, and the back end must let that nest."""
+        return bool(self.cfg.get("inner_sandbox", True))
     limit_reset = staticmethod(codex_reset)
     HOME = "/opt/state/codex"
 
@@ -194,7 +201,7 @@ class Codex(Agent):
                 f'model = "{self.cfg["model"]}"\n'
                 f'model_reasoning_effort = "{self.cfg.get("effort", "low")}"\n'
                 'approval_policy = "never"\n'
-                'sandbox_mode = "workspace-write"\n'
+                f'sandbox_mode = "{"workspace-write" if self.own_sandbox else "danger-full-access"}"\n'
                 # Provider-side web search runs on OpenAI's servers through an allowed host, so the egress
                 # proxy would never see it. Off unless a task explicitly asks for it.
                 f'web_search = "{self.cfg.get("web_search", "disabled")}"\n'

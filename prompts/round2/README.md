@@ -102,7 +102,7 @@ Fixed choices, not offered as options:
      codex exec --json --skip-git-repo-check -s workspace-write -c sandbox_workspace_write.network_access=true \
        -m gpt-6.1-sol -c model_reasoning_effort=max -o ../solver.last.md "$(cat ../prompt.md)" > ../solver.jsonl
      ```
-     The workspace-write sandbox only lets it write inside the folder, and turning network on allows `pip install`.
+     The workspace-write sandbox only lets it write inside the folder. It can still read anything your account can. The drivers therefore start every session in a fresh, randomly named folder in `r2s-sessions/` under `$R2S_SCRATCH` (default `~/.cache`, not `/tmp`, which Codex lets every session write to), outside the kit and the runs folder; the root is mode 300, so a session cannot list it to find the other sessions. This keeps scene.json, judge prompts, GT and other judges' answers out of the way of an honest agent, but it does not stop a determined one: only the sandbox runner (`sandbox/`) blocks reads, and the judge has no sandbox task yet. Turning network on allows `pip install`.
    - Claude Code:
      ```
      claude -p "$(cat ../prompt.md)" --model claude-opus-5-5 --effort max --disallowedTools WebSearch WebFetch \
@@ -110,13 +110,16 @@ Fixed choices, not offered as options:
      ```
      `bypassPermissions` runs every command without asking. Use it only on a machine or account with nothing you would mind it touching.
    - Keep the `.jsonl` trajectory next to the attempt.
-   - Check the format with `python check_output.py output --video input.mp4`. This needs `blender` for `.blend` and `usd-core` for USD.
+   - Check the format with `python check_output.py output --video input.mp4`. This needs `blender` for `.blend` and `usd-core` for USD. Errors include a unit scale other than 1 (Blender `scale_length`, USD `metersPerUnit`), units other than meters, a USD `upAxis` that disagrees with the manifest, a timeline that does not match the video or `video_frame_0_scene_frame`, a Blender `Camera` that does not match `camera.json`, and geometry that belongs to no manifest entity. `tests/check_output_controls.py` checks the checker on a sound scene and its broken twins.
 4. **Run the judge for each query.**
-   - Make a fresh folder containing only `submission/` (a copy of the solver's `output/`). Run `judge.md` from there with the same commands.
+   - Make a fresh folder, outside the runs folder, containing only `submission/` (a read-only copy of the solver's `output/`). Run `judge.md` from there with the same commands.
    - For the SoM version, also put the image in that folder as `som.png`, run `judge-som.md`, and add `-i som.png` for Codex.
    - It writes `result.json` and ends with `VALUE: <number> <unit>`.
-   - Running the judge 3 times and taking the median is safer. If the three runs disagree by more than 2.5 %, the query's wording is ambiguous: reword it.
-5. **Score.**
+   - Run the judge 3 times (`R2S_JUDGES`, default 3 in the drivers), each in its own fresh folder. The score uses the median. If the runs disagree by more than 2.5 %, or some find the object and some report it `missing`, the summary flags the query: its wording is ambiguous, reword it.
+5. **Score** (`runs/protocol.py`, used by `runs/summarize.py`).
    - Relative error is `|value − gt_value| / |gt_value|`. It is correct if ≤ 0.10; 5 % and 20 % can also be reported.
    - A result marked `missing` or `invalid` counts as wrong.
+   - A judge run with no readable `result.json`, a status outside `ok`/`approximate`/`ambiguous`/`missing`/`invalid`, no number, or a missing or unknown unit is `pending`: the judge failed, not the model. Rerun it; it never counts as wrong. The judge is told to write the unit as one of `mm cm m mL L cm3 m3 g kg deg degC px % count`, and common spellings ("degrees", "milliliters", "pixels") are also accepted.
+   - A query with `gt_value` 0 has no relative error. It is scored only if it gives `gt_abs_tol` (an absolute tolerance in the GT unit); otherwise it stays pending.
+   - `release_bar.json` lists, per query, whether every attempt of every run is decided and wrong. A pending attempt keeps the query undecided.
    - Record each result in the scene's `results` list with `prompt_version` set to e.g. `r2-blender-v1`.

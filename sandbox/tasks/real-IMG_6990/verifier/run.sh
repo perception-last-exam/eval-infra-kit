@@ -7,7 +7,7 @@ if [ ! -d "$SUB" ] || [ -z "$(ls -A "$SUB" 2>/dev/null)" ]; then
   echo '{"state": "no_submission", "score": 0, "why": "output/ is missing or empty"}' > /out/result.json; exit 0
 fi
 cp -r "$SUB" /tmp/output                     # the checker may write next to the files it opens
-timeout 1500 python3 /verifier/check_output.py /tmp/output --video /task/input.mp4 --json > /tmp/check.json 2> /tmp/check.err
+timeout 1500 python3 /verifier/check_output.py /tmp/output --video /task/input.mp4 --variant blender --json > /tmp/check.json 2> /tmp/check.err
 echo "checker exit: $?"; tail -3 /tmp/check.err
 python3 - <<'PY'
 import json

@@ -157,7 +157,7 @@ def compose_what(q):
         parts.append(f"The object is the {f('object')}" if not f("object").lower().startswith("the ") else f"The object is {f('object')}")
     if f("moment"):
         parts.append(f"Measure it at this moment: {f('moment')}")
-    if f("frame_index") and f"frame {f('frame_index')}" not in f("definition"):
+    if f("frame_index") and not re.search(rf"\bframe {re.escape(f('frame_index'))}\b", f("definition")):
         parts.append(f"Measure it in frame {f('frame_index')} of the video (frames count from 0)")
     if f("gt_unit"):
         parts.append(f"Give the value in {f('gt_unit')}")

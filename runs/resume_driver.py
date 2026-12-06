@@ -182,7 +182,7 @@ def main():
     say(f"solvers done; {len(jobs)} judge sessions")
     with ThreadPoolExecutor(4) as ex:
         list(ex.map(run_judge, jobs))
-    subprocess.run(["python3", str(R / "summarize.py")], cwd=R)
+    subprocess.run(["python3", str(KIT / "runs" / "summarize.py")], cwd=R)
     say("all done")
 
 

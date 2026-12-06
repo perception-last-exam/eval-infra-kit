@@ -3,7 +3,11 @@
 
 - Codex (gpt-6.1-sol, max) on the three difficulty anchors demo-yuzhou-s02..s04.
 - Claude Code (claude-opus-5-5, max) on demo-yuzhou-s01..s04.
-- Every run is judged with the same judge as round 1 (Codex gpt-6.1-sol max), lenient and strict.
+- Every run is judged with the same judge as round 1 (Codex gpt-6.1-sol max), lenient and strict,
+  R2S_JUDGES times per query version (default 3; the summary takes the median and flags disagreement).
+- Solvers and judges run in fresh folders under protocol.scratch_root(), outside the kit and the runs
+  folder. The solver's whole folder is copied back to solver/; each judge's files, without submission/,
+  to judge/<name>/k<i>/.
 Usage limits on either service are waited out. Runs live in <scene>/<agent>-<variant>/{solver,judge,logs}.
 """
 import json
@@ -17,6 +21,8 @@ import time
 from concurrent.futures import ThreadPoolExecutor, wait as fwait
 from datetime import datetime, timedelta
 from pathlib import Path
+
+import protocol
 
 KIT = Path(__file__).resolve().parents[1]  # the eval-infra-kit checkout
 R = Path(os.environ.get("R2S_RUNS", KIT.parent / "round2-runs"))  # run folders, _videos/, _bin/ (ffmpeg)
@@ -33,6 +39,7 @@ CLAUDE = ["claude", "-p", "--model", "claude-opus-5-5", "--effort", "max", "--pe
 CONTINUE = ("Your previous turn was cut off by a usage limit before you finished. Continue the task from where "
             "you stopped and complete everything the original instructions ask for in output/.")
 GPUS = ["4", "5", "7"]
+N_JUDGES = int(os.environ.get("R2S_JUDGES", "3"))
 _lock = threading.Lock()
 _gpu = [0]
 
@@ -97,6 +104,7 @@ def tail(p, n=8000):
 
 # ------------------------------------------------------------------ best variant from round 1
 def pick_best():
+    """Best round-1 variant, judged only on queries with real GT, each query once (lenient judge)."""
     s = json.loads((R / "summary.json").read_text())
     score = {}
     for row in s:
@@ -104,16 +112,17 @@ def pick_best():
         sc = score.setdefault(v, {"within": 0, "errors": 0, "rel": []})
         sc["errors"] += len((row.get("check") or {}).get("errors", []))
         for j in row["judges"]:
+            if not j.get("gt_real") or j.get("version") != "lenient" or j.get("state") != "decided":
+                continue
             if j.get("correct10"):
                 sc["within"] += 1
-            if "rel_err" in j:
-                sc["rel"].append(j["rel_err"])
+            sc["rel"].append(j["rel_err"] if j["rel_err"] is not None else float("inf"))
     order = ["blender", "openusd", "any"]
     best = sorted(score, key=lambda v: (-score[v]["within"], score[v]["errors"],
                                         statistics.median(score[v]["rel"]) if score[v]["rel"] else 9e9, order.index(v)))[0]
     out = {v: {"within_10pct": d["within"], "format_errors": d["errors"],
                "median_rel_err": statistics.median(d["rel"]) if d["rel"] else None, "n_scored": len(d["rel"])} for v, d in score.items()}
-    (R / "round2b_best_variant.json").write_text(json.dumps({"best": best, "rule": "most judge results within 10%, then fewest format errors, then lowest median relative error", "scores": out}, indent=1))
+    (R / "round2b_best_variant.json").write_text(json.dumps({"best": best, "rule": "real-GT queries only, lenient judge, each query once: most within 10%, then fewest format errors, then lowest median relative error", "scores": out}, indent=1))
     say(f"best variant: {best} {out}")
     return best
 
@@ -128,7 +137,9 @@ def run_solver(agent, scene, variant, judge_pool, futures):
     sol, log = d / "solver", d / "logs"
     sol.mkdir(parents=True, exist_ok=True)
     log.mkdir(parents=True, exist_ok=True)
-    shutil.copy(R / "_videos" / f"{scene}.mp4", sol / "input.mp4")
+    work = protocol.fresh_workdir(f"solver-{agent}-{scene}")  # outside R: judge prompts, GT and other runs are not next to it
+    shutil.copy(R / "_videos" / f"{scene}.mp4", work / "input.mp4")
+    (log / "solver.workdir").write_text(str(work))
     prompt = subprocess.check_output(["python3", str(K / "prompts.py"), "solver", "--variant", variant, "--scene", str(scene_json(scene))], text=True)
     (log / "solver-prompt.md").write_text(prompt)
     gpu = next_gpu()
@@ -147,7 +158,7 @@ def run_solver(agent, scene, variant, judge_pool, futures):
         else:
             cmd = ["timeout", "5h", *CLAUDE, prompt] if attempt == 1 else ["timeout", "5h", *CLAUDE, "--resume", session, CONTINUE]
         with out.open("w") as fo, (log / out.name.replace(".jsonl", ".stderr")).open("w") as fe:
-            p = subprocess.run(cmd, cwd=sol, env=env(gpu), stdout=fo, stderr=fe)
+            p = subprocess.run(cmd, cwd=work, env=env(gpu), stdout=fo, stderr=fe)
         (log / "solver.exit").write_text(str(p.returncode))
         text = tail(out)
         if session is None:
@@ -170,6 +181,9 @@ def run_solver(agent, scene, variant, judge_pool, futures):
         say(f"{agent} {scene} {variant}: usage limit, waiting until {reset}")
         wait_until(reset)
     (log / "solver.end").write_text(datetime.now().isoformat())
+    shutil.copytree(work, sol, symlinks=True, dirs_exist_ok=True)  # the whole session folder: output/, work/, images
+    shutil.rmtree(work, ignore_errors=True)
+    shutil.copy(R / "_videos" / f"{scene}.mp4", sol / "input.mp4")
     say(f"{agent} {scene} {variant}: solver done, exit {p.returncode}")
     for name in judge_names(scene):
         futures.append(judge_pool.submit(run_judge, agent, scene, variant, name))
@@ -181,38 +195,50 @@ def judge_names(scene):
 
 
 def run_judge(agent, scene, variant, name):
+    """N_JUDGES fresh judge sessions for one query version, each in its own folder outside R that holds only
+    a read-only copy of output/ as submission/ (and som.png for SoM queries). Results go to judge/<name>/k<i>/."""
     d = R / scene / f"{agent}-{variant}"
     log = d / "logs"
     qid = name.replace(".strict", "")
+    q = next(q for q in json.loads(scene_json(scene).read_text())["queries"] if q["query_id"] == qid)
+    som = protocol.som_image(scene_json(scene), q)
+    if q.get("som_image") and som is None:
+        say(f"judge {agent} {scene} {variant} {name}: som_image {q['som_image']!r} not found; not run")
+        return
     opt = ["--option", "parts=strict"] if name.endswith(".strict") else []
-    prompt = subprocess.check_output(["python3", str(K / "prompts.py"), "judge", "--scene", str(scene_json(scene)), "--query", qid, *opt], text=True)
+    prompt = subprocess.check_output(["python3", str(K / "prompts.py"), "judge", "--scene", str(scene_json(scene)), "--query", qid,
+                                      *(["--som"] if som else []), *opt], text=True)
     (log / f"judge-{name}-prompt.md").write_text(prompt)
-    j = d / "judge" / name
-    for attempt in range(1, 11):
-        if j.exists():
-            shutil.rmtree(j)
-        j.mkdir(parents=True)
-        if (d / "solver" / "output").is_dir():
-            shutil.copytree(d / "solver" / "output", j / "submission")
-        out = log / f"judge-{name}.jsonl"
-        with out.open("w") as fo, (log / f"judge-{name}.stderr").open("w") as fe:
-            p = subprocess.run(["timeout", "2h", *CODEX, "-o", str(log / f"judge-{name}.last.md"), prompt],
-                               cwd=j, env=env(next_gpu()), stdout=fo, stderr=fe)
-        (log / f"judge-{name}.exit").write_text(str(p.returncode))
-        text = tail(out)
-        if "usage limit" not in text:
-            say(f"judge {agent} {scene} {variant} {name}: exit {p.returncode}, result {'yes' if (j / 'result.json').exists() else 'no'}")
-            return
-        reset = codex_reset(text)
-        say(f"judge {agent} {scene} {variant} {name}: usage limit, waiting until {reset}")
-        wait_until(reset)
+    jroot = d / "judge" / name
+    if jroot.exists():
+        shutil.rmtree(jroot)
+    for k in range(1, N_JUDGES + 1):
+        tag = f"{name}.k{k}"
+        for attempt in range(1, 11):
+            w = protocol.judge_workdir(d / "solver" / "output", som)
+            out = log / f"judge-{tag}.jsonl"
+            with out.open("w") as fo, (log / f"judge-{tag}.stderr").open("w") as fe:
+                p = subprocess.run(["timeout", "2h", *CODEX, *(["-i", "som.png"] if som else []),
+                                    "-o", str(log / f"judge-{tag}.last.md"), prompt],
+                                   cwd=w, env=env(next_gpu()), stdout=fo, stderr=fe)
+            (log / f"judge-{tag}.exit").write_text(str(p.returncode))
+            protocol.collect(w, jroot / f"k{k}")
+            text = tail(out)
+            if "usage limit" not in text:
+                say(f"judge {agent} {scene} {variant} {tag}: exit {p.returncode}, result {'yes' if (jroot / f'k{k}' / 'result.json').exists() else 'no'}")
+                break
+            shutil.rmtree(jroot / f"k{k}", ignore_errors=True)
+            reset = codex_reset(text)
+            say(f"judge {agent} {scene} {variant} {tag}: usage limit, waiting until {reset}")
+            wait_until(reset)
+    (log / f"judge-{name}.exit").write_text("0")
 
 
 def main():
     say("round 2b driver started; waiting for round 1 to finish")
     while "all done" not in tail(R / "resume_driver.log", 20000):
         time.sleep(120)
-    subprocess.run(["python3", str(R / "summarize.py")], cwd=R)
+    subprocess.run(["python3", str(KIT / "runs" / "summarize.py")], cwd=R)
     best = pick_best()
     judge_pool = ThreadPoolExecutor(3)
     futures = []
