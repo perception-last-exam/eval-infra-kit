@@ -1,0 +1,330 @@
+{
+  "schema": "r2s-scene/0.1",
+  "demo": true,
+  "scene_id": "demo-yuzhou-s01",
+  "collector": "Yu Zhou",
+  "status": "tested",
+  "environment": "office",
+  "summary": "White desk with a pink tape measure, a white battery pack and two partly opened boxes; the camera circles the desk once.",
+  "scope": "the desk top and every object on it",
+  "dynamic": false,
+  "input_video": "input/IMG_1568.MOV",
+  "device": "iPhone 16 Pro Max",
+  "resolution": [
+    1080,
+    1920
+  ],
+  "fps": 30,
+  "duration_s": 29.572,
+  "n_frames": 887,
+  "calibration_video": null,
+  "evidence_dir": "evidence/",
+  "queries": [
+    {
+      "query_id": "demo-yuzhou-s01-q1",
+      "metric_domain": "rigid_distance",
+      "kind": "distance",
+      "point_a": "tip of the metal hook of the pink tape measure",
+      "point_b": "front-right top corner of the white battery pack",
+      "point_c": "",
+      "object": "",
+      "definition": "straight-line distance from A to B",
+      "moment": "",
+      "frame_index": null,
+      "gt_value": 41.2,
+      "gt_unit": "cm",
+      "gt_uncertainty": 0.2,
+      "how_measured": "steel tape hooked on A, read at B; 3 readings 41.1 / 41.2 / 41.2 cm",
+      "evidence": [],
+      "challenges": [
+        "small_or_thin"
+      ],
+      "robotics_link": "approach distance when picking up the tape measure",
+      "why_hard": "no fully visible object of known size; the hook tip is a few millimeters wide",
+      "pilot": [],
+      "results": [
+        {
+          "model": "gpt-6.1-sol",
+          "harness": "codex",
+          "effort": "max",
+          "attempt": 1,
+          "prompt_version": "v1",
+          "predicted": 47.0,
+          "run_id": "demo-demo-yuzhou-s01-q1-0"
+        },
+        {
+          "model": "gpt-6.1-sol",
+          "harness": "codex",
+          "effort": "max",
+          "attempt": 2,
+          "prompt_version": "v1",
+          "predicted": 33.8,
+          "run_id": "demo-demo-yuzhou-s01-q1-1"
+        },
+        {
+          "model": "claude-opus-5-5",
+          "harness": "claude-code",
+          "effort": "max",
+          "attempt": 1,
+          "prompt_version": "v1",
+          "predicted": 50.3,
+          "run_id": "demo-demo-yuzhou-s01-q1-2"
+        },
+        {
+          "model": "claude-opus-5-5",
+          "harness": "claude-code",
+          "effort": "max",
+          "attempt": 2,
+          "prompt_version": "v1",
+          "predicted": 46.1,
+          "run_id": "demo-demo-yuzhou-s01-q1-3"
+        }
+      ]
+    },
+    {
+      "query_id": "demo-yuzhou-s01-q2",
+      "metric_domain": "rigid_distance",
+      "kind": "gap",
+      "point_a": "teal box (alcohol wipes)",
+      "point_b": "blue earplug box",
+      "point_c": "",
+      "object": "",
+      "definition": "closest surface-to-surface distance between the two boxes",
+      "moment": "",
+      "frame_index": null,
+      "gt_value": 3.4,
+      "gt_unit": "cm",
+      "gt_uncertainty": 0.05,
+      "how_measured": "caliper jaws between the two closest faces",
+      "evidence": [],
+      "challenges": [
+        "physical_gap",
+        "occlusion"
+      ],
+      "robotics_link": "whether a gripper finger fits between the two boxes",
+      "why_hard": "the gap is only visible for about two seconds of the video",
+      "pilot": [],
+      "results": [
+        {
+          "model": "gpt-6.1-sol",
+          "harness": "codex",
+          "effort": "max",
+          "attempt": 1,
+          "prompt_version": "v1",
+          "predicted": 4.454,
+          "run_id": "demo-demo-yuzhou-s01-q2-0"
+        },
+        {
+          "model": "gpt-6.1-sol",
+          "harness": "codex",
+          "effort": "max",
+          "attempt": 2,
+          "prompt_version": "v1",
+          "predicted": 3.638,
+          "run_id": "demo-demo-yuzhou-s01-q2-1"
+        },
+        {
+          "model": "claude-opus-5-5",
+          "harness": "claude-code",
+          "effort": "max",
+          "attempt": 1,
+          "prompt_version": "v1",
+          "predicted": 1.972,
+          "run_id": "demo-demo-yuzhou-s01-q2-2"
+        },
+        {
+          "model": "claude-opus-5-5",
+          "harness": "claude-code",
+          "effort": "max",
+          "attempt": 2,
+          "prompt_version": "v1",
+          "predicted": 4.25,
+          "run_id": "demo-demo-yuzhou-s01-q2-3"
+        }
+      ]
+    },
+    {
+      "query_id": "demo-yuzhou-s01-q3",
+      "metric_domain": "rigid_distance",
+      "kind": "extent",
+      "point_a": "",
+      "point_b": "",
+      "point_c": "",
+      "object": "white battery pack",
+      "definition": "thickness of the battery pack, measured perpendicular to the desk",
+      "moment": "",
+      "frame_index": null,
+      "gt_value": 1.62,
+      "gt_unit": "cm",
+      "gt_uncertainty": 0.02,
+      "how_measured": "digital caliper, 3 readings",
+      "evidence": [],
+      "challenges": [
+        "small_or_thin"
+      ],
+      "robotics_link": "grasp width for picking the battery pack off the desk",
+      "why_hard": "thin object seen mostly from above",
+      "pilot": [],
+      "results": [
+        {
+          "model": "gpt-6.1-sol",
+          "harness": "codex",
+          "effort": "max",
+          "attempt": 1,
+          "prompt_version": "v1",
+          "predicted": 2.187,
+          "run_id": "demo-demo-yuzhou-s01-q3-0"
+        },
+        {
+          "model": "gpt-6.1-sol",
+          "harness": "codex",
+          "effort": "max",
+          "attempt": 2,
+          "prompt_version": "v1",
+          "predicted": 2.074,
+          "run_id": "demo-demo-yuzhou-s01-q3-1"
+        },
+        {
+          "model": "claude-opus-5-5",
+          "harness": "claude-code",
+          "effort": "max",
+          "attempt": 1,
+          "prompt_version": "v1",
+          "predicted": 2.284,
+          "run_id": "demo-demo-yuzhou-s01-q3-2"
+        },
+        {
+          "model": "claude-opus-5-5",
+          "harness": "claude-code",
+          "effort": "max",
+          "attempt": 2,
+          "prompt_version": "v1",
+          "predicted": 1.928,
+          "run_id": "demo-demo-yuzhou-s01-q3-3"
+        }
+      ]
+    },
+    {
+      "query_id": "demo-yuzhou-s01-q4",
+      "metric_domain": "image_frame",
+      "kind": "px_distance",
+      "point_a": "tip of the metal hook of the pink tape measure",
+      "point_b": "top-left corner of the teal box",
+      "point_c": "",
+      "object": "",
+      "definition": "pixel distance between A and B in frame 412 of the normalized video",
+      "moment": "",
+      "frame_index": 412,
+      "gt_value": 612.4,
+      "gt_unit": "px",
+      "gt_uncertainty": 3.0,
+      "how_measured": "two clicks on frame 412, checked at 200% zoom",
+      "evidence": [],
+      "challenges": [
+        "zoom_or_lens"
+      ],
+      "robotics_link": "camera pose accuracy needed to project a grasp target into the image",
+      "why_hard": "needs both a correct 3D layout and a correct camera pose at that frame",
+      "pilot": [],
+      "results": [
+        {
+          "model": "gpt-6.1-sol",
+          "harness": "codex",
+          "effort": "max",
+          "attempt": 1,
+          "prompt_version": "v1",
+          "predicted": 716.5,
+          "run_id": "demo-demo-yuzhou-s01-q4-0"
+        },
+        {
+          "model": "gpt-6.1-sol",
+          "harness": "codex",
+          "effort": "max",
+          "attempt": 2,
+          "prompt_version": "v1",
+          "predicted": 483.8,
+          "run_id": "demo-demo-yuzhou-s01-q4-1"
+        },
+        {
+          "model": "claude-opus-5-5",
+          "harness": "claude-code",
+          "effort": "max",
+          "attempt": 1,
+          "prompt_version": "v1",
+          "predicted": 771.6,
+          "run_id": "demo-demo-yuzhou-s01-q4-2"
+        },
+        {
+          "model": "claude-opus-5-5",
+          "harness": "claude-code",
+          "effort": "max",
+          "attempt": 2,
+          "prompt_version": "v1",
+          "predicted": 692.0,
+          "run_id": "demo-demo-yuzhou-s01-q4-3"
+        }
+      ]
+    },
+    {
+      "query_id": "demo-yuzhou-s01-q5",
+      "metric_domain": "image_frame",
+      "kind": "px_area",
+      "point_a": "",
+      "point_b": "",
+      "point_c": "",
+      "object": "white battery pack (visible part)",
+      "definition": "number of pixels covered by the visible part of the battery pack in frame 412",
+      "moment": "",
+      "frame_index": 412,
+      "gt_value": 48300,
+      "gt_unit": "px",
+      "gt_uncertainty": 900,
+      "how_measured": "SAM mask from one click, edges corrected by hand",
+      "evidence": [],
+      "challenges": [
+        "occlusion"
+      ],
+      "robotics_link": "visibility check before a pick",
+      "why_hard": "partly occluded by the tape measure strap",
+      "pilot": [],
+      "results": [
+        {
+          "model": "gpt-6.1-sol",
+          "harness": "codex",
+          "effort": "max",
+          "attempt": 1,
+          "prompt_version": "v1",
+          "predicted": 52647.0,
+          "run_id": "demo-demo-yuzhou-s01-q5-0"
+        },
+        {
+          "model": "gpt-6.1-sol",
+          "harness": "codex",
+          "effort": "max",
+          "attempt": 2,
+          "prompt_version": "v1",
+          "predicted": 55545.0,
+          "run_id": "demo-demo-yuzhou-s01-q5-1"
+        },
+        {
+          "model": "claude-opus-5-5",
+          "harness": "claude-code",
+          "effort": "max",
+          "attempt": 1,
+          "prompt_version": "v1",
+          "predicted": 42504.0,
+          "run_id": "demo-demo-yuzhou-s01-q5-2"
+        },
+        {
+          "model": "claude-opus-5-5",
+          "harness": "claude-code",
+          "effort": "max",
+          "attempt": 2,
+          "prompt_version": "v1",
+          "predicted": 57960.0,
+          "run_id": "demo-demo-yuzhou-s01-q5-3"
+        }
+      ]
+    }
+  ]
+}

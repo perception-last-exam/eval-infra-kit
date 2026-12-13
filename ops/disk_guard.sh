@@ -3,13 +3,15 @@
 # runs cleanly (SIGTERM to the runner: the run's state becomes "interrupted" and a lane started with
 # RESUME_STOPPED=1 continues it later in the same conversation). Nothing is deleted.
 #
-#   tools/disk_guard.sh <job stopped first> <free GB that triggers it> [<job stopped second> <free GB>]
-#   tools/disk_guard.sh fable52 10 gemini4carbon 6
+#   ops/disk_guard.sh <job stopped first> <free GB that triggers it> [<job stopped second> <free GB>]
+#   ops/disk_guard.sh fable52 10 gemini4carbon 6
 #
 # The runner itself ends a run for good when under 3 GB is free; this guard acts earlier so nothing is lost.
 # It exits when no runner of the named jobs is left.
 set -u
-cd "$(dirname "$0")/.." || exit 2
+OPS="$(cd "$(dirname "$0")" && pwd)"
+# The sandbox folder these runs live in: $R2S_HOME, or ../sandbox next to this folder.
+cd "${R2S_HOME:-$OPS/../sandbox}" || exit 2
 [ $# -ge 2 ] || { sed -n '2,9p' "$0"; exit 2; }
 say() { echo "$(date '+%m-%d %H:%M:%S') $*"; }
 runners() { pgrep -f "python3 -m r2s (run|resume) .*$1" | grep -vx "$$"; }

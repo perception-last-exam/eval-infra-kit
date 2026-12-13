@@ -239,14 +239,25 @@ def wait_for_gpu(jobs_dir, seconds):
     return gpu
 
 
+def default_image(backend, given=""):
+    if backend == "docker":
+        return given or os.environ.get("R2S_IMAGE", "r2s-base:0.2")
+    return given or os.environ.get("R2S_IMAGE") or str(ROOT / "image" / ("r2s-base.dir" if (ROOT / "image" / "r2s-base.dir").is_dir() else "r2s-base.sif"))
+
+
+def cmd_prepare(a):
+    from .prepare import prepare
+    limits = json.loads(a.limits) if a.limits else None
+    out = prepare(a.scene, variant=a.variant, out=a.out or None, how=a.normalize, backend_name=a.backend,
+                  image=default_image(a.backend, a.image), limits=limits, force=a.force)
+    print(json.dumps(out))
+
+
 def cmd_run(a):
     task_dir = Path(a.task).resolve()
     jobs = Path(a.jobs).resolve()
     trial_id = a.trial or f"{task_dir.name}__{a.agent}__{time.strftime('%m%d-%H%M%S')}-{os.getpid() % 10000}"
-    if a.backend == "docker":
-        image = a.image or os.environ.get("R2S_IMAGE", "r2s-base:0.2")
-    else:
-        image = a.image or os.environ.get("R2S_IMAGE") or str(ROOT / "image" / ("r2s-base.dir" if (ROOT / "image" / "r2s-base.dir").is_dir() else "r2s-base.sif"))
+    image = default_image(a.backend, a.image)
     agent_cfg = {"model": a.model, "effort": a.effort, "auth": a.auth}
     agent_cfg.update(json.loads(a.agent_cfg) if a.agent_cfg else {})
     gpu = a.gpu
@@ -351,6 +362,18 @@ def _report(row, t):
 def main():
     ap = argparse.ArgumentParser(prog="r2s")
     sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("prepare", help="make a task from one collected scene (a folder with scene.json and its video)")
+    p.add_argument("scene", help="the scene folder (or its scene.json)")
+    p.add_argument("--variant", default="any", choices=["any", "blender", "openusd"],
+                   help="which inference prompt: any (default; OpenUSD, .blend or .glb), blender or openusd")
+    p.add_argument("--out", default="", help="task folder to write (default: tasks/<scene_id>-<variant>)")
+    p.add_argument("--normalize", default="image", choices=["image", "host"],
+                   help="normalise the video inside the image (default; same ffmpeg everywhere) or with the host's ffmpeg")
+    p.add_argument("--limits", default="", help='JSON merged into the task limits, e.g. \'{"wall_clock_s": 3600}\'')
+    p.add_argument("--image", default="")
+    p.add_argument("--backend", default=os.environ.get("R2S_BACKEND", "apptainer"), choices=["apptainer", "docker"])
+    p.add_argument("--force", action="store_true", help="replace an existing task folder (the old one is kept beside it)")
+    p.set_defaults(fn=cmd_prepare)
     r = sub.add_parser("run", help="run one trial: agent, collect, verify")
     r.add_argument("--task", required=True)
     r.add_argument("--agent", required=True, choices=["codex", "claude-code", "antigravity", "fake"])

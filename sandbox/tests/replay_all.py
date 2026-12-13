@@ -26,7 +26,7 @@ PY = sys.executable
 def task_for(img):
     d = TASKS / img
     if not d.exists():
-        shutil.copytree(ROOT / "tasks" / "real-IMG_6990", d, ignore=shutil.ignore_patterns("input", "input.sha256"))
+        shutil.copytree(ROOT / "tests" / "tasks" / "real-video", d, ignore=shutil.ignore_patterns("input", "input.sha256"))
         (d / "input").mkdir()
         try:
             os.link(RUNS / "_videos" / f"{img}.mp4", d / "input" / "input.mp4")

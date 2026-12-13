@@ -1,6 +1,6 @@
 """Container back ends. A back end turns a ContainerSpec into a running container and can stop it.
 
-Both are tested (Apptainer 1.5.4; Docker 25.0.3) against the same suite. See DOCKER_HANDOFF.md for the differences.
+Both are tested (Apptainer 1.5.4; Docker 25.0.3) against the same suite. See ALIGNMENT.md for the differences.
 """
 import hashlib
 import os
@@ -194,7 +194,7 @@ SECCOMP_NESTED = Path(__file__).resolve().parent.parent / "image" / "seccomp-nes
 
 
 class DockerBackend(Backend):
-    """Same contract as ApptainerBackend. Tested on Docker 25.0.3 (rootful); see DOCKER_HANDOFF.md."""
+    """Same contract as ApptainerBackend. Tested on Docker 25.0.3 (rootful); see ALIGNMENT.md."""
     name = "docker"
 
     def __init__(self, exe="docker"):

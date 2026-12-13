@@ -2,7 +2,7 @@
 
 Not used any more. This is how round 2 was run in November 2026, before the evaluation sandbox existed. The agents ran directly on the machine, and Claude Code ran with `bypassPermissions`. Runs now go through the sandbox (`sandbox/README.md`).
 
-The scripts named below are one folder up: `../normalize_video.py`, `../check_output.py`, `../prompts.py`.
+The files named below have since moved: `normalize_video.py` and `check_output.py` are in `tools/` at the repo root, `prompts.py` is `prompts/build_prompts.py`, and `judge.md` / `judge-som.md` are `prompts/generated/judge_prompt.md` / `judge_prompt_with_marks.md`.
 
 ## Running it (no sandbox this round)
 

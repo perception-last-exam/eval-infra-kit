@@ -1,5 +1,5 @@
 # r2s-base for Docker: same content as r2s-base.def (Apptainer).
-# Built and tested 2026-12-01 (Docker 25.0.3, RTX A6000). See ../DOCKER_HANDOFF.md.
+# Built and tested on Docker 25.0.3 (RTX A6000). Differences from Apptainer: ../ALIGNMENT.md.
 #   docker build -t r2s-base:0.3.1 -f image/Dockerfile image/
 # Base pinned by digest (the one the tested image was built from); a moving tag would change the image silently.
 FROM ubuntu:24.04@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b

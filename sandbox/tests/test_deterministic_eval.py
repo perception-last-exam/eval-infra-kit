@@ -24,7 +24,7 @@ BACKEND = os.environ.get("R2S_BACKEND", "docker")
 IMAGE = os.environ.get("R2S_IMAGE", "r2s-base:0.2")
 JOB = "det-eval-" + time.strftime("%m%d-%H%M%S")
 JOBS = ROOT / "jobs"
-TASK = ROOT / "tasks" / "det-kitchen"
+TASK = ROOT / "tests" / "tasks" / "det-kitchen"
 
 
 def run_variant_trial(trial_name, variant, verifier_env=None):

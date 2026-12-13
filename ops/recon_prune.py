@@ -6,8 +6,8 @@ artifacts all stay.
 Removed: tmp/ (the container's /tmp and /dev/shm), home/.cache and home/.local (pip, model downloads), and
 any Python virtual environment under work/ that is not inside work/output/.
 
-  python3 tools/recon_prune.py jobs/gemini4neon/IMG_6989-blender        one trial
-  python3 tools/recon_prune.py --job gemini4neon                        every finished trial of a job
+  python3 ops/recon_prune.py jobs/gemini4neon/IMG_6989-blender        one trial
+  python3 ops/recon_prune.py --job gemini4neon                        every finished trial of a job
   add --dry-run to list without deleting
 
 A trial is pruned only when it has a result.json and its agent ended normally (exit reason "ok"), because a
@@ -20,7 +20,8 @@ import sys
 import time
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+# The sandbox folder these runs live in: $R2S_HOME, or ../sandbox next to this folder.
+ROOT = Path(os.environ.get("R2S_HOME") or Path(__file__).resolve().parent.parent / "sandbox")
 
 
 def size(path):

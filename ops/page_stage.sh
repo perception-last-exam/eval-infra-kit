@@ -1,10 +1,12 @@
 #!/bin/bash
 # Stage every finished run of a job that is not on the page yet: a contact sheet of its render (to look for people before
 # publishing) and the page figure via add_run.py. Prints the files to publish. It does not publish.
-#   tools/page_stage.sh <job> <slug> <label> <after>
-#   tools/page_stage.sh gpt63astra astra63-blender "GPT-6.3 Astra (Max), Blender" input
+#   ops/page_stage.sh <job> <slug> <label> <after>
+#   ops/page_stage.sh gpt63astra astra63-blender "GPT-6.3 Astra (Max), Blender" input
 set -u
-cd "$(dirname "$0")/.." || exit 2
+OPS="$(cd "$(dirname "$0")" && pwd)"
+# The sandbox folder these runs live in: $R2S_HOME, or ../sandbox next to this folder.
+cd "${R2S_HOME:-$OPS/../sandbox}" || exit 2
 JOB=$1; SLUG=$2; LABEL=$3; AFTER=$4
 SITE=/local1/bryanzhou008/3d/scratch-astra-analysis/astra-site-restored
 BIN=/local1/bryanzhou008/3d/round2-runs/_bin

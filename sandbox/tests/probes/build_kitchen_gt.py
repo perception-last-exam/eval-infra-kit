@@ -1,4 +1,4 @@
-"""Generate private ground truth (gt.json + keyframe 2D instance masks) for tasks/det-kitchen/gt/
+"""Generate private ground truth (gt.json + keyframe 2D instance masks) for tests/tasks/det-kitchen/gt/
 from the extracted oracle scene. Runs inside r2s-base:0.2 (system python3).
 """
 import json

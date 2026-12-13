@@ -10,5 +10,9 @@ image/r2s-base.dir/
 tests/*.log
 tests/replay/*/output/
 tasks/*/input/*.mp4
+# tasks made by `r2s prepare` (only the README is kept)
+tasks/*
+!tasks/README.md
+tests/tasks/*/input/*.mp4
 tests/results-partial.json
 tests/results-*-partial.json

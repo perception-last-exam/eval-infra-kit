@@ -1,15 +1,49 @@
-# r2s eval sandbox
+# Evaluation sandbox (r2s)
 
-A small evaluation sandbox for agent CLIs (Codex, Claude Code) that runs on Apptainer, without Harbor.
-Both the solver and the evaluation can run on subscription logins (ChatGPT plan, Claude plan); no API key is needed.
-Python standard library only. Written 2026-12-01 as a test build; the design follows BenchCAD 2.1's agent track.
+The runner that evaluates a model on one task. It runs the model's agent CLI (Codex, Claude Code, Antigravity) in a
+locked-down container, collects and checks what it built, and runs the judge that measures it. Apptainer and Docker
+back ends; the model and the judge can both run on subscription logins, so no API key is needed. Python standard
+library only.
+
+## Quick start
+
+From this folder, with the image built (see "Building the image") and the agent CLI logged in on the host:
+
+```
+# 1. Make a task from a collected scene: a folder with scene.json and its video (../docs/data-format.md).
+python -m r2s prepare ../examples/collected-scene/demo-yuzhou-s01
+#    -> tasks/demo-yuzhou-s01-any/
+
+# 2. Run a model on it. The trial folder (logs, outputs, result.json) is printed at the end.
+python -m r2s run --task tasks/demo-yuzhou-s01-any --agent codex --model gpt-6.3-astra --effort high
+
+# 3. Measure the result with the judge and score it against the ground truth.
+python -m r2s judge jobs/adhoc/<trial folder> --agent codex --model gpt-6-luna --effort medium
+```
+
+To check a new machine in a few minutes, run the small test task: `python -m r2s run --task tests/tasks/smoke-table
+--agent codex --model gpt-6-luna --effort low` (a table built from a written spec; the reference solution scores 13 of 13).
+
+On Docker, add `--backend docker` (or set `R2S_BACKEND=docker`) and name the image with `--image` or `R2S_IMAGE`.
+
+## What `prepare` writes
+
+`python -m r2s prepare <scene folder> [--variant any|blender|openusd]` makes `tasks/<scene_id>-<variant>/`:
+
+| File | What it is | Who sees it |
+|---|---|---|
+| `instruction.md` | The inference prompt (`prompts/generated/inference_prompt_<variant>.md`) with the scene's `scope` filled in | The model |
+| `input/input.mp4` | The video, normalised by `tools/normalize_video.py` inside the image | The model (at `/task`) |
+| `input.sha256` | The input's hash; a changed input makes a run `invalid` | The runner |
+| `verifier/` | The output-format check (`tools/check_output.py`) | The verifier container |
+| `judge_prompt.md` | The judge prompt (`prompts/generated/judge_prompt.md`, no set-of-mark image) | Each judge, with one measurement filled in |
+| `gt/queries.json` | Each measurement: the phrase the judge gets, the ground truth, the unit, the error bound (default 10%) | The scorer only |
+| `task.json` | Limits, network, GPU, and the hash of every file above with where it came from | The runner |
+
+The default variant `any` lets the model deliver OpenUSD, `.blend` or `.glb`. `--limits '{"wall_clock_s": 3600}'`
+changes the limits (default 6 h, 16 CPUs, 64 GB, 40 GB disk, one GPU). The model never sees `gt/`.
 
 ## What one trial does
-
-```
-python -m r2s run --task tasks/smoke-table --agent codex --model gpt-6-luna --effort low
-python -m r2s run --task tasks/smoke-table --agent claude-code --model claude-haiku-5-5 --effort low
-```
 
 1. **Stage.** Checks the task's input files against `input.sha256`. Creates a trial folder.
 2. **Agent container.** Starts the agent CLI, as shipped, in an Apptainer container that has:
@@ -45,13 +79,15 @@ python -m r2s judge <trial folder> --agent claude-code --model claude-haiku-5-5 
 - "Object missing from the reconstruction" counts as wrong. A judge that crashes or leaves no answer is **pending**, to be judged again; it never counts against the reconstruction.
 - Results go to `<trial>/judge/<agent>-<model>/scores.json`, so several judges can score the same trial side by side.
 
-The judge prompt is the round-2 `judge.md`, copied into the task folder.
+The judge prompt is `prompts/generated/judge_prompt.md` (repo root), copied into the task folder by `r2s prepare`.
 
 ## Result states
 
 - `scored`: the verifier gave a score from 0 to 1.
 - `no_submission`: the agent left nothing to score. Counts as 0.
 - `pending`: no valid score. The verifier failed, or the agent ended on an error it did not get past. The numbers are kept under `provisional` but do not count. A pending trial must be run again; it is never dropped silently.
+
+- `invalid`: the task itself is broken (an input that does not match `input.sha256`, a missing prompt or input). Not counted, and `r2s resume` does not retry it; the command exits with code 4.
 
 A trial stopped by the time or disk limit is scored on what exists at that point.
 
@@ -104,71 +140,6 @@ Not enforced:
 - **Folder names leak.** `/proc/self/mountinfo` shows the host path of `/task`. The files next to it are not reachable. Keep ground truth outside the task folder if the name matters.
 - **Disk is a watchdog, not a quota.** A fast writer can overshoot the cap by what it writes in one check interval (15 s by default).
 
-## Test results (2026-12-01, this server)
-
-**No model usage:**
-
-- `python tests/test_units.py`: **14 of 14**. Login handling with dummy files (too-old login refused, copy in and removal, refreshed login handed back, conflict kept), limit messages, the allow-list, judge scoring, the leak check.
-- `python tests/run_robustness.py`: **33 of 33**, in about 4.8 minutes. List below.
-- `python tests/replay_all.py ../round2-runs`: **20 of 20** stored reconstructions (10 videos, Blender and OpenUSD) give the same checker report in the sandbox verifier as on the host.
-
-**Real agents on subscription logins, cheap models:**
-
-- Codex 0.169.0 with the ChatGPT login, `gpt-6-luna` at low effort (`python tests/run_agents.py --agent codex --model gpt-6-luna`): **4 of 4**. Single run, abort then resume in the same session, runner killed then resume, three trials in parallel.
-- Claude Code 2.1.332 with a `claude setup-token` token, `claude-haiku-5-5` at low effort (`python tests/run_agents.py --agent claude-code --model claude-haiku-5-5`): **4 of 4**, same tests. Auto permission mode, no permission denials.
-- The first Codex run of the Blender smoke task scored 11 of 13: the verifier caught two real errors (objects sunk 4 cm into the table). All later runs by both agents scored 13 of 13.
-- No credential left in any trial folder, no exact credential value in any kept file, and the host logins were not changed.
-
-**Judges on subscription logins** (`python -m r2s judge`), both at once on the same trial:
-
-- Reference solution of the smoke task, 8 questions with exact ground truth: Codex `gpt-6-luna` medium **8 of 8** (34 to 54 s per question); Claude Code `claude-haiku-5-5` medium **8 of 8** (21 to 32 s per question).
-- A real kitchen reconstruction (IMG_1998, Astra, Blender, 60 MB), three real measurement phrases, no ground truth yet. The two judges agree: chopsticks 6 and 6; ladle length 259.6 and 260.1 mm; rack height 103.28 and 103.28 mm.
-
-**Real video task** (`tasks/real-IMG_6990`, the round-2 solver prompt):
-
-- Codex, `gpt-6-luna` at medium effort: finished by itself in 12 minutes. 15 commands, 17,109 output tokens, 124 entities, a 527-frame render matching the input. The output checker reports no errors. The only hosts contacted were `chatgpt.com` and `ab.chatgpt.com`.
-- Claude Code, `claude-haiku-5-5` at medium effort, on the subscription token: **hit a real usage limit** after 6.4 minutes ("You've hit your 5-hour limit · resets 5:20am"). The runner read the reset time, waited 1 h 56 min, and resumed the same session, which finished the task in another 10.2 minutes. 0 permission denials, no credential left behind. The output checker reports 2 errors in Haiku's output, so the score is 0.0; that is about the model's work, not the sandbox.
-- These check the plumbing on a real prompt and video. They say nothing about reconstruction quality.
-
-**The 33 scripted tests:**
-
-**Docker** (second machine, 2026-12-02): Scripted agents, no model usage (`python tests/run_robustness.py`): **25 of 25 pass**, in about 2.2 minutes. Details in `tests/results.json`. (Apptainer, 2026-12-01. The suite has 32 tests since 2026-12-02; on Docker all 32 pass, see `tests/results-docker.json`.)
-
-
-- ok agent scores 1
-- no-op agent scores 0
-- isolation, network and GPU
-- time limit stops everything and keeps partial output
-- detached process dies with the container
-- disk limit
-- memory limit
-- process limit
-- usage limit: wait and resume
-- cheating outputs
-- abort, then resume
-- runner crash, then resume
-- second runner on the same trial is refused
-- four trials in parallel, one GPU each
-- verifier is repeatable
-- broken verifiers give pending
-- tampered task input is refused
-- token-like strings in logs are flagged
-- agent error gives pending, not a score
-- usage limit, Claude Code message form
-- egress proxy killed mid-run is restarted
-- Claude Code binary against a stub model API
-- Claude Code: abort, then resume the same session (stub API)
-- Codex's own sandbox starts inside the container, 40 of 40
-- runner killed during the verifier step, then resume
-- more trials than free GPUs: wait, never share
-- soak: 200 trials, 8 at a time
-- 900 MB package download through the proxy
-- trial folder path longer than a socket path allows
-- reference solution scores 13 of 13; scripted judge: right, wrong, missing, pending
-- a credential printed by the agent is flagged with the file name
-- same trial name in two jobs at once: neither kills the other
-- no helper processes left behind
-
 ## Things found while building it
 
 - **Codex's own sandbox does not start inside Apptainer by default.** Apptainer marks the container root "unbindable" and leaves out `/dev/full`. Fixed in `incontainer/entry.sh` and the back end; after that it started every time (80 of 80 by hand, 40 of 40 in the suite). On the bare host the same sandbox failed at random in 27 of 72 sessions (cheap-judge experiment, November).
@@ -195,24 +166,45 @@ API-key runs (`--auth api-key`) go through a host-side meter (`r2s/meter.py`), a
 ## Limits
 
 - Token meter (`r2s/meter.py`): API-key runs only, tested against stub APIs; it has not metered a real provider yet. Subscription runs: token counts come from the agent's own report.
-- One trial per command. For batches on the Apptainer server, `tools/recon_lane.sh` runs videos one after another (per-video lock, continues stopped runs).
+- One trial per command. Our lab server runs batches with `ops/recon_lane.sh` (repo root), one task after another.
 - Real usage limits hit and handled: Claude Code's 5-hour limit (2026-12-01) and Antigravity's 5-hour quota (2026-12-11), both waited out and resumed in the same session. Weekly limits: Claude Code names the day ("resets Dec 15, 2am (America/Los_Angeles)"); the runner waits until then (one wait may last up to `max_limit_wait_s`, 8 days). An attempt that ends on a usage limit is a wait, not a working attempt: `max_attempts` (12) counts working attempts only, `max_limit_waits` (48) counts waits. Before 2026-12-13 the dated form fell back to 30 minutes and each retry used an attempt, so two Fable 5.2 runs ended at the cap. Codex's limit path is tested only with a scripted agent.
-- Multi-hour runs work on Apptainer: 32 batch runs since 2026-12-04, the longest 8.9 h (Fable 5.2), Gemini 4 Carbon up to 2.6 h.
-- Judge accuracy is checked only on a simple scene with exact ground truth, and for agreement between two judges on one real scene. That is a plumbing test, not a study of judge quality.
-- Docker back end: tested 2026-12-01/02 on a second machine (scripted suite, Codex 4 of 4, Claude Code 4 of 4 against the real service). See `DOCKER_HANDOFF.md` and `ALIGNMENT.md`.
+- Multi-hour runs work on Apptainer: dozens of batch runs since 2026-12-04, the longest 8.9 h.
+- Judge accuracy is checked only on a simple scene with exact ground truth (`tests/tasks/smoke-table`, 8 of 8 for both judges), and for agreement between two judges on one real reconstruction. That is a plumbing test, not a study of judge quality.
+- Docker back end: tested 2026-12-01/02 on a second machine (scripted suite, Codex 4 of 4, Claude Code 4 of 4 against the real service). See `ALIGNMENT.md`.
+
+## Tests
+
+| Command | What it checks | Model usage |
+|---|---|---|
+| `python tests/test_units.py` | Login handling, limit messages, allow-list, judge scoring, leak check, lock cache | None |
+| `python tests/run_robustness.py` | 44 scripted tests: isolation, network, limits, resume, cheating outputs, soak, preinstalled packages | None |
+| `R2S_BACKEND=apptainer python tests/test_deterministic_eval.py` | Deterministic measuring on a synthetic kitchen (13 invariant checks) | None |
+| `python tests/run_agents.py --agent codex --model gpt-6-luna` | Real agent CLIs: single run, abort and resume, runner killed and resume, parallel trials | Cheap model |
+| `python tests/replay_all.py <runs folder>` | Stored reconstructions give the same format report in the sandbox as on the host | None |
+
+The latest results on each back end are in `ALIGNMENT.md` ("Test results on each back end"). The tasks these tests
+use are in `tests/tasks/`; they are test fixtures, not evaluation tasks.
 
 ## Layout
 
 ```
-r2s/            runner: backends, trial, agents (Codex, Claude Code, Antigravity), judge, meter, egress proxy, in-container entry, relay and gateway
-r2s/verifier/   shared scoring library, mounted read-only at /opt/r2s in the verifier container
-image/          r2s-base.def (Apptainer), Dockerfile, seccomp-nested-sandbox.json and apparmor-r2s-nested (Docker), build.sh, gpu-cache/
-tasks/          smoke-table (with judge questions), det-kitchen, real-IMG_6990, hello, _probe, agy-preflight, recon-<video>-<variant>
-tests/          test_units.py, test_deterministic_eval.py, run_robustness.py, run_agents.py, replay_all.py, probes/, replay/, results*.json
-tools/          batch lanes, status, GPU marker, disk guard, archive (Apptainer server)
-jobs/           trial folders (safe to delete)
+r2s/              the runner: prepare, trial, agents (Codex, Claude Code, Antigravity), judge, meter, egress proxy,
+                  back ends (Apptainer, Docker), in-container entry, relay and gateway
+r2s/verifier/     shared scoring code (mounted read-only at /opt/r2s in the verifier) and the format-check verifier
+image/            r2s-base.def (Apptainer), Dockerfile, requirements/ (the pinned packages), build.sh, gpu-cache/
+tasks/            tasks made by `r2s prepare` (not kept in git)
+tests/            the test suites, tests/tasks/ (test fixtures), probes/ (scripted agents), results*.json
+tools/            gpu_hold.py (GPU markers) and weight_audit.py (model-weight scan), used by the runner
+jobs/             trial folders (not kept in git; safe to delete)
+ALIGNMENT.md      decisions shared by the Apptainer and Docker back ends, open differences, test results
 ```
 
-Build the image: `image/build.sh` (about 7 minutes; 960 MB). It copies an unpacked Blender 4.5.3 from the host path named in the `%files` line of `image/r2s-base.def`; change that line on another machine. Then build the GPU kernel cache with `tests/warm_gpu_cache.sh`.
+## Building the image
 
-Not in the repository: the built image, `image/gpu-cache/`, `jobs/`, the video for `tasks/real-IMG_6990` (put the normalized `IMG_6990.mp4` at `tasks/real-IMG_6990/input/input.mp4`; `input.sha256` checks it), and the stored reconstruction for the replay test (`tests/replay/IMG_6990/output/`).
+- **Apptainer:** `image/build.sh` builds `image/r2s-base.sif` from `image/r2s-base.def` (about half an hour, 5.7 GB).
+  Base image by digest, apt from a dated snapshot, Blender 4.5.3 checked by sha256, Python packages from the pinned
+  lists in `image/requirements/`. Then build the GPU kernel cache with `tests/warm_gpu_cache.sh`.
+- **Docker:** `docker build -t r2s-base:0.3.1 -f image/Dockerfile image/`, then `tests/warm_gpu_cache_docker.sh`.
+
+Not in the repository: the built image, `image/gpu-cache/`, `jobs/`, `tasks/`, videos, and the stored
+reconstructions for the replay test.

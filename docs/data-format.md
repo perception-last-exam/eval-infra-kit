@@ -52,7 +52,7 @@ No coordinate frame is given: the agent defines its own coordinate system (no or
 | `what_to_measure` | text | **What the judge sees.** One phrase that says exactly what to measure, with its unit and, if needed, the frame or moment, e.g. "the straight-line distance in cm from the tip of the pink tape measure's metal hook to the front-right top corner of the white battery pack". If blank, the kit composes it from `definition`, the points, `object`, `moment`, `frame_index` and `gt_unit` |
 | `som_image` | path (optional) | A set-of-mark image (a frame or photo with numbered marks) the phrase may refer to ("the gap between marks 1 and 2"), in `evidence/`. Shown to the judge only to identify things. For pixel queries, don't put marks exactly on the GT points: the judge could match them instead of measuring |
 | `moment` | text | Dynamic scenes: which state ("start", "end", "after the 2nd fold"). Image-frame kinds: `frame_index` instead |
-| `frame_index` | int | `image_frame` queries only: 0-based frame of the normalized `input.mp4` (made with `prompts/normalize_video.py`), never of the original MOV |
+| `frame_index` | int | `image_frame` queries only: 0-based frame of the normalized `input.mp4` (made with `tools/normalize_video.py`), never of the original MOV |
 | `gt_value` | number | |
 | `gt_unit` | enum | `mm` `cm` `m` `mL` `g` `kg` `degC` `deg` `px` `percent` |
 | `gt_uncertainty` | number | ± in the same unit. **Must be ≤ 2.5 % of `gt_value`**; otherwise GT noise, not the model, decides pass/fail at 10 % |

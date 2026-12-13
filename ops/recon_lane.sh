@@ -1,8 +1,8 @@
 #!/bin/bash
 # One lane of reconstruction runs, one video after another, each in the r2s sandbox.
 #
-#   tools/recon_lane.sh <job> <agent> <model> <video> [<video> ...]
-#   tools/recon_lane.sh gemini4neon antigravity gemini-4-neon-xhigh IMG_6989 IMG_6995
+#   ops/recon_lane.sh <job> <agent> <model> <video> [<video> ...]
+#   ops/recon_lane.sh gemini4neon antigravity gemini-4-neon-xhigh IMG_6989 IMG_6995
 #
 # A video is skipped when its trial folder already exists (finished, running, waiting or stopped), so a lane
 # can be started again safely and two lanes never run the same video. With RESUME_STOPPED=1 a run that was
@@ -14,13 +14,15 @@
 # Settings (environment): VARIANT=blender, MIN_FREE_GB=22, MAX_DISK_WAIT_S=86400,
 # MIN_WEEKLY_PERCENT=10, GPU_WAIT_S=3600 (how long one run waits for an empty GPU before the lane moves on),
 # R2S_SKIP_GPUS=3,4 (GPUs to leave alone), DRY_RUN=1 (print, do not start), MAX_TRIES=8 (see below),
-# KEEP_SCRATCH=1 (do not prune a finished run's downloaded packages; see tools/recon_prune.py).
+# KEEP_SCRATCH=1 (do not prune a finished run's downloaded packages; see ops/recon_prune.py).
 # GPU=auto|<index> (see below).
 # EFFORT=<level>: the reasoning effort, for agents whose model name does not end in it (Codex: EFFORT=max).
 # AGENT_CFG=<json>, TRIAL_CFG=<json>: handed to the runner as --agent-cfg and --cfg when a run is first started
 # (a continued run keeps the settings stored in its folder). Used for Claude Code: extra flags, a longer time cap.
 set -u
-cd "$(dirname "$0")/.." || exit 2
+OPS="$(cd "$(dirname "$0")" && pwd)"
+# The sandbox folder these runs live in: $R2S_HOME, or ../sandbox next to this folder.
+cd "${R2S_HOME:-$OPS/../sandbox}" || exit 2
 [ $# -ge 4 ] || { sed -n '2,10p' "$0"; exit 2; }
 JOB=$1; AGENT=$2; MODEL=$3; shift 3
 VARIANT=${VARIANT:-blender}; MIN_FREE_GB=${MIN_FREE_GB:-22}; MIN_WEEKLY_PERCENT=${MIN_WEEKLY_PERCENT:-10}
@@ -34,7 +36,7 @@ tries() { python3 -c "import json, sys; print(len(json.load(open(sys.argv[1])).g
 say() { echo "$(date '+%m-%d %H:%M:%S') $*"; }
 mkdir -p "jobs/$JOB"
 for V in "$@"; do
-  T="$V-$VARIANT"; D="jobs/$JOB/$T"; TASK="tasks/recon-$V-$VARIANT"
+  T="$V-$VARIANT"; D="jobs/$JOB/$T"; TASK="${TASKS:-tasks}/recon-$V-$VARIANT"
   [ -f "$TASK/task.json" ] || { say "$T: no task folder $TASK; skipping"; continue; }
   MODE=run
   if [ -f "$D/result.json" ]; then
@@ -108,6 +110,6 @@ except Exception:
   done
   exec 9>&-
   # Downloaded packages and scratch of a run that ended normally are dead weight on a full disk.
-  [ -n "${KEEP_SCRATCH:-}" ] || [ ! -d "$D" ] || say "$(python3 tools/recon_prune.py "$D" 2>&1 | head -1)"
+  [ -n "${KEEP_SCRATCH:-}" ] || [ ! -d "$D" ] || say "$(python3 "$OPS"/recon_prune.py "$D" 2>&1 | head -1)"
 done
 say "lane finished"

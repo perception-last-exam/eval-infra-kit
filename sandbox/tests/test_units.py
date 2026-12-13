@@ -272,6 +272,66 @@ def _():
         assert any("daemon busy" in x for x in logs) and not (t.dir / "image-locks").exists()
 
 
+@case("prepare: a collected scene becomes a task; ground truth never in the model's input; unsafe records refused")
+def _():
+    import hashlib
+    import r2s.prepare as P
+    def fake_normalize(video, dst, kit, how, backend_name, image, log):
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        dst.write_bytes(b"normalised " + video.read_bytes())
+    real = P.normalize
+    P.normalize = fake_normalize
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            scene = d / "s"; (scene / "input").mkdir(parents=True)
+            (scene / "input" / "IMG_0001.MOV").write_bytes(b"video")
+            rec = {"scene_id": "test-s01", "scope": "the desk and everything on it", "input_video": "input/IMG_0001.MOV",
+                   "queries": [{"query_id": "test-s01-q1", "what_to_measure": "the desk height in cm", "gt_value": 74, "gt_unit": "cm"},
+                               {"query_id": "test-s01-q2", "metric_domain": "rigid_distance", "definition": "straight-line distance from A to B",
+                                "point_a": "the left mug's handle", "point_b": "the lamp's base", "gt_value": 31.5, "gt_unit": "cm",
+                                "error_bound": "5%"}]}
+            (scene / "scene.json").write_text(json.dumps(rec))
+            out = P.prepare(scene, out=d / "task")
+            t = d / "task"
+            assert out["measurements"] == 2 and out["scored_measurements"] == 2, out
+            ins = (t / "instruction.md").read_text()
+            assert "recreate the desk and everything on it as a 3D scene" in ins and "{RECONSTRUCTION_BOUND}" not in ins
+            q = json.loads((t / "gt" / "queries.json").read_text())
+            assert [x["id"] for x in q] == ["test-s01-q1", "test-s01-q2"] and q[0]["what_to_measure"] == "the desk height in cm"
+            assert "A is the left mug's handle" in q[1]["what_to_measure"] and q[1]["error_bound"] == "5%" and q[0]["error_bound"] == "10%"
+            assert q[1]["expected"] == 31.5 and q[1]["unit"] == "cm"
+            assert sorted(p.name for p in (t / "input").iterdir()) == ["input.mp4"]      # the only thing the model sees
+            assert not any("31.5" in p.read_text(errors="ignore") for p in (t / "input").iterdir())
+            digest = hashlib.sha256((t / "input" / "input.mp4").read_bytes()).hexdigest()
+            assert (t / "input.sha256").read_text() == f"{digest}  input/input.mp4\n"
+            task = json.loads((t / "task.json").read_text())
+            assert task["judge"]["queries"] == "gt/queries.json" and task["verifier"]["gt_dir"] == "gt" and task["input_dir"] == "input"
+            assert task["source"]["inference_prompt_sha256"] == hashlib.sha256(ins.encode()).hexdigest()
+            assert (t / "verifier" / "run.sh").is_file() and (t / "verifier" / "check_output.py").is_file()
+            assert (t / "judge_prompt.md").read_text().count("{WHAT_TO_MEASURE}") >= 1
+            def refused(**kw):
+                try:
+                    P.prepare(**kw)
+                except SystemExit as e:
+                    return str(e)
+                return None
+            assert "exists" in refused(scene_path=scene, out=d / "task")                    # no silent overwrite
+            P.prepare(scene, out=d / "task", force=True)
+            assert len(list(d.glob("task.replaced-*"))) == 1                                # the old one is kept
+            bad = dict(rec, input_video="../../etc/passwd"); (scene / "scene.json").write_text(json.dumps(bad))
+            assert "outside the scene folder" in refused(scene_path=scene, out=d / "t2")
+            bad = dict(rec, scene_id="../x"); (scene / "scene.json").write_text(json.dumps(bad))
+            assert "scene_id" in refused(scene_path=scene, out=d / "t3")
+            bad = dict(rec, queries=[dict(rec["queries"][0], query_id="q/1")]); (scene / "scene.json").write_text(json.dumps(bad))
+            assert "query id" in refused(scene_path=scene, out=d / "t4")
+            bad = dict(rec, scope=""); (scene / "scene.json").write_text(json.dumps(bad))
+            assert refused(scene_path=scene, out=d / "t5")
+            assert not (d / "t2").exists() and not (d / "t3").exists() and not (d / "t4").exists() and not (d / "t5").exists()
+    finally:
+        P.normalize = real
+
+
 # ---------------- usage-limit messages ----------------
 
 @case("usage-limit reset times are parsed (Codex and Claude Code forms)")

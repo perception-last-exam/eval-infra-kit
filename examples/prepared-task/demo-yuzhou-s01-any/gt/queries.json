@@ -1,0 +1,42 @@
+[
+ {
+  "id": "demo-yuzhou-s01-q1",
+  "group": "rigid_distance",
+  "what_to_measure": "Straight-line distance from A to B. A is the tip of the metal hook of the pink tape measure. B is the front-right top corner of the white battery pack. Give the value in cm.",
+  "expected": 41.2,
+  "unit": "cm",
+  "error_bound": "10%"
+ },
+ {
+  "id": "demo-yuzhou-s01-q2",
+  "group": "rigid_distance",
+  "what_to_measure": "Closest surface-to-surface distance between the two boxes. A is the teal box (alcohol wipes). B is the blue earplug box. Give the value in cm.",
+  "expected": 3.4,
+  "unit": "cm",
+  "error_bound": "10%"
+ },
+ {
+  "id": "demo-yuzhou-s01-q3",
+  "group": "rigid_distance",
+  "what_to_measure": "Thickness of the battery pack, measured perpendicular to the desk. The object is the white battery pack. Give the value in cm.",
+  "expected": 1.62,
+  "unit": "cm",
+  "error_bound": "10%"
+ },
+ {
+  "id": "demo-yuzhou-s01-q4",
+  "group": "image_frame",
+  "what_to_measure": "Pixel distance between A and B in frame 412 of the video (frames count from 0). A is the tip of the metal hook of the pink tape measure. B is the top-left corner of the teal box. Give the value in px.",
+  "expected": 612.4,
+  "unit": "px",
+  "error_bound": "10%"
+ },
+ {
+  "id": "demo-yuzhou-s01-q5",
+  "group": "image_frame",
+  "what_to_measure": "Number of pixels covered by the visible part of the battery pack in frame 412. The object is the white battery pack (visible part). Give the value in px.",
+  "expected": 48300,
+  "unit": "px",
+  "error_bound": "10%"
+ }
+]

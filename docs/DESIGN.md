@@ -1,3 +1,5 @@
+> **Original design notes (November 2026), kept for the record.** Parts are superseded, including the proposed layout below; the repo as it is: [`README.md`](../README.md).
+
 # eval-infra-kit — design proposal (v0)
 
 Status: draft for discussion, 2026-11-03. Nothing here is built yet.

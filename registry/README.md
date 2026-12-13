@@ -4,7 +4,7 @@ Live page: https://claude.ai/artifact/D1iSfGBnq3Zr8h8RXBYUfx. Source: `index.htm
 the same URL with Claude Code.
 
 `index.html` ("Round 2 Data Collection") is the viewer: a scene list, scene detail with video and frame stepping, an
-All-queries table, a Drive tab, and JSON/CSV export. `dashboard-v1.html` is the earlier, fuller version kept for later: stats, verdict charts, field checks,
+All-queries table, a Drive tab, and JSON/CSV export. `archive/registry-dashboard-v1.html` (repo root) is the earlier, fuller version kept for later: stats, verdict charts, field checks,
 and a scene.json builder with a Claude wording check. It is not published.
 
 ## How data flows

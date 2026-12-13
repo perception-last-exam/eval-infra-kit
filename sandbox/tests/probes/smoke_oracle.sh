@@ -1,5 +1,5 @@
 #!/bin/bash
-# Reference solution for tasks/smoke-table: builds the scene from /task/spec.json with Blender. Must score 13 of 13.
+# Reference solution for tests/tasks/smoke-table: builds the scene from /task/spec.json with Blender. Must score 13 of 13.
 mkdir -p /work/output && cd /work
 python3 -m pip install --quiet trimesh > /work/pip.log 2>&1
 cat > /work/build.py <<'PY'

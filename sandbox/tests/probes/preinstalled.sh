@@ -33,7 +33,7 @@ except Exception as e:
 json.dump(out, open("/work/output/blender.json", "w"), indent=1)
 BL
 PYOPENGL_PLATFORM=egl python3 - <<'PY'
-import importlib, importlib.metadata as md, json, re, subprocess, time
+import importlib, importlib.metadata as md, json, os, re, subprocess, time
 REQ = "/opt/r2s-pkgs/requirements"
 MOD = {"opencv-python-headless": "cv2", "pillow": "PIL", "scikit-image": "skimage", "scikit-learn": "sklearn",
        "usd-core": "pxr", "mapbox-earcut": "mapbox_earcut", "imageio-ffmpeg": "imageio_ffmpeg", "python-fcl": "fcl"}
@@ -122,7 +122,12 @@ def mgl():
     img = np.frombuffer(fbo.read(components=3), dtype=np.uint8).reshape(64, 64, 3)
     red = int((img[:, :, 0] == 255).sum())
     assert 1900 < red < 2200, red                       # the triangle covers half of the 64 x 64 frame
-    return {"renderer": ctx.info["GL_RENDERER"], "red_pixels": red}
+    renderer = ctx.info["GL_RENDERER"]
+    # With a GPU the triangle must be drawn on it: a silent fallback to Mesa's CPU renderer also draws it
+    # (seen on Docker before the NVIDIA EGL vendor file was added; ALIGNMENT.md item 18).
+    if os.environ.get("R2S_GPU", "") != "":
+        assert not any(w in renderer.lower() for w in ("llvmpipe", "softpipe", "software")), "CPU renderer: " + renderer
+    return {"renderer": renderer, "red_pixels": red}
 def o3d():
     import open3d
     v = open3d.geometry.TriangleMesh.create_box(1, 2, 3).get_volume()

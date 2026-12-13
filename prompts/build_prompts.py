@@ -1,22 +1,26 @@
 #!/usr/bin/env python3
-"""Build and fill the solver and judge prompts.
+"""Build and fill the inference and judge prompts.
 
-  python prompts.py build
-      Regenerate the readable prompt files from the two templates:
-        solver-blender.md, solver-openusd.md, solver-any.md, judge.md      (default choices)
-        alternatives/judge.parts-strict.md        (the one decision still open; others via --option)
+The inference prompt is what the model being tested gets (the code calls it the "solver" prompt); the judge prompt
+is what the judge agent gets for one measurement.
 
-  python prompts.py solver --variant blender --scene path/to/scene.json [--bound "..."] [--option up=vector ...]
+  python build_prompts.py build
+      Regenerate the readable prompts in generated/ from the two templates in this folder:
+        inference_prompt_any.md, inference_prompt_blender.md, inference_prompt_openusd.md
+        judge_prompt.md, judge_prompt_with_marks.md                        (default choices)
+        judge_prompt_strict_parts.md, judge_prompt_with_marks_strict_parts.md   (the one decision still open)
+
+  python build_prompts.py inference --variant any --scene path/to/scene.json [--bound "..."] [--option up=vector ...]
       Print the solver prompt for one scene. {RECONSTRUCTION_BOUND} is filled from the scene's
       `scope` field ("Reconstruction scope" in the registry), or from --bound.
 
-  python prompts.py judge --scene path/to/scene.json --query <query_id> [--som] [--option parts=strict]
-  python prompts.py judge --what "the gap in mm between ..." [--som]
+  python build_prompts.py judge --scene path/to/scene.json --query <query_id> [--som] [--option parts=strict]
+  python build_prompts.py judge --what "the gap in mm between ..." [--som]
       Print the judge prompt for one measurement. The judge sees only the phrase (the query's
       `what_to_measure`, or one composed from definition/points/object/moment/frame/unit) and the
       optional set-of-mark image; never gt_value, gt_uncertainty, how_measured, evidence or why_hard.
 
-Template syntax (solver.template.md, judge.template.md):
+Template syntax (inference_prompt_template.md, judge_prompt_template.md):
   ::: blender openusd        block kept only for the listed variants; closed by a line ':::'
   ::: up=vector              block kept only when that option is chosen (tokens can be mixed)
   {{blender: A || openusd: B || any: C}}   inline choice by variant
@@ -41,14 +45,17 @@ OPTIONS = {
 }
 SOLVER_OPTIONS = ("up", "tools", "web")
 JUDGE_OPTIONS = ("parts",)
-JUDGE_VERSIONS = {"judge": {"som": "no"}, "judge-som": {"som": "yes"}}
+JUDGE_VERSIONS = {"judge_prompt": {"som": "no"}, "judge_prompt_with_marks": {"som": "yes"}}
+GENERATED = HERE / "generated"
+# File-name suffix for the alternative of a decision still open.
+ALT_NAME = {"parts": "strict_parts"}
 OPEN_DECISIONS = ("parts",)
 DEFAULTS = {k: v[0] for k, v in OPTIONS.items()}
 INLINE = re.compile(r"\{\{(.+?)\}\}", re.S)
 
 # The judge gets one phrase, {WHAT_TO_MEASURE}. It comes from the query's `what_to_measure` field; for older
 # records without it, it is composed from definition / point_a..c / object / moment / frame_index / gt_unit.
-# Two versions: judge.md (no image) and judge-som.md (a set-of-mark image the runner saves as som.png).
+# Two versions: judge_prompt.md (no image) and judge_prompt_with_marks.md (a set-of-mark image the runner saves as som.png).
 
 
 def _matches(token, variant, opts):
@@ -91,32 +98,32 @@ def render(template, variant=None, opts=None):
 
 
 def solver_text(variant, opts=None):
-    return render((HERE / "solver.template.md").read_text(), variant, opts)
+    return render((HERE / "inference_prompt_template.md").read_text(), variant, opts)
 
 
 def judge_text(opts=None):
-    return render((HERE / "judge.template.md").read_text(), None, opts)
+    return render((HERE / "judge_prompt_template.md").read_text(), None, opts)
 
 
 def build():
-    alt = HERE / "alternatives"
-    alt.mkdir(exist_ok=True)
+    GENERATED.mkdir(exist_ok=True)
     written = []
     for v in VARIANTS:
-        (HERE / f"solver-{v}.md").write_text(solver_text(v))
-        written.append(f"solver-{v}.md")
+        name = f"inference_prompt_{v}.md"
+        (GENERATED / name).write_text(solver_text(v))
+        written.append(name)
         for k in (k for k in SOLVER_OPTIONS if k in OPEN_DECISIONS):
-            name = f"solver-{v}.{k}-{OPTIONS[k][1]}.md"
-            (alt / name).write_text(solver_text(v, {k: OPTIONS[k][1]}))
-            written.append(f"alternatives/{name}")
+            name = f"inference_prompt_{v}_{ALT_NAME.get(k, k + '_' + OPTIONS[k][1])}.md"
+            (GENERATED / name).write_text(solver_text(v, {k: OPTIONS[k][1]}))
+            written.append(name)
     for base, vopts in JUDGE_VERSIONS.items():
-        (HERE / f"{base}.md").write_text(judge_text(vopts))
+        (GENERATED / f"{base}.md").write_text(judge_text(vopts))
         written.append(f"{base}.md")
         for k in (k for k in JUDGE_OPTIONS if k in OPEN_DECISIONS):
-            name = f"{base}.{k}-{OPTIONS[k][1]}.md"
-            (alt / name).write_text(judge_text({**vopts, k: OPTIONS[k][1]}))
-            written.append(f"alternatives/{name}")
-    print("\n".join(written))
+            name = f"{base}_{ALT_NAME.get(k, k + '_' + OPTIONS[k][1])}.md"
+            (GENERATED / name).write_text(judge_text({**vopts, k: OPTIONS[k][1]}))
+            written.append(name)
+    print("\n".join("generated/" + w for w in written))
 
 
 def parse_options(pairs, allowed):
@@ -196,7 +203,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("build")
-    s = sub.add_parser("solver")
+    s = sub.add_parser("inference", aliases=["solver"], help="the inference (solver) prompt for one scene")
     s.add_argument("--variant", choices=VARIANTS, required=True)
     s.add_argument("--scene")
     s.add_argument("--bound")
@@ -206,13 +213,13 @@ def main(argv=None):
     j.add_argument("--query")
     j.add_argument("--what", help="the measurement phrase (instead of --scene/--query)")
     j.add_argument("--som", action="store_true", default=None,
-                   help="use the set-of-mark version (judge-som.md); the runner saves the image next to submission/ as som.png. "
+                   help="use the set-of-mark version (judge_prompt_with_marks.md); the runner saves the image next to submission/ as som.png. "
                         "Default: on when the query has a som_image")
     j.add_argument("--option", action="append", metavar="KEY=VALUE")
     a = ap.parse_args(argv)
     if a.cmd == "build":
         build()
-    elif a.cmd == "solver":
+    elif a.cmd in ("inference", "solver"):
         sys.stdout.write(fill_solver(a.variant, a.scene, a.bound, parse_options(a.option, SOLVER_OPTIONS)))
     else:
         sys.stdout.write(fill_judge(a.scene, a.query, parse_options(a.option, JUDGE_OPTIONS), a.what, a.som))

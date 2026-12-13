@@ -65,6 +65,11 @@
   "why": ""
  },
  {
+  "test": "prepare: a collected scene becomes a task; ground truth never in the model's input; unsafe records refused",
+  "ok": true,
+  "why": ""
+ },
+ {
   "test": "usage-limit reset times are parsed (Codex and Claude Code forms)",
   "ok": true,
   "why": ""

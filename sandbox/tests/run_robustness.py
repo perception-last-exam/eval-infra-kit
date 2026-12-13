@@ -43,7 +43,7 @@ def pids_with_tag(trial):
     return _pids_with_tag(trial_tag(JOBS / JOB / base) + suffix)
 
 
-def run_cmd(script, trial, cfg=None, gpu="", task="tasks/_probe", agent_cfg=None, wait=True, job=None):
+def run_cmd(script, trial, cfg=None, gpu="", task="tests/tasks/_probe", agent_cfg=None, wait=True, job=None):
     a = {"script": script, "probes_dir": str(ROOT / "tests" / "probes")}
     a.update(agent_cfg or {})
     c = {"watch_interval_s": 2}
@@ -80,7 +80,7 @@ def heartbeat_alive(trial, wait=2.5):
 
 def variant_task(name, edit):
     dst = TMP_TASKS / name
-    shutil.copytree(ROOT / "tasks" / "_probe", dst)
+    shutil.copytree(ROOT / "tests" / "tasks" / "_probe", dst)
     t = json.loads((dst / "task.json").read_text())
     edit(t, dst)
     (dst / "task.json").write_text(json.dumps(t, indent=1))
@@ -371,7 +371,7 @@ STUB_CFG = {"api_key_env": "R2S_DUMMY_KEY", "permission_mode": "acceptEdits", "e
 
 def claude_stub(trial, extra_env, wait=True):
     cfg = dict(STUB_CFG, extra_env={"R2S_PRE": "python3 /opt/probes/stub_anthropic.py 8089", **extra_env})
-    argv = [PY, "-m", "r2s", "run", "--task", "tasks/hello", "--agent", "claude-code", "--model", "claude-haiku-5-5", "--auth", "api-key",
+    argv = [PY, "-m", "r2s", "run", "--task", "tests/tasks/hello", "--agent", "claude-code", "--model", "claude-haiku-5-5", "--auth", "api-key",
             "--agent-cfg", json.dumps(cfg), "--job", JOB, "--trial", trial, "--gpu", "", "--cfg", json.dumps({"watch_interval_s": 2}), "--quiet"]
     env = dict(os.environ, R2S_DUMMY_KEY="dummy-key")
     if wait:
@@ -497,7 +497,7 @@ def t_long_path():
     """A trial folder nested far deeper than a unix socket path allows must still work."""
     deep = JOBS / JOB / "deep" / ("a" * 70) / ("b" * 70)
     a = {"script": "isolation.sh", "probes_dir": str(ROOT / "tests" / "probes"), "extra_env": {"R2S_HOST_PATHS": str(ROOT)}}
-    subprocess.run([PY, "-m", "r2s", "run", "--task", "tasks/_probe", "--agent", "fake", "--agent-cfg", json.dumps(a), "--jobs", str(deep),
+    subprocess.run([PY, "-m", "r2s", "run", "--task", "tests/tasks/_probe", "--agent", "fake", "--agent-cfg", json.dumps(a), "--jobs", str(deep),
                     "--job", "j", "--trial", "longpath", "--gpu", "", "--quiet", "--cfg", json.dumps({"limits": {"wall_clock_s": 600}})],
                    cwd=ROOT, capture_output=True, text=True)
     d = deep / "j" / "longpath"
@@ -510,7 +510,7 @@ def t_long_path():
 def t_smoke_oracle_and_judge():
     """Reference solution scores 13 of 13 with the script verifier; then a scripted judge answers seven questions about it."""
     task = TMP_TASKS / "smoke-judge"
-    shutil.copytree(ROOT / "tasks" / "smoke-table", task)
+    shutil.copytree(ROOT / "tests" / "tasks" / "smoke-table", task)
     q = lambda i, g, w, e, u="cm", b="10%": {"id": i, "group": g, "what_to_measure": w, "expected": e, "unit": u, "error_bound": b}   # noqa: E731
     h = "The height of the top surface of the table top above the floor, in centimetres."
     (task / "gt" / "queries.json").write_text(json.dumps([
@@ -541,7 +541,7 @@ def t_credential_leak_detected():
     dummy = "DUMMY-KEY-0123456789-abcdefghijklmnop"
     cfg = dict(STUB_CFG, extra_env={"R2S_PRE": "python3 /opt/probes/stub_anthropic.py 8089",
                                     "STUB_COMMAND": "mkdir -p /work/output && echo ok > /work/output/done && env | grep ANTHROPIC_API_KEY"})
-    argv = [PY, "-m", "r2s", "run", "--task", "tasks/hello", "--agent", "claude-code", "--model", "claude-haiku-5-5", "--auth", "api-key",
+    argv = [PY, "-m", "r2s", "run", "--task", "tests/tasks/hello", "--agent", "claude-code", "--model", "claude-haiku-5-5", "--auth", "api-key",
             "--agent-cfg", json.dumps(cfg), "--job", JOB, "--trial", "leak", "--gpu", "", "--quiet"]
     subprocess.run(argv, cwd=ROOT, capture_output=True, text=True, env=dict(os.environ, R2S_DUMMY_KEY=dummy))
     r = row("leak")
@@ -590,7 +590,7 @@ def t_setup_failure_row():
              "sys.argv = ['r2s'] + sys.argv[1:]\n"
              "main()\n")
     a = {"script": "ok.sh", "probes_dir": str(ROOT / "tests" / "probes")}
-    subprocess.run([PY, "-c", force, "run", "--task", "tasks/hello", "--agent", "fake", "--agent-cfg", json.dumps(a), "--job", JOB,
+    subprocess.run([PY, "-c", force, "run", "--task", "tests/tasks/hello", "--agent", "fake", "--agent-cfg", json.dumps(a), "--job", JOB,
                     "--trial", "setupfail", "--gpu", "", "--quiet"], cwd=ROOT, capture_output=True, text=True)
     r1 = row("setupfail")
     left = pids_with_tag("setupfail")
@@ -742,7 +742,7 @@ def _claude_metered(trial, budget=None):
     if budget:
         cfg["limits"] = {"output_tokens": budget}
     acfg = {"api_key_env": "R2S_TEST_KEY", "permission_mode": "acceptEdits", "extra_args": ["--allowedTools", "Bash"]}
-    argv = [PY, "-m", "r2s", "run", "--task", "tasks/hello", "--agent", "claude-code", "--model", "claude-haiku-5-5", "--auth", "api-key",
+    argv = [PY, "-m", "r2s", "run", "--task", "tests/tasks/hello", "--agent", "claude-code", "--model", "claude-haiku-5-5", "--auth", "api-key",
             "--agent-cfg", json.dumps(acfg), "--job", JOB, "--trial", trial, "--gpu", "", "--cfg", json.dumps(cfg), "--quiet"]
     try:
         time.sleep(0.5)
@@ -798,7 +798,7 @@ def _codex_metered(trial, budget=None, extra_env=None, wait=True):
     cfg = {"watch_interval_s": 2, "meter_upstream": f"http://127.0.0.1:{port}"}
     if budget:
         cfg["limits"] = {"output_tokens": budget}
-    argv = [PY, "-m", "r2s", "run", "--task", "tasks/hello", "--agent", "codex", "--model", "gpt-6-luna", "--auth", "api-key",
+    argv = [PY, "-m", "r2s", "run", "--task", "tests/tasks/hello", "--agent", "codex", "--model", "gpt-6-luna", "--auth", "api-key",
             "--agent-cfg", json.dumps({"api_key_env": "R2S_TEST_KEY"}), "--job", JOB, "--trial", trial, "--gpu", "",
             "--cfg", json.dumps(cfg), "--quiet"]
     env = dict(os.environ, R2S_TEST_KEY=key)

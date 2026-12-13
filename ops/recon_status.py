@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 """Where every trial of a job stands. Read-only.
 
-  python3 tools/recon_status.py gemini4neon            one line per trial
-  python3 tools/recon_status.py gemini4neon -v         plus the last commands of each running trial
+  python3 ops/recon_status.py gemini4neon            one line per trial
+  python3 ops/recon_status.py gemini4neon -v         plus the last commands of each running trial
 """
+import os
 import json
 import sys
 import time
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+# The sandbox folder these runs live in: $R2S_HOME, or ../sandbox next to this folder.
+ROOT = Path(os.environ.get("R2S_HOME") or Path(__file__).resolve().parent.parent / "sandbox")
 
 
 def alive(pid):

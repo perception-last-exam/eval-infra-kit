@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
 """List the running trials of a job whose GPU is being used by someone else as well.
 
-  python3 tools/gpu_intruders.py gemini4neon
+  python3 ops/gpu_intruders.py gemini4neon
 
 Prints one line per such trial ("<trial> GPU <n>") and nothing when every running trial has its GPU to
 itself. Runs started with `--gpu auto` watch this themselves (r2s/cli.py, guard_gpu); this is for checking
 from outside, and for runs started before that existed.
 """
+import os
 import json
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+# The sandbox folder these runs live in: $R2S_HOME, or ../sandbox next to this folder.
+ROOT = Path(os.environ.get("R2S_HOME") or Path(__file__).resolve().parent.parent / "sandbox")
 sys.path.insert(0, str(ROOT))
 from r2s import cli  # noqa: E402
 

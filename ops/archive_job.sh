@@ -10,13 +10,15 @@
 # and status files), plus a note saying where the full folder is. A trial without a result, or with a runner
 # on it, is left alone.
 #
-#   tools/archive_job.sh <job> <destination root>
-#   tools/archive_job.sh gemini4neon /data2/bryanzhou008/3d-moved/eval-sandbox-jobs
+#   ops/archive_job.sh <job> <destination root>
+#   ops/archive_job.sh gemini4neon /data2/bryanzhou008/3d-moved/eval-sandbox-jobs
 #
 # Restore one trial completely:  tar -xf <destination>/<job>/<trial>.tar -C jobs/<job>/
 # It stops before the destination disk would drop under MIN_DEST_FREE_GB (100) free.
 set -u
-cd "$(dirname "$0")/.." || exit 2
+OPS="$(cd "$(dirname "$0")" && pwd)"
+# The sandbox folder these runs live in: $R2S_HOME, or ../sandbox next to this folder.
+cd "${R2S_HOME:-$OPS/../sandbox}" || exit 2
 [ $# -eq 2 ] || { sed -n '2,17p' "$0"; exit 2; }
 JOB=$1; DEST=$2/$JOB; MIN_DEST_FREE_GB=${MIN_DEST_FREE_GB:-100}; HEAVY="work home tmp state"
 say() { echo "$(date '+%m-%d %H:%M:%S') $*"; }
