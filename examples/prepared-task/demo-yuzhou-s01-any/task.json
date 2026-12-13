@@ -42,10 +42,10 @@
   "inference_prompt_sha256": "ad8cd5374eca7fb624a7f1d93997773dc96203baa95929ea402ee2bc3053fa05",
   "judge_prompt": "prompts/generated/judge_prompt.md",
   "judge_prompt_sha256": "ead9ab31176c4df8699d029b934bf2cd3de057d3a585337a551ef71a76ec46f9",
-  "check_output_sha256": "81581231e2c8dbdbb59dec1c43fb643409e423b42272eb6df9277381ff798530",
-  "kit_commit": "22772a1d0ea88d0e54b1a88b58090003fd8ae8ca+uncommitted prompt/tool changes",
+  "check_output_sha256": "c8dc2b45efb88a8d0e8bbbe18b351522c9cd5967137b5198ba61caed9f13f67f",
+  "kit_commit": "04e914d5ee7f87b351f2f3cd6eed6f411858d1a0",
   "normalized": "image",
-  "prepared": "2026-12-13T02:39:32"
+  "prepared": "2026-12-13T12:16:48"
  },
  "judge": {
   "prompt": "judge_prompt.md",

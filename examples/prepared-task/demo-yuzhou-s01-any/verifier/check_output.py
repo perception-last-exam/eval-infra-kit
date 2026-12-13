@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check a solver's output/ folder against the round-2 output format (format only, not accuracy).
+"""Check a model's output/ folder against the output format the inference prompt asks for (format only, not accuracy).
 
   python check_output.py path/to/output [--video path/to/input.mp4] [--json]
 
