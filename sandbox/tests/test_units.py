@@ -193,6 +193,35 @@ def _():
         assert not (Path(d) / "trial2" / "home" / ".gemini" / "config" / "hooks.json").exists()
 
 
+@case("package record: every environment in work/ and home/, and preinstalled packages an agent replaced")
+def _():
+    from r2s import packages
+    with tempfile.TemporaryDirectory() as d:
+        d = Path(d)
+        locks = d / "locks"
+        locks.mkdir()
+        (locks / "py312.lock").write_text("numpy==2.5.5 \\\n    --hash=sha256:aa\nscipy==1.18.1\n")
+        (locks / "blender-py311.lock").write_text("trimesh==5.2.2\n")
+        def dist(env, name, ver, meta=True):
+            p = d / env / f"{name}-{ver}.dist-info"
+            p.mkdir(parents=True)
+            if meta:
+                (p / "METADATA").write_text(f"Metadata-Version: 2.1\nName: {name}\nVersion: {ver}\n\nbody")
+        t = d / "trial"
+        dist("trial/home/.local/lib/python3.12/site-packages", "numpy", "2.6.0")          # shadows the image's numpy
+        dist("trial/home/.local/lib/python3.12/site-packages", "scipy", "1.18.1")         # same as the image
+        dist("trial/work/venv/lib/python3.12/site-packages", "torch", "2.9.0", meta=False)
+        dist("trial/work/blib/lib/python3.11/site-packages", "trimesh", "5.0.0")
+        r = packages.scan(t, locks)
+        s = r["summary"]
+        assert s["environments"] == 3 and s["packages"] == 4, s
+        assert s["overrides"] == ["numpy 2.5.5 -> 2.6.0 (home/.local/lib/python3.12/site-packages)",
+                                  "trimesh 5.2.2 -> 5.0.0 (work/blib/lib/python3.11/site-packages)"], s["overrides"]
+        assert set(r["locks"]) == {"py312", "blender_py311"}
+        assert any(e["packages"].get("torch") == "2.9.0" for e in r["environments"])
+        assert packages.read_lock(locks / "py312.lock") == {"numpy": "2.5.5", "scipy": "1.18.1"}
+
+
 # ---------------- usage-limit messages ----------------
 
 @case("usage-limit reset times are parsed (Codex and Claude Code forms)")

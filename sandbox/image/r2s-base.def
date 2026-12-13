@@ -1,30 +1,64 @@
 Bootstrap: docker
-From: ubuntu:24.04
+# r2s-base 0.3 for Apptainer. Same content as image/Dockerfile (Docker): base by digest, apt from a dated snapshot,
+# Blender from the release tarball checked against its sha256, and the Python packages from the shared lock files in
+# requirements/ (exact versions with hashes; ALIGNMENT.md item 18). Build: image/build.sh
+# ubuntu:24.04 by digest only (Apptainer refuses tag+digest); the same digest as the Dockerfile's FROM.
+From: ubuntu@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b
 
 %labels
     org.real2sim.image r2s-base
+    org.real2sim.version 0.3
     org.real2sim.blender 4.5.3
+    org.real2sim.blender_sha256 975c58fcb244273838534bba771e64ad87739216b0f9b39a888531a49a72d845
+    org.real2sim.apt_snapshot 20261201T000000Z
+    org.real2sim.lock.py312 dd5b0a4732a27def33aaaf149539fbfd93af6bf3311ae70b7e238ef6de9c00d1
+    org.real2sim.lock.blender_py311 463038716740a04229b18fdba0d47118151f5215e1b2c2a6b6d7696f2c1358a4
 
 %files
-    /local1/bryanzhou008/tools/blender-4.5.3-linux-x64 /opt/blender
+    requirements/py312.lock /opt/r2s-pkgs/requirements/py312.lock
+    requirements/blender-py311.lock /opt/r2s-pkgs/requirements/blender-py311.lock
+    requirements/py312.in /opt/r2s-pkgs/requirements/py312.in
+    requirements/blender-py311.in /opt/r2s-pkgs/requirements/blender-py311.in
 
 %post
     set -e
     export DEBIAN_FRONTEND=noninteractive
-    apt-get update -qq
-    apt-get install -y -qq --no-install-recommends \
+    BLENDER_VERSION=4.5.3
+    BLENDER_SHA256=975c58fcb244273838534bba771e64ad87739216b0f9b39a888531a49a72d845
+    APT_SNAPSHOT=20261201T000000Z
+    # The lock files must be the ones the labels name (a stale copy fails the build here, not at run time).
+    printf '%s  %s\n%s  %s\n' \
+        dd5b0a4732a27def33aaaf149539fbfd93af6bf3311ae70b7e238ef6de9c00d1 /opt/r2s-pkgs/requirements/py312.lock \
+        463038716740a04229b18fdba0d47118151f5215e1b2c2a6b6d7696f2c1358a4 /opt/r2s-pkgs/requirements/blender-py311.lock \
+        | sha256sum -c -
+    # apt from a dated Ubuntu snapshot, so a rebuild installs the same package versions. The snapshot server is
+    # HTTPS-only and the base image has no CA certificates, so ca-certificates comes from the normal archive first.
+    apt-get update -qq && apt-get install -y -qq --no-install-recommends ca-certificates >/dev/null
+    apt-get update -qq --snapshot "${APT_SNAPSHOT}"
+    apt-get install -y -qq --no-install-recommends --snapshot "${APT_SNAPSHOT}" \
         python3 python3-venv python3-pip python3-dev build-essential git curl ca-certificates \
-        ffmpeg jq unzip xz-utils procps iproute2 less file ripgrep \
+        ffmpeg jq unzip xz-utils procps iproute2 less file ripgrep util-linux \
         libx11-6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libice6 \
         libgl1 libegl1 libglib2.0-0 libgomp1 >/dev/null
+    # Blender: the release tarball, checked against its published sha256; the build fails on a mismatch.
+    curl -fsSL "https://download.blender.org/release/Blender4.5/blender-${BLENDER_VERSION}-linux-x64.tar.xz" -o /tmp/blender.tar.xz
+    echo "${BLENDER_SHA256}  /tmp/blender.tar.xz" | sha256sum -c -
+    mkdir -p /opt/blender && tar -xJf /tmp/blender.tar.xz -C /opt/blender --strip-components=1 && rm /tmp/blender.tar.xz
     ln -sf /opt/blender/blender /usr/local/bin/blender
-    # Agents install with plain "pip install"; send that to the user's own site (the image is read-only).
+    # System Python 3.12: exactly the lock (hashes required, nothing resolved at build time).
+    python3 -m pip install --quiet --no-cache-dir --break-system-packages --require-hashes --no-deps \
+        -r /opt/r2s-pkgs/requirements/py312.lock
+    # Blender's own Python 3.11: its lock into a folder of our own, put on Blender's path by a .pth file, so the
+    # numpy Blender ships (1.26.4) and the rest of its bundle stay untouched.
+    /opt/blender/4.5/python/bin/python3.11 -m pip install --quiet --no-cache-dir --require-hashes --no-deps \
+        --target /opt/r2s-pkgs/blender-py311 -r /opt/r2s-pkgs/requirements/blender-py311.lock
+    echo /opt/r2s-pkgs/blender-py311 > /opt/blender/4.5/python/lib/python3.11/site-packages/r2s-pkgs.pth
+    # Agents install with plain "pip install"; send that to the user's own site (the image is read-only), where it
+    # shadows the preinstalled version. The run records every environment's packages (packages.json).
     printf '[global]\nbreak-system-packages = true\nuser = true\ndisable-pip-version-check = true\n' > /etc/pip.conf
-    PIP_USER=0 python3 -m pip install --quiet --no-cache-dir --break-system-packages \
-        numpy==2.1.3 pillow==11.0.0 scipy==1.14.1 opencv-python-headless==4.10.0.84 usd-core==25.2
     # Mount points used by the runner (agent and verifier containers).
     mkdir -p /work /task /opt/state /opt/agents /opt/r2s /opt/probes /run/r2s /home/agent /gt /submission /verifier /out
-    rm -rf /var/lib/apt/lists/* /root/.cache
+    rm -rf /var/lib/apt/lists/* /root/.cache /tmp/*
 
 %environment
     export LC_ALL=C.UTF-8

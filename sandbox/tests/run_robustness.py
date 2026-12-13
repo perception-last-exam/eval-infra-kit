@@ -553,6 +553,24 @@ def t_same_name_two_jobs():
     shutil.rmtree(JOBS / (JOB + "-b"), ignore_errors=True)
     return bool(ok), {"long_trial_exit": a and a["exit_reason"], "long_trial_rc": a and a["attempts"][0]["rc"], "other_trial_score": b and b["score"]}
 
+def t_preinstalled():
+    """The image's preinstalled packages (ALIGNMENT.md item 18): every package named in image/requirements/*.in
+    imports at its locked version in the system Python and in Blender's Python (whose numpy stays 1.26.4), torch
+    runs on the trial's GPU, and one geometry operation each gives the right answer. Needs a GPU."""
+    run_cmd("preinstalled.sh", "preinstalled", gpu="auto", cfg={"limits": {"wall_clock_s": 1200}})
+    r = row("preinstalled")
+    try:
+        p = probe("preinstalled")
+    except (OSError, ValueError):
+        return False, {"state": r and r["state"], "error": "no probe output"}
+    t = p.get("torch", {})
+    ok = bool(r and r["state"] == "scored" and not p["bad"] and t.get("available") and t.get("matmul_finite")
+              and len(p["py312"]) >= 25 and len(p.get("blender", {}).get("pkgs", {})) >= 8)
+    return ok, {"bad": p["bad"][:12], "py312_checked": len(p["py312"]), "blender_checked": len(p.get("blender", {}).get("pkgs", {})),
+                "torch": t, "geometry": p["geometry"], "blender_numpy": p.get("blender", {}).get("numpy"),
+                "packages_row": (r or {}).get("packages")}
+
+
 def t_no_model_hosts():
     """No model downloads (2026-12-12): the proxy refuses Hugging Face, GitHub release/LFS files and
     download.pytorch.org, and still lets package installs through. No model usage, no GPU."""
@@ -868,6 +886,7 @@ TESTS = [("ok agent scores 1", t_ok), ("no-op agent scores 0", t_nop), ("isolati
 
          ("weekly usage limit: waits until the named day, and waits do not use attempts", t_usage_limit_weekly),
          ("no model downloads: weight hosts refused, package hosts allowed", t_no_model_hosts),
+         ("preinstalled packages: locked versions in both Pythons, torch on the GPU, geometry works", t_preinstalled),
          ("provider-side web search is off in both CLIs", t_no_provider_web_search),
          ("model meter: key swap, budget, abandoned replies, restart", t_meter_unit),
          ("Claude Code metered: no key in the container, counts match", t_meter_claude),

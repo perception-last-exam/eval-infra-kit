@@ -640,6 +640,13 @@ class Trial:
             "gpu": self.cfg.get("gpu"), "pins": self.pins(),
             "created": self.status.get("created"), "finished": now(),
         }
+        try:                                               # which packages the trial ran with (never fails a run)
+            from . import packages
+            pk = packages.scan(d, ROOT / "image" / "requirements")
+            (d / "packages.json").write_text(json.dumps(pk, indent=1))
+            row["packages"] = {"locks": pk["locks"], **pk["summary"]}
+        except Exception as e:                             # noqa: BLE001
+            row["packages"] = {"error": f"{type(e).__name__}: {e}"}
         (d / "result.json").write_text(json.dumps(row, indent=1, default=str))
         self.status["state"] = "done"
         self._save_status()
