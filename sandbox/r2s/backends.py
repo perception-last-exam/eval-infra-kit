@@ -258,8 +258,13 @@ class DockerBackend(Backend):
 
     def reap(self, spec):
         # Killing the `docker run` client does not stop the container: the daemon keeps it. Remove by name.
-        r = subprocess.run([self.exe, "rm", "-f", spec.name], capture_output=True, text=True)
-        return [spec.name] if r.returncode == 0 and r.stdout.strip() else []
+        # The verifier (<tag>-v) and probe (<tag>-p) containers share the trial's tag; remove them too.
+        left = []
+        for name in (spec.name, spec.name + "-v", spec.name + "-p"):
+            r = subprocess.run([self.exe, "rm", "-f", name], capture_output=True, text=True)
+            if r.returncode == 0 and r.stdout.strip():
+                left.append(name)
+        return left
 
 
 def get_backend(name):
