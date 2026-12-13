@@ -1,6 +1,6 @@
 # r2s-base for Docker: same content as r2s-base.def (Apptainer).
 # Built and tested 2026-12-01 (Docker 25.0.3, RTX A6000). See ../DOCKER_HANDOFF.md.
-#   docker build -t r2s-base:0.3 -f image/Dockerfile image/
+#   docker build -t r2s-base:0.3.1 -f image/Dockerfile image/
 # Base pinned by digest (the one the tested image was built from); a moving tag would change the image silently.
 FROM ubuntu:24.04@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b
 ARG BLENDER_VERSION=4.5.3
@@ -28,7 +28,7 @@ RUN curl -fsSL "https://download.blender.org/release/Blender4.5/blender-${BLENDE
 
 # Python packages from the shared lock files (same as r2s-base.def; ALIGNMENT.md item 18). Exact versions with hashes,
 # nothing resolved at build time. The labels name the lock digests; a stale copy fails the build here.
-ARG LOCK_PY312=25f6b77195b0dc765ad36c3a9839784a649f1980d23d5fa0462323ae2ae4cdcf
+ARG LOCK_PY312=324bd21b7dbb1fdbe5679c902f96e50c686874a6aa80ff635de6978978b3c5d6
 ARG LOCK_BLENDER_PY311=ef1ec6924eab307f2f3f5bd986a35594bd7d36e71f3c4131612bae30632a461d
 COPY requirements/py312.lock requirements/blender-py311.lock requirements/py312.in requirements/blender-py311.in /opt/r2s-pkgs/requirements/
 RUN printf '%s  %s\n' "${LOCK_PY312}" /opt/r2s-pkgs/requirements/py312.lock "${LOCK_BLENDER_PY311}" /opt/r2s-pkgs/requirements/blender-py311.lock \
@@ -43,7 +43,7 @@ RUN printf '%s  %s\n' "${LOCK_PY312}" /opt/r2s-pkgs/requirements/py312.lock "${L
 # Written after the installs above, so those go to the system site.
 RUN printf '[global]\nbreak-system-packages = true\nuser = true\ndisable-pip-version-check = true\n' > /etc/pip.conf
 
-LABEL org.real2sim.version=0.3 \
+LABEL org.real2sim.version=0.3.1 \
       org.real2sim.blender_sha256=975c58fcb244273838534bba771e64ad87739216b0f9b39a888531a49a72d845 \
       org.real2sim.lock.py312=${LOCK_PY312} \
       org.real2sim.lock.blender_py311=${LOCK_BLENDER_PY311}

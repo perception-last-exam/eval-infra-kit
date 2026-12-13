@@ -1,5 +1,5 @@
 Bootstrap: docker
-# r2s-base 0.3 for Apptainer. Same content as image/Dockerfile (Docker): base by digest, apt from a dated snapshot,
+# r2s-base 0.3.1 for Apptainer. Same content as image/Dockerfile (Docker): base by digest, apt from a dated snapshot,
 # Blender from the release tarball checked against its sha256, and the Python packages from the shared lock files in
 # requirements/ (exact versions with hashes; ALIGNMENT.md item 18). Build: image/build.sh
 # ubuntu:24.04 by digest only (Apptainer refuses tag+digest); the same digest as the Dockerfile's FROM.
@@ -7,11 +7,11 @@ From: ubuntu@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e0792
 
 %labels
     org.real2sim.image r2s-base
-    org.real2sim.version 0.3
+    org.real2sim.version 0.3.1
     org.real2sim.blender 4.5.3
     org.real2sim.blender_sha256 975c58fcb244273838534bba771e64ad87739216b0f9b39a888531a49a72d845
     org.real2sim.apt_snapshot 20261201T000000Z
-    org.real2sim.lock.py312 25f6b77195b0dc765ad36c3a9839784a649f1980d23d5fa0462323ae2ae4cdcf
+    org.real2sim.lock.py312 324bd21b7dbb1fdbe5679c902f96e50c686874a6aa80ff635de6978978b3c5d6
     org.real2sim.lock.blender_py311 ef1ec6924eab307f2f3f5bd986a35594bd7d36e71f3c4131612bae30632a461d
 
 %files
@@ -32,7 +32,7 @@ From: ubuntu@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e0792
     APT_SNAPSHOT=20261201T000000Z
     # The lock files must be the ones the labels name (a stale copy fails the build here, not at run time).
     printf '%s  %s\n%s  %s\n' \
-        25f6b77195b0dc765ad36c3a9839784a649f1980d23d5fa0462323ae2ae4cdcf /opt/r2s-pkgs/requirements/py312.lock \
+        324bd21b7dbb1fdbe5679c902f96e50c686874a6aa80ff635de6978978b3c5d6 /opt/r2s-pkgs/requirements/py312.lock \
         ef1ec6924eab307f2f3f5bd986a35594bd7d36e71f3c4131612bae30632a461d /opt/r2s-pkgs/requirements/blender-py311.lock \
         | sha256sum -c -
     # apt from a dated Ubuntu snapshot, so a rebuild installs the same package versions. The snapshot server is

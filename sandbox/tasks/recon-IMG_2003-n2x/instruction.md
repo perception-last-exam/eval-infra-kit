@@ -261,7 +261,7 @@ water_3
 ## Software
 
 Preinstalled, at versions fixed for this benchmark, in the system Python 3.12 unless marked. Install anything else you need from PyPI, preferably into a virtual environment rather than the system:
-- **3D and rendering:** Blender 4.5 (`bpy`, `bmesh`, `mathutils`; headless: `blender --background --python script.py`); OpenUSD (`usd-core`: `pxr.Usd`, `UsdGeom`, `UsdPhysics`, `UsdShade`; `usdcat`, `usdchecker`, `usdrecord`); trimesh, Open3D, PyMeshLab, manifold3d, shapely, meshio, pymeshfix, python-fcl, PyVista, Mitsuba 3, pyrender.
+- **3D and rendering:** Blender 4.5 (`bpy`, `bmesh`, `mathutils`; headless: `blender --background --python script.py`); OpenUSD (`usd-core`: `pxr.Usd`, `UsdGeom`, `UsdPhysics`, `UsdShade`; `usdcat`, `usdchecker`, `usdrecord`); trimesh, Open3D, PyMeshLab, manifold3d, shapely, meshio, pymeshfix, python-fcl, PyVista, Mitsuba 3, pyrender, moderngl.
 - **CAD:** CadQuery, build123d.
 - **Inside Blender's own Python** (for `blender --python` scripts): SciPy, trimesh, manifold3d, shapely, CadQuery, next to Blender's NumPy.
 - **Video and images:** FFmpeg, FFprobe, OpenCV, Pillow, imageio, PyAV.

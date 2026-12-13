@@ -142,7 +142,7 @@ The material's closed shape in the scene must still match it at every frame.
 ## Software
 
 Use whatever helps, and install what is missing, preferably into a virtual environment rather than the system. Useful options:
-- **3D and rendering:** Blender (`bpy`; headless: `blender --background --python script.py`); OpenUSD (`usd-core`); Mitsuba 3, pyrender.
+- **3D and rendering:** Blender (`bpy`; headless: `blender --background --python script.py`); OpenUSD (`usd-core`); Mitsuba 3, pyrender, moderngl.
 - **Modelling:** CAD kernels (build123d, CadQuery, OpenSCAD); mesh libraries (manifold3d, Open3D, PyMeshLab, trimesh); implicit and voxel tools (OpenVDB, scikit-image).
 - **Video and images:** FFmpeg, FFprobe, ImageMagick, OpenCV, Pillow, imageio, PyAV.
 - **Numerics and simulation:** NumPy, SciPy, PyTorch, scikit-image, Taichi, NVIDIA Warp, Genesis, MuJoCo, PyBullet, Blender physics (rigid body, cloth, Mantaflow fluids).

@@ -111,13 +111,26 @@ def b3d():
     v = b.Box(10, 20, 30).volume
     assert abs(v - 6000) < 1e-6, v
     return round(v, 6)
+def mgl():
+    import moderngl, numpy as np
+    ctx = moderngl.create_standalone_context(backend="egl")
+    fbo = ctx.simple_framebuffer((64, 64)); fbo.use(); fbo.clear(0.0, 0.0, 0.0, 1.0)
+    prog = ctx.program(vertex_shader="#version 330\nin vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }",
+                       fragment_shader="#version 330\nout vec4 c; void main() { c = vec4(1.0, 0.0, 0.0, 1.0); }")
+    vbo = ctx.buffer(np.array([-1, -1, 1, -1, -1, 1], dtype="f4").tobytes())
+    ctx.vertex_array(prog, vbo, "p").render()
+    img = np.frombuffer(fbo.read(components=3), dtype=np.uint8).reshape(64, 64, 3)
+    red = int((img[:, :, 0] == 255).sum())
+    assert 1900 < red < 2200, red                       # the triangle covers half of the 64 x 64 frame
+    return {"renderer": ctx.info["GL_RENDERER"], "red_pixels": red}
 def o3d():
     import open3d
     v = open3d.geometry.TriangleMesh.create_box(1, 2, 3).get_volume()
     assert abs(v - 6) < 1e-9, v
     return v
 for label, fn in (("manifold3d cube minus sphere", m3d), ("trimesh box volume", tri), ("cadquery box to STEP and back", cq),
-                  ("build123d box volume", b3d), ("open3d box volume", o3d)):
+                  ("build123d box volume", b3d), ("open3d box volume", o3d),
+                  ("moderngl triangle drawn headless (EGL)", mgl)):
     geom(label, fn)
 r["threads_after_imports"] = threads()
 json.dump(r, open("/work/output/probe.json", "w"), indent=1)

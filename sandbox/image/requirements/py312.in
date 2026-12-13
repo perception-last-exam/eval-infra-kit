@@ -34,6 +34,8 @@ build123d
 # renderers outside Blender, physics, mesh formats, repair and collision checks.
 pyvista
 pyrender
+# OpenGL rendering outside Blender, without a window (EGL): imported by the final code of 11 GPT runs (Dec 2026).
+moderngl
 mitsuba
 pybullet
 mujoco
