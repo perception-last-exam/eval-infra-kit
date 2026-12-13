@@ -36,7 +36,7 @@ value vs ground truth ──► relative error ≤ 10 % = correct
 | `generated/` | **Generated from the templates. Read these; don't edit them** (the next build overwrites them). |
 | `generated/inference_prompt_any.md` | The model may deliver OpenUSD, Blender `.blend` or glTF `.glb`. **The default** for new tasks (`r2s prepare`); planned for the final evaluation (Bryan, 2026-12-13, not final). |
 | `generated/inference_prompt_blender.md`, `generated/inference_prompt_openusd.md` | The same prompt with the delivery format fixed to Blender or OpenUSD. |
-| `generated/judge_prompt.md` | The judge, given one measurement phrase. **The default** (`r2s prepare`); planned for the final evaluation (Bryan, 2026-12-13, not final). |
+| `generated/judge_prompt.md` | The judge, given one measurement phrase. **The default** (`r2s prepare`), and **the scoring method of the final evaluation**: the agent judge without marked images (Bryan, 2026-12-13). |
 | `generated/judge_prompt_with_marks.md` | The same judge plus a set-of-mark image (`som.png`) that the phrase may refer to ("the gap between marks 1 and 2"). |
 | `generated/judge_prompt_strict_parts.md`, `generated/judge_prompt_with_marks_strict_parts.md` | Strict versions for the one judge decision still open (see "Decisions"). |
 | `archive/` | No longer used, kept for the record: how round 2 was run by hand before the sandbox. |
