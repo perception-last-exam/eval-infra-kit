@@ -235,6 +235,14 @@ def _():
         assert packages.scan(d / "trial2", d / "no-locks")["locks"] == {}
 
 
+@case("thread pools are sized to the container's CPU limit (agent and verifier), unless set explicitly")
+def _():
+    from r2s.trial import thread_env
+    e = thread_env(16)
+    assert e["OMP_NUM_THREADS"] == "16" and e["OPENBLAS_NUM_THREADS"] == "16" and e["MKL_NUM_THREADS"] == "16"
+    assert thread_env(0)["OMP_NUM_THREADS"] == "1" and thread_env(None)["OMP_NUM_THREADS"] == "1"
+
+
 # ---------------- usage-limit messages ----------------
 
 @case("usage-limit reset times are parsed (Codex and Claude Code forms)")

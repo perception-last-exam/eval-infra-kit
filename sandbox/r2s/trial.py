@@ -50,6 +50,16 @@ DEFAULT_LIMITS = {"wall_clock_s": 3600, "disk_mb": 20000, "memory_mb": 32000, "c
 BASE_PATH = "/home/agent/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
 
+def thread_env(cpus):
+    """Size the common thread pools to the container's CPU limit. Without this, NumPy/BLAS, PyTorch and friends
+    start one thread per core of the HOST (192 here), the threads count against the container's process limit, and
+    a child process (e.g. Blender started from a Python that already imported torch) can no longer start threads
+    (ALIGNMENT.md item 19). An agent can still set them itself."""
+    n = str(max(1, int(cpus or 1)))
+    return {k: n for k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_MAX_THREADS",
+                           "NUMEXPR_NUM_THREADS", "VECLIB_MAXIMUM_THREADS", "RAYON_NUM_THREADS")}
+
+
 def now():
     return datetime.now().strftime("%Y-%m-%dT%H:%M:%S")
 
@@ -171,6 +181,8 @@ class Trial:
                     "CUDA_CACHE_PATH": "/home/agent/.nv/ComputeCache", "CUDA_CACHE_MAXSIZE": "2147483648",
                     "OPTIX_CACHE_PATH": "/home/agent/.cache/optix",
                     "R2S_TASK": self.task["id"]})
+        for k, v in thread_env(self.limits.get("cpus")).items():
+            env.setdefault(k, v)                            # agent cfg extra_env may choose its own
         gpu = str(self.cfg.get("gpu", "")) if self.task.get("gpu") else ""
         if gpu != "":
             # nvidia-smi inside the container lists only this trial's GPU (see incontainer/nvidia-smi).
@@ -565,7 +577,7 @@ class Trial:
             mounts.append(Mount(str(ROOT / "r2s" / "verifier"), "/opt/r2s", ro=True))
         if v.get("needs_task_input"):
             mounts.append(Mount(str(self.task_dir / self.task.get("input_dir", "input")), "/task", ro=True))
-        venv = {"PATH": BASE_PATH, "TMPDIR": "/tmp", "LANG": "C.UTF-8"}
+        venv = {"PATH": BASE_PATH, "TMPDIR": "/tmp", "LANG": "C.UTF-8", **thread_env(v.get("cpus", 4))}
         venv.update(self.cfg.get("verifier_env", {}))
         spec = ContainerSpec(name=self.tag + "-v", scratch=str(d / ".runner"), image=self.cfg.get("verifier_image") or self.cfg["image"], cmd=v["cmd"], mounts=mounts,
                              env=venv, workdir="/out",
