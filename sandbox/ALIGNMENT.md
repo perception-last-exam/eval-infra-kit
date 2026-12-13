@@ -54,6 +54,6 @@ Filled in by each side after running the merged suite.
 
 | Suite | Apptainer | Docker |
 |---|---|---|
-| `tests/test_units.py` | 22 of 22 (2026-12-12, merged code; also with the fixes in 7 and 13) | 22 of 22 (2026-12-12, c3cad2b) |
-| `tests/run_robustness.py` | 37 of 37 tests that need no GPU (2026-12-12; merged code plus the meter and probe fixes, and the pending fixes 7 and 13, which the resume tests need on a server with no empty GPU). The 4 GPU tests wait for an empty GPU. | Running on c3cad2b (10 of 40 passed so far). That code lacks the meter fix in 6, so the metered tests are expected to fail; rerun on 7745a39 follows. 32 of 32 on 2026-12-02 before the merge. |
+| `tests/test_units.py` | 23 of 23 (2026-12-12, head) | 22 of 22 (2026-12-12, c3cad2b) |
+| `tests/run_robustness.py` | 37 of 37 tests that need no GPU (2026-12-12, merged code plus the fixes in 6, 7, 13, 14). GPU tests on GPU 4 alone: isolation (22 checks) and reference solution + scripted judge pass; "four trials in parallel" fails (it needs four empty GPUs, this server gives us one) and "more trials than free GPUs" fails (each GPU hand-over waits the 5-minute quiet period, longer than the test allows; it predates that rule). New `t_no_model_hosts`: pass | Running on c3cad2b (10 of 40 passed so far). That code lacks the meter fix in 6, so the metered tests are expected to fail; rerun on 7745a39 follows. 32 of 32 on 2026-12-02 before the merge. |
 | `tests/test_deterministic_eval.py` | 13 of 13 invariant checks, 250 s (2026-12-12, c3cad2b, `R2S_BACKEND=apptainer`); `tests/results-deterministic-eval-apptainer.json` | 13 of 13 (2026-12-12, before the merge); merged-code run queued after robustness |

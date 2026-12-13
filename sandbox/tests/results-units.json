@@ -105,6 +105,11 @@
   "why": ""
  },
  {
+  "test": "GPU during a long limit wait: given back before it, an empty one chosen again after it",
+  "ok": true,
+  "why": ""
+ },
+ {
   "test": "GPU guard: a run is stopped, with a note, when someone else lands on its GPU; not on one odd reading",
   "ok": true,
   "why": ""
