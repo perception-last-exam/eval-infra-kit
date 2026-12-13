@@ -172,13 +172,30 @@ def pick_gpu(jobs_dir):
     return ""
 
 
+def release_gpu_for_wait(t):
+    """Before a long usage-limit wait (hours to days): give the GPU back instead of holding a card nobody uses.
+    keep_gpu_empty picks an empty one again when the wait is over. The guard skips a trial with no GPU."""
+    gpu = str(t.cfg.get("gpu", ""))
+    if not gpu.isdigit():
+        return
+    t.log(f"long wait: giving GPU {gpu} back until it is over")
+    release_gpus()
+    t.cfg["gpu"] = ""
+    t.cfg["gpu_released"] = gpu
+    t.cfg_path.write_text(json.dumps(t.cfg, indent=1))
+
+
 def keep_gpu_empty(t):
     """After a long pause (a usage limit), before a trial uses its GPU again: if someone else is on that GPU
-    now, give it back and wait for an empty one."""
+    now, give it back and wait for an empty one. After release_gpu_for_wait, always pick one again."""
     gpu = str(t.cfg.get("gpu", ""))
-    if not gpu.isdigit() or only_ours(int(gpu)) is not False:
+    if gpu == "" and t.cfg.get("gpu_released"):
+        gpu = t.cfg.pop("gpu_released")
+        t.log(f"wait over; choosing an empty GPU (had {gpu})")
+    elif not gpu.isdigit() or only_ours(int(gpu)) is not False:
         return
-    t.log(f"GPU {gpu} is in use by someone else now; waiting for an empty GPU")
+    else:
+        t.log(f"GPU {gpu} is in use by someone else now; waiting for an empty GPU")
     release_gpus()
     new = pick_gpu(t.dir.parent.parent)
     while new == "" and not t._abort:
@@ -241,6 +258,7 @@ def cmd_run(a):
     t = Trial(jobs / a.job / trial_id, cfg)
     if a.gpu == "auto" and gpu != "":
         t.gpu_recheck = keep_gpu_empty
+        t.gpu_release = release_gpu_for_wait
         guard_gpu(t)
     row = t.run()
     _report(row, t)
@@ -266,6 +284,7 @@ def cmd_resume(a):
             t.cfg_path.write_text(json.dumps(t.cfg, indent=1))
         if want == "auto":
             t.gpu_recheck = keep_gpu_empty
+            t.gpu_release = release_gpu_for_wait
             guard_gpu(t)
     if a.continue_agent:
         # Send the agent back in, in the same conversation: after it stopped on an error, or finished without

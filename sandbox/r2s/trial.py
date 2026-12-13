@@ -88,6 +88,7 @@ def _alive(pid):
 
 class Trial:
     gpu_recheck = None        # set by the command line: called after a long pause, before the GPU is used again
+    gpu_release = None        # set by the command line: called before a usage-limit wait longer than release_gpu_after_s
 
     def __init__(self, trial_dir, config=None):
         self.dir = Path(trial_dir).resolve()
@@ -393,6 +394,8 @@ class Trial:
                     self.status["wake"] = datetime.fromtimestamp(time.time() + wait).strftime("%Y-%m-%dT%H:%M:%S")
                     self._save_status()
                     self.log(f"usage limit; waiting {wait:.0f} s, then resuming the same session")
+                    if self.gpu_release and self.task.get("gpu") and wait > float(self.cfg.get("release_gpu_after_s", 3600)):
+                        self.gpu_release(self)        # hold no card for hours or days (Bryan: only fully empty GPUs, held while used)
                     end = time.time() + wait
                     while time.time() < end and not self._abort:
                         time.sleep(min(5, max(0.1, end - time.time())))
