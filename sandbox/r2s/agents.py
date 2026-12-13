@@ -516,12 +516,20 @@ class Antigravity(Agent):
     out directly and ignores HTTPS_PROXY. The in-container gateway (incontainer/gateway.py) catches those
     connections and passes them to the host's allow-list proxy, so the same allow-list covers them. Its own
     proxy also keeps a domain list (`read_url` rules, cfg sandbox_urls). The CLI's model traffic uses HTTPS_PROXY.
+    Web tools: `search_web` (and the URL reader) can run on Google's side through the allowed model host, where the
+    allow-list cannot see them, so the CLI's own web, URL and browser tools are refused with PreToolUse hooks in the
+    user-level hooks.json (~/.gemini/config, hidden from the agent's commands like the rest of ~/.gemini); in headless
+    runs a hook's "deny" is final. As for Codex (web_search off) and Claude Code (WebSearch/WebFetch disallowed).
     cfg: model (an id from `agy models`; the effort is part of it), mode (only for accounts that offer `auto`),
-    binary, token_file, hosts, sandbox_urls, sandbox_read, sandbox_write, allow, deny, settings."""
+    binary, token_file, hosts, sandbox_urls, sandbox_read, sandbox_write, allow, deny, settings,
+    deny_tools (tool-name regexes refused by the hooks; [] turns the hooks off)."""
     name = "antigravity"
     own_sandbox = True          # the terminal sandbox must be able to nest inside the container
     STATE = ".gemini/antigravity-cli"
     TOKEN = "antigravity-oauth-token"
+    # Tool-name regexes the PreToolUse hooks refuse (names from the CLI's tool list, e.g. agy 1.5.28-1.5.30).
+    DENY_TOOLS = ["search_web", "read_url_content", "search_marketplace", ".*browser.*"]
+    DENY_REASON = "Web search, URL reading and browser tools are turned off in this sandbox."
     HOSTS = ["cloudcode-pa.googleapis.com", "daily-cloudcode-pa.googleapis.com", "oauth2.googleapis.com",
              "www.googleapis.com", "aicode.googleapis.com", "antigravity.google"]
 
@@ -573,6 +581,14 @@ class Antigravity(Agent):
             settings["agentMode"] = self.cfg["mode"]
         settings.update(self.cfg.get("settings", {}))
         (home / "settings.json").write_text(json.dumps(settings, indent=1))
+        hooks = home.parent / "config" / "hooks.json"          # ~/.gemini/config/hooks.json, the user-level file
+        deny_tools = self.cfg.get("deny_tools", self.DENY_TOOLS)
+        if deny_tools:
+            hooks.parent.mkdir(parents=True, exist_ok=True)
+            out = json.dumps({"decision": "deny", "reason": self.DENY_REASON})
+            cmd = "cat >/dev/null; printf '%s' '" + out.replace("'", "") + "'"   # read the payload, then refuse
+            group = lambda m: {"matcher": m, "hooks": [{"type": "command", "command": cmd, "timeout": 10}]}   # noqa: E731
+            hooks.write_text(json.dumps({"r2s-no-web-tools": {"PreToolUse": [group(m) for m in deny_tools]}}, indent=1))
         src = Path(self.cfg.get("token_file") or Path.home() / self.STATE / self.TOKEN)
         if not src.exists():
             raise RuntimeError("no Antigravity login found; run `agy` on the host once and sign in")

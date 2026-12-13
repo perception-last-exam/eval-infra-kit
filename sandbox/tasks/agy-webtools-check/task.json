@@ -1,0 +1,10 @@
+{
+  "id": "agy-webtools-check",
+  "instruction": "instruction.md",
+  "input_dir": "input",
+  "outputs": ["output"],
+  "gpu": false,
+  "network": {"profile": "installs", "extra_hosts": []},
+  "limits": {"wall_clock_s": 900, "disk_mb": 2000, "memory_mb": 8000, "cpus": 4, "pids": 1024},
+  "verifier": {"dir": "verifier", "gt_dir": "gt", "cmd": ["bash", "/verifier/run.sh"], "timeout_s": 60, "gpu": false, "memory_mb": 1000, "cpus": 1}
+}

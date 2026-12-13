@@ -166,6 +166,33 @@ def _():
     assert r[r.index("--resume") + 1] == "abc" and r[-2] == "--"
 
 
+@case("Antigravity: its web, URL and browser tools are refused by a PreToolUse hook in the user-level hooks.json")
+def _():
+    import subprocess as sp
+    from r2s.agents import Antigravity
+    with tempfile.TemporaryDirectory() as d:
+        tok = Path(d) / "tok"
+        tok.write_text(json.dumps({"access_token": "x" * 40}))
+        st = Path(d) / "trial" / "state"
+        st.mkdir(parents=True)
+        Antigravity({"model": "gemini-4-carbon-low", "token_file": str(tok)}).prepare(st)
+        hooks = json.loads((Path(d) / "trial" / "home" / ".gemini" / "config" / "hooks.json").read_text())
+        groups = hooks["r2s-no-web-tools"]["PreToolUse"]
+        assert [g["matcher"] for g in groups] == ["search_web", "read_url_content", "search_marketplace", ".*browser.*"]
+        import re as _re
+        for name in ("search_web", "read_url_content", "open_browser_url", "browser_subagent", "capture_browser_screenshot",
+                     "click_browser_pixel", "execute_browser_javascript", "read_browser_page", "search_marketplace"):
+            assert any(_re.fullmatch(g["matcher"], name) for g in groups), name
+        for name in ("run_command", "view_file", "write_to_file", "grep_search"):
+            assert not any(_re.fullmatch(g["matcher"], name) for g in groups), name
+        r = sp.run(["sh", "-c", groups[0]["hooks"][0]["command"]], input='{"toolCall": {"name": "search_web"}}', capture_output=True, text=True)
+        assert r.returncode == 0 and json.loads(r.stdout)["decision"] == "deny"
+        st2 = Path(d) / "trial2" / "state"
+        st2.mkdir(parents=True)
+        Antigravity({"model": "m", "token_file": str(tok), "deny_tools": []}).prepare(st2)
+        assert not (Path(d) / "trial2" / "home" / ".gemini" / "config" / "hooks.json").exists()
+
+
 # ---------------- usage-limit messages ----------------
 
 @case("usage-limit reset times are parsed (Codex and Claude Code forms)")
