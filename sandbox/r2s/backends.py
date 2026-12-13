@@ -212,7 +212,9 @@ class DockerBackend(Backend):
 
     def read_file(self, image, path):
         try:
-            r = subprocess.run([self.exe, "run", "--rm", "--network", "none", "--entrypoint", "cat", image, path],
+            r = subprocess.run([self.exe, "run", "--rm", "--network", "none", "--user", f"{os.getuid()}:{os.getgid()}",
+                                "--read-only", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
+                                "--entrypoint", "cat", image, path],
                                capture_output=True, timeout=120)
         except (OSError, subprocess.TimeoutExpired):
             return None
