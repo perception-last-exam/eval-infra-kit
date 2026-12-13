@@ -188,7 +188,7 @@ class Trial:
 
     def _start_meter(self):
         net = self.dir / "net"
-        sock = net / "sock" / "meter.sock"
+        sock = self.sock_dir / "meter.sock"          # beside the proxy socket, under a short path (see sock_dir); mounted at /run/r2s
         provider, key, headers = self.agent.meter_upstream()
         budget = self.limits.get("output_tokens")
         argv = [sys.executable, "-m", "r2s.meter", "--sock", str(sock), "--state", str(net / "meter.json"),
