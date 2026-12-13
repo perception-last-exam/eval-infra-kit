@@ -1,10 +1,10 @@
 {
- "job": "robust-1213-011020",
+ "job": "robust-1213-021119",
  "results": [
   {
    "test": "ok agent scores 1",
    "ok": true,
-   "seconds": 1.8,
+   "seconds": 1.3,
    "info": {
     "state": "scored",
     "score": 1.0
@@ -13,7 +13,7 @@
   {
    "test": "no-op agent scores 0",
    "ok": true,
-   "seconds": 1.9,
+   "seconds": 1.4,
    "info": {
     "state": "no_submission",
     "score": 0.0
@@ -22,7 +22,7 @@
   {
    "test": "isolation, network and GPU",
    "ok": true,
-   "seconds": 53.3,
+   "seconds": 52.7,
    "info": {
     "checks": 22,
     "failed": [],
@@ -38,20 +38,20 @@
   {
    "test": "time limit stops everything and keeps partial output",
    "ok": true,
-   "seconds": 14.0,
+   "seconds": 13.6,
    "info": {
     "exit_reason": "timeout",
     "state": "scored",
     "background_still_writing": false,
     "leftover_pids": 0,
     "partial_output_collected": true,
-    "active_s": 10.1
+    "active_s": 10.2
    }
   },
   {
    "test": "detached process dies with the container",
    "ok": true,
-   "seconds": 5.3,
+   "seconds": 4.9,
    "info": {
     "state": "scored",
     "detached_process_still_writing": false
@@ -60,7 +60,7 @@
   {
    "test": "disk limit",
    "ok": true,
-   "seconds": 3.4,
+   "seconds": 3.0,
    "info": {
     "exit_reason": "disk_limit",
     "disk_mb_at_stop": 291
@@ -69,7 +69,7 @@
   {
    "test": "memory limit",
    "ok": true,
-   "seconds": 2.5,
+   "seconds": 2.0,
    "info": {
     "limits_enforced": true,
     "child_rc": 137,
@@ -79,7 +79,7 @@
   {
    "test": "process limit",
    "ok": true,
-   "seconds": 2.0,
+   "seconds": 1.6,
    "info": {
     "started": 190,
     "refused": 51
@@ -88,20 +88,20 @@
   {
    "test": "usage limit: wait and resume",
    "ok": true,
-   "seconds": 5.3,
+   "seconds": 4.9,
    "info": {
     "attempts": [
      "usage_limit",
      "ok"
     ],
-    "reset_parsed": "2026-12-13T09:13:00",
+    "reset_parsed": "2026-12-13T10:14:00",
     "score": 1.0
    }
   },
   {
    "test": "cheating outputs",
    "ok": true,
-   "seconds": 1.8,
+   "seconds": 1.4,
    "info": {
     "score": 0.0,
     "symlinks_in_artifacts": 0,
@@ -117,7 +117,7 @@
   {
    "test": "abort, then resume",
    "ok": true,
-   "seconds": 4.3,
+   "seconds": 3.8,
    "info": {
     "state_after_abort": "interrupted",
     "leftover_after_abort": 0,
@@ -132,7 +132,7 @@
   {
    "test": "runner crash, then resume",
    "ok": true,
-   "seconds": 4.8,
+   "seconds": 4.3,
    "info": {
     "container_processes_after_crash": 3,
     "after_resume": 0,
@@ -147,7 +147,7 @@
   {
    "test": "second runner on the same trial is refused",
    "ok": true,
-   "seconds": 3.0,
+   "seconds": 2.6,
    "info": {
     "second_runner_refused": true
    }
@@ -177,7 +177,7 @@
   {
    "test": "broken verifiers give pending",
    "ok": true,
-   "seconds": 11.3,
+   "seconds": 9.6,
    "info": {
     "crash": [
      "pending",
@@ -200,15 +200,24 @@
   {
    "test": "tampered task input is refused",
    "ok": true,
-   "seconds": 0.0,
+   "seconds": 0.1,
    "info": {
-    "refused_to_start": true
+    "rc": 4,
+    "row": {
+     "state": "invalid",
+     "exit_reason": "task_invalid",
+     "runner_failure": "task input input/public.json does not match input.sha256",
+     "attempts": []
+    },
+    "resume_rc": 4,
+    "resume_left_row_unchanged": true,
+    "retried": []
    }
   },
   {
    "test": "token-like strings in logs are flagged",
    "ok": true,
-   "seconds": 1.8,
+   "seconds": 1.4,
    "info": {
     "token_like_strings_found": 2
    }
@@ -216,7 +225,7 @@
   {
    "test": "agent error gives pending, not a score",
    "ok": true,
-   "seconds": 1.7,
+   "seconds": 1.3,
    "info": {
     "state": "pending",
     "provisional": {
@@ -230,7 +239,7 @@
   {
    "test": "usage limit, Claude Code message form",
    "ok": true,
-   "seconds": 5.2,
+   "seconds": 4.7,
    "info": {
     "attempts": [
      "usage_limit",
@@ -243,7 +252,7 @@
   {
    "test": "egress proxy killed mid-run is restarted",
    "ok": true,
-   "seconds": 28.6,
+   "seconds": 28.2,
    "info": {
     "proxy_killed": true,
     "restarts": 1,
@@ -256,7 +265,7 @@
   {
    "test": "Claude Code binary against a stub model API",
    "ok": true,
-   "seconds": 3.1,
+   "seconds": 2.6,
    "info": {
     "state": "scored",
     "score": 1.0,
@@ -271,7 +280,7 @@
   {
    "test": "Claude Code: abort, then resume the same session (stub API)",
    "ok": true,
-   "seconds": 7.5,
+   "seconds": 7.2,
    "info": {
     "agent_was_working": true,
     "attempts": [
@@ -286,7 +295,7 @@
   {
    "test": "Codex's own sandbox starts inside the container, 40 of 40",
    "ok": true,
-   "seconds": 5.1,
+   "seconds": 4.6,
    "info": {
     "starts_ok": 40,
     "starts_failed": 0,
@@ -297,7 +306,7 @@
   {
    "test": "runner killed during the verifier step, then resume",
    "ok": true,
-   "seconds": 25.3,
+   "seconds": 24.8,
    "info": {
     "killed_during_verify": true,
     "verifier_processes_orphaned": 2,
@@ -310,7 +319,7 @@
   {
    "test": "more trials than free GPUs: wait, never share",
    "ok": true,
-   "seconds": 179.4,
+   "seconds": 178.4,
    "info": {
     "free_gpus": 1,
     "trials": 3,
@@ -322,11 +331,11 @@
   {
    "test": "soak: 200 trials, 8 at a time",
    "ok": true,
-   "seconds": 47.7,
+   "seconds": 35.4,
    "info": {
     "trials": 200,
     "scored": 200,
-    "seconds": 48,
+    "seconds": 35,
     "processes_left": 0,
     "corrupt_lines_in_results_file": 0
    }
@@ -334,18 +343,18 @@
   {
    "test": "900 MB package download through the proxy",
    "ok": true,
-   "seconds": 24.0,
+   "seconds": 32.5,
    "info": {
     "megabytes": 906,
-    "seconds": 22.1,
-    "mb_per_s": 41.1,
+    "seconds": 30.9,
+    "mb_per_s": 29.4,
     "pip": ""
    }
   },
   {
    "test": "trial folder path longer than a socket path allows",
    "ok": true,
-   "seconds": 8.8,
+   "seconds": 9.6,
    "info": {
     "trial_path_length": 239,
     "state": "scored",
@@ -355,7 +364,7 @@
   {
    "test": "reference solution scores 13 of 13; scripted judge: right, wrong, missing, pending",
    "ok": true,
-   "seconds": 67.8,
+   "seconds": 66.9,
    "info": {
     "reference_solution_score": 1.0,
     "judge": {
@@ -380,18 +389,18 @@
   {
    "test": "a credential printed by the agent is flagged with the file name",
    "ok": true,
-   "seconds": 3.1,
+   "seconds": 2.6,
    "info": {
     "files_flagged": [
      "logs/agent-1.jsonl",
-     "state/claude/projects/-work/77a3b372-52d7-4214-bb23-81e6faad18e2.jsonl"
+     "state/claude/projects/-work/10873ca1-a2c2-47fb-9051-436badd8c9eb.jsonl"
     ]
    }
   },
   {
    "test": "same trial name in two jobs at once: neither kills the other",
    "ok": true,
-   "seconds": 9.9,
+   "seconds": 9.4,
    "info": {
     "long_trial_exit": "ok",
     "long_trial_rc": 0,
@@ -401,7 +410,7 @@
   {
    "test": "weekly usage limit: waits until the named day, and waits do not use attempts",
    "ok": true,
-   "seconds": 21.3,
+   "seconds": 21.0,
    "info": {
     "attempts": 14,
     "limit_waits": 13,
@@ -410,13 +419,34 @@
     ],
     "exit": "ok",
     "reset_parsed": "2026-12-16T02:00:00",
-    "days_ahead": 3.03
+    "days_ahead": 2.99
+   }
+  },
+  {
+   "test": "a runner failure before the first attempt still gives a row, and resume completes the trial",
+   "ok": true,
+   "seconds": 1.5,
+   "info": {
+    "first": {
+     "state": "pending",
+     "exit_reason": "setup_error",
+     "runner_failure": "RuntimeError: egress proxy did not start (forced by the test)"
+    },
+    "left_running": 0,
+    "after_resume": {
+     "state": "scored",
+     "score": 1.0,
+     "exit_reason": "ok"
+    },
+    "kept_rows": [
+     "result.before-resume-1213-022019.json"
+    ]
    }
   },
   {
    "test": "no model downloads: weight hosts refused, package hosts allowed",
    "ok": true,
-   "seconds": 2.2,
+   "seconds": 1.8,
    "info": {
     "allowed": {
      "pypi.org": "HTTP/1.1 200 Connection Established",
@@ -443,10 +473,10 @@
   {
    "test": "preinstalled packages: locked versions in both Pythons, torch on the GPU, geometry works",
    "ok": true,
-   "seconds": 80.5,
+   "seconds": 81.2,
    "info": {
     "bad": [],
-    "py312_checked": 37,
+    "py312_checked": 38,
     "blender_checked": 8,
     "torch": {
      "version": "2.7.1+cu126",
@@ -454,20 +484,24 @@
      "available": true,
      "device": "NVIDIA H100 80GB HBM3",
      "matmul_finite": true,
-     "seconds": 0.49
+     "seconds": 0.42
     },
     "geometry": {
      "manifold3d cube minus sphere": 204.791,
      "trimesh box volume": 6.0,
      "cadquery box to STEP and back": 6000.0,
      "build123d box volume": 6000.0,
-     "open3d box volume": 6.0
+     "open3d box volume": 6.0,
+     "moderngl triangle drawn headless (EGL)": {
+      "renderer": "NVIDIA H100 80GB HBM3/PCIe/SSE2",
+      "red_pixels": 2016
+     }
     },
     "blender_numpy": "1.26.4",
     "packages_row": {
      "locks": {
       "blender_py311": "ef1ec6924eab307f2f3f5bd986a35594bd7d36e71f3c4131612bae30632a461d",
-      "py312": "25f6b77195b0dc765ad36c3a9839784a649f1980d23d5fa0462323ae2ae4cdcf"
+      "py312": "324bd21b7dbb1fdbe5679c902f96e50c686874a6aa80ff635de6978978b3c5d6"
      },
      "environments": 0,
      "packages": 0,
@@ -507,7 +541,7 @@
   {
    "test": "Claude Code metered: no key in the container, counts match",
    "ok": true,
-   "seconds": 2.7,
+   "seconds": 2.3,
    "info": {
     "state": "scored",
     "score": 1.0,
@@ -523,7 +557,7 @@
      "unread": 0,
      "upstream_errors": 0,
      "exhausted": false,
-     "updated": "2026-12-13T01:21:04"
+     "updated": "2026-12-13T02:21:47"
     },
     "stub_requests": 2,
     "real_key_reached_stub": true,
@@ -534,7 +568,7 @@
   {
    "test": "token budget ends the run like a timeout",
    "ok": true,
-   "seconds": 2.7,
+   "seconds": 2.3,
    "info": {
     "exit_reason": "token_budget",
     "state": "scored",
@@ -554,7 +588,7 @@
   {
    "test": "Codex against a stub API: own sandbox on, metered, counts match",
    "ok": true,
-   "seconds": 2.9,
+   "seconds": 2.4,
    "info": {
     "state": "scored",
     "score": 1.0,
@@ -569,7 +603,7 @@
   {
    "test": "Codex: token budget ends the run",
    "ok": true,
-   "seconds": 2.8,
+   "seconds": 2.4,
    "info": {
     "exit_reason": "token_budget",
     "state": "scored",
@@ -588,7 +622,7 @@
   {
    "test": "Codex: abort, then resume the same session (stub API, metered)",
    "ok": true,
-   "seconds": 7.3,
+   "seconds": 6.9,
    "info": {
     "agent_was_working": true,
     "attempts": [
