@@ -267,6 +267,10 @@ class Trial:
                 break
             time.sleep(0.05)
         proc.kill()
+        try:
+            proc.wait(timeout=5)                     # reap it: a real exit code below, and no zombie left behind
+        except subprocess.TimeoutExpired:
+            pass
         raise RuntimeError(f"model meter did not start (exit {proc.poll()}; see logs/meter.stderr)")
 
     def meter_state(self):
@@ -312,6 +316,10 @@ class Trial:
                 break
             time.sleep(0.05)
         proc.kill()
+        try:
+            proc.wait(timeout=5)                     # reap it: a real exit code below, and no zombie left behind
+        except subprocess.TimeoutExpired:
+            pass
         raise RuntimeError(f"egress proxy did not start (exit {proc.poll()}; see logs/egress.stderr)")
 
     def _watch(self, proc, spec, t0, stop_evt, verdict):
