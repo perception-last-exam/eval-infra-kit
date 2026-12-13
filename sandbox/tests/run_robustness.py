@@ -303,8 +303,17 @@ def t_input_integrity():
         (d / "input.sha256").write_text("0" * 64 + "  input/public.json\n")
     task = variant_task("tampered", tamper)
     r = run_cmd("ok.sh", "tampered", task=task)
-    refused = r.returncode != 0 and "does not match" in (r.stderr + r.stdout) and not row("tampered")
-    return refused, {"refused_to_start": refused}
+    r1 = row("tampered")
+    # The task is broken, not the infrastructure: an "invalid" row (counted, never pending), no agent attempt, a
+    # nonzero exit, and resume refuses it instead of retrying a failure that repeats every time.
+    r2 = subprocess.run([PY, "-m", "r2s", "resume", str(tdir("tampered"))], cwd=ROOT, capture_output=True, text=True)
+    after = row("tampered")
+    retried = sorted(p.name for p in tdir("tampered").glob("result.before-*.json"))
+    ok = (r.returncode == 4 and r1 is not None and r1["state"] == "invalid" and r1["exit_reason"] == "task_invalid"
+          and "does not match" in (r1.get("runner_failure") or "") and r1["attempts"] == [] and r1["score"] is None
+          and r2.returncode == 4 and after == r1 and not retried)
+    return bool(ok), {"rc": r.returncode, "row": r1 and {k: r1.get(k) for k in ("state", "exit_reason", "runner_failure", "attempts")},
+                      "resume_rc": r2.returncode, "resume_left_row_unchanged": after == r1, "retried": retried}
 
 
 def t_secrets_flagged():

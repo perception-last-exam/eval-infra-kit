@@ -99,6 +99,15 @@ def _alive(pid):
         return False
 
 
+class TaskInvalid(RuntimeError):
+    """The task itself is broken (an input that does not match input.sha256, a staged input or the instruction
+    missing). Not an infrastructure failure: it fails the same way every time, so the row is "invalid" and
+    resume does not retry it."""
+
+
+RESUMABLE_EXITS = ("setup_error", "runner_error")
+
+
 class Trial:
     gpu_recheck = None        # set by the command line: called after a long pause, before the GPU is used again
     gpu_release = None        # set by the command line: called before a usage-limit wait longer than release_gpu_after_s
@@ -423,10 +432,16 @@ class Trial:
         self._seed_gpu_cache()
         for name in self.task.get("stage", []):      # inputs the prompt expects in the working folder
             dst = d / "work" / name
+            src = self.task_dir / self.task.get("input_dir", "input") / name
             if not dst.exists():
-                shutil.copyfile(self.task_dir / self.task.get("input_dir", "input") / name, dst)
+                if not src.is_file():
+                    raise TaskInvalid(f"task input {name} (listed in stage) is missing")
+                shutil.copyfile(src, dst)
         self.agent.session = self.status.get("session")
-        instruction = (self.task_dir / self.task["instruction"]).read_text()
+        ins = self.task_dir / self.task.get("instruction", "")
+        if not self.task.get("instruction") or not ins.is_file():
+            raise TaskInvalid(f"task instruction {self.task.get('instruction')!r} is missing")
+        instruction = ins.read_text()
         self._proxy = None
         self._meter = None
         final = None
@@ -545,7 +560,7 @@ class Trial:
                 continue
             digest, rel = line.split(None, 1)
             if sha256_file(self.task_dir / rel.strip()) != digest:
-                raise RuntimeError(f"task input {rel} does not match input.sha256")
+                raise TaskInvalid(f"task input {rel} does not match input.sha256")
 
     def collect(self):
         """Copy declared outputs out of /work: regular files only, links and special files skipped."""
@@ -733,7 +748,9 @@ class Trial:
         try:
             if self.status["state"] == "done":
                 row = json.loads((self.dir / "result.json").read_text())
-                if not (resume and row.get("exit_reason") in ("setup_error", "runner_error")):
+                if resume and row.get("exit_reason") == "task_invalid":
+                    self.log(f"not resuming: the task is invalid ({row.get('runner_failure')}); fix the task and start a new trial")
+                if not (resume and row.get("exit_reason") in RESUMABLE_EXITS):
                     return row
                 # a trial that ended on a runner failure can be continued: keep its row aside, go on from its state
                 os.replace(self.dir / "result.json", self.dir / f"result.before-resume-{time.strftime('%m%d-%H%M%S')}.json")
@@ -761,6 +778,13 @@ class Trial:
             if self.status["state"] != "agent_done":
                 try:
                     final = self.run_agent()
+                except TaskInvalid as e:
+                    # The task, not the infrastructure: same failure on every try, so not pending and not resumable.
+                    self.log(f"task invalid: {e}")
+                    self.status["exit_reason"] = "task_invalid"
+                    self.status["runner_failure"] = str(e)[:500]
+                    self._save_status()
+                    return self.finish({"files": [], "bytes": 0, "skipped": 0}, {"state": "invalid", "why": str(e)[:300]})
                 except Exception as e:                     # noqa: BLE001
                     # Counted, not lost: a pending row (infrastructure, not the agent) with the reason. Resumable.
                     why = f"{type(e).__name__}: {e}"

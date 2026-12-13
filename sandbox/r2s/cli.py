@@ -10,7 +10,7 @@ import threading
 import time
 from pathlib import Path
 
-from .trial import ROOT, Trial
+from .trial import RESUMABLE_EXITS, ROOT, Trial
 
 
 _GPU_LOCKS = []        # open lock files; the kernel releases them when this process ends, however it ends
@@ -269,6 +269,15 @@ def cmd_run(a):
 
 def cmd_resume(a):
     t = Trial(a.trial_dir)
+    if t.status["state"] == "done" and not a.continue_agent:
+        try:
+            prev = json.loads((t.dir / "result.json").read_text())
+        except (OSError, ValueError):
+            prev = {}
+        if prev.get("exit_reason") not in RESUMABLE_EXITS:
+            row = t.run(resume=True)                       # finished (or invalid): reports the row, waits for no GPU
+            _report(row, t)
+            return
     want = a.gpu
     if want is None:
         # Not given: a trial that started without a GPU stays without one (scripted tests, CPU-only runs);
@@ -333,7 +342,10 @@ def _report(row, t):
         print(json.dumps({"trial": t.name, "state": "interrupted", "dir": str(t.dir)}))
         sys.exit(3)
     keep = ("trial", "task", "agent", "model", "state", "score", "all_pass", "exit_reason", "active_s")
-    print(json.dumps({k: row.get(k) for k in keep} | {"dir": str(t.dir)}))
+    out = {k: row.get(k) for k in keep} | ({"runner_failure": row["runner_failure"]} if row.get("runner_failure") else {})
+    print(json.dumps(out | {"dir": str(t.dir)}))
+    if row.get("state") == "invalid":
+        sys.exit(4)                                        # the task is broken: a script must not count this as a run
 
 
 def main():
