@@ -1,0 +1,11 @@
+#!/bin/bash
+# Stands in front of the real nvidia-smi inside the container. Apptainer shows every GPU of the host to
+# the container, and CUDA_VISIBLE_DEVICES is only a default that an agent can change. An agent that lists
+# the GPUs and picks an "idle" one can land on somebody else's card or a faulty one. This wrapper shows
+# only the GPU the trial was given unless the caller names a GPU itself. It steers; it does not enforce.
+REAL=/usr/bin/nvidia-smi
+case " $* " in
+  *" -i "*|*" --id="*|*" -i="*|*" -L "*|*" --list-gpus "*) exec "$REAL" "$@" ;;
+esac
+if [ -n "${R2S_GPU:-}" ]; then exec "$REAL" -i "$R2S_GPU" "$@"; fi
+exec "$REAL" "$@"

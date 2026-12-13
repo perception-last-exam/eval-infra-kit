@@ -27,8 +27,11 @@ Not in the repository, by design:
 
 ## State
 
-- **Apptainer back end: built and tested** on a server with Apptainer 1.5.4, no Docker, 8 H100s: 25 of 25 scripted tests, and Codex with a ChatGPT login through single run, abort/resume, runner-crash/resume and three trials in parallel. See `README.md`, "Test results".
-- **Claude Code has not run against the real service yet** on either back end (no usable login on the first machine). It passes two tests against a stub model API.
+- **Apptainer back end: built and tested** on a server with Apptainer 1.5.4, no Docker, 8 H100s. See `README.md`, "Test results":
+  - 33 scripted robustness tests and 14 unit tests, no model usage;
+  - Codex with a ChatGPT login and Claude Code with a Claude plan token, each through single run, abort/resume, runner-crash/resume and three trials in parallel;
+  - both as judges (`python -m r2s judge`) on subscription logins;
+  - 20 stored reconstructions replayed through the verifier, same report as on the host.
 - **Docker back end: a skeleton, never run.** The machine it was written on has no Docker.
   - `r2s/backends.py`, class `DockerBackend`: builds the `docker run` command, passes secrets through an env file, stops and removes the container by name.
   - `image/Dockerfile`: same content as `image/r2s-base.def`.
@@ -42,9 +45,11 @@ The same tests pass on Docker as on Apptainer:
 
 ```bash
 docker build -t r2s-base:0.1 -f image/Dockerfile image/
-R2S_BACKEND=docker python tests/run_robustness.py                     # 25 scripted tests, no model usage
+python tests/test_units.py                                            # 14 unit tests, back end independent
+R2S_BACKEND=docker python tests/run_robustness.py                     # 33 scripted tests, no model usage
 R2S_BACKEND=docker python tests/run_agents.py --agent codex --model gpt-6-luna
 R2S_BACKEND=docker python tests/run_agents.py --agent claude-code --model claude-haiku-5-5
+R2S_BACKEND=docker python -m r2s judge <a finished trial> --agent codex --model gpt-6-luna
 ```
 
 `tests/run_robustness.py` and `tests/run_agents.py` call `python -m r2s run` without `--backend`, so the environment variable is enough.
@@ -54,10 +59,10 @@ R2S_BACKEND=docker python tests/run_agents.py --agent claude-code --model claude
 A back end gets a `ContainerSpec` and must give these guarantees. The tests check each one.
 
 1. **Files.** Only the listed mounts are visible. The image is read-only. `/work`, `/tmp`, `/home/agent`, `/opt/state` and `/dev/shm` are writable and private to the trial. `/task` is read-only.
-2. **Network.** The container has no network of its own (`--network none`). Its only way out is the unix socket mounted at `/run/r2s/egress.sock`; `incontainer/relay.py` listens on `127.0.0.1:3128` inside and pipes to it. The host-side proxy (`r2s/egress.py`) enforces the allow-list and logs every request. Nothing in this path is Apptainer-specific.
+2. **Network.** The container has no network of its own (`--network none`). Its only way out is the unix socket mounted at `/run/r2s/egress.sock`; `incontainer/relay.py` listens on `127.0.0.1:3128` inside and pipes to it. The host-side proxy (`r2s/egress.py`) enforces the allow-list and logs every request. Nothing in this path is Apptainer-specific. The socket's host folder is short on purpose (`$XDG_RUNTIME_DIR/r2s-<uid>/<hash>/`, or under `/tmp`): a unix socket path is limited to about 107 characters. The Docker daemon must be able to bind-mount that folder; with rootless Docker or user-namespace remapping, check it.
 3. **Environment.** Only the variables in `spec.env` reach the container. Nothing from the host environment. Secrets never appear on a command line.
 4. **Limits.** `memory_mb`, `cpus`, `pids` are enforced by the kernel. Time and disk are enforced by the runner's watchdog.
-5. **Stop.** `stop()` kills every process of the container, including detached ones. `reap()` cleans up after a runner that died.
+5. **Stop.** `stop()` kills every process of the container, including detached ones. `reap()` cleans up after a runner that died. The container name is `<trial name>-<hash of the trial folder>`, so two jobs can use the same trial names; never clean up by trial name alone.
 6. **GPU.** With `spec.gpu = "3"` the container can use GPU 3.
 
 ## Known differences to check, in order of risk
@@ -87,19 +92,21 @@ A back end gets a `ContainerSpec` and must give these guarantees. The tests chec
 
 - **A token meter.** BenchCAD puts a metering reverse proxy between the agent and the model API: one output-token budget per case, counted at the API, subagents included. Ours is an allow-list proxy that cannot read usage (the traffic is encrypted end to end). Token counts in the result row come from the agent's own report. A meter only works for API-key runs, because it has to terminate the API connection.
 - **Stub-API tests for Codex.** Claude Code has one (`tests/probes/stub_anthropic.py`, used by two tests in the suite); Codex does not.
-- **Claude Code with a subscription** needs a token from `claude setup-token` in `~/.config/r2s/claude_oauth_token` (mode 600) or `CLAUDE_CODE_OAUTH_TOKEN`. The host login file is deliberately never read.
+- **Subscription logins on the Docker machine.** Codex: `codex login` there (the runner copies `~/.codex/auth.json` into each trial and removes it afterwards). Claude Code: a token from `claude setup-token` in `CLAUDE_CODE_OAUTH_TOKEN` or `~/.config/r2s/claude_oauth_token` (mode 600). The host login file of Claude Code is deliberately never read.
 - **A job command** that runs many tasks × agents × repeats with a concurrency limit. Today each `python -m r2s run` is one trial; run several at once for parallelism.
 - **Plain HTTP through the proxy.** Refused today; everything agents needed so far is HTTPS.
+- **Multi-hour runs.** The longest real run is 17 minutes of agent time. One real usage limit has been hit and handled on Apptainer (Claude Code, 5-hour limit: 1 h 56 min wait, same session resumed); Codex's limit path is tested only with a scripted agent.
 
 ## Files
 
 ```
 r2s/backends.py      back ends (Apptainer tested, Docker skeleton)
 r2s/trial.py         one trial: stage, agent attempts, watchdog, collect, verify, result row
-r2s/agents.py        Codex, Claude Code, scripted fake; usage-limit parsing
+r2s/agents.py        Codex, Claude Code, scripted fake; usage-limit parsing; credential-leak check
+r2s/judge.py         agent judge: one question per container, scored against private values afterwards
 r2s/egress.py        host-side allow-list proxy
 r2s/incontainer/     entry.sh and relay.py, mounted read-only at /opt/r2s
 image/               r2s-base.def, Dockerfile, build.sh, gpu-cache/
 tasks/               smoke-table (Blender task with private ground truth), real-IMG_6990, hello, _probe
-tests/               run_robustness.py, run_agents.py, probes/, replay/
+tests/               test_units.py, run_robustness.py, run_agents.py, replay_all.py, probes/, replay/
 ```

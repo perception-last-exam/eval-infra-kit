@@ -1,12 +1,14 @@
 # r2s eval sandbox
 
 A small evaluation sandbox for agent CLIs (Codex, Claude Code) that runs on Apptainer, without Harbor.
+Both the solver and the evaluation can run on subscription logins (ChatGPT plan, Claude plan); no API key is needed.
 Python standard library only. Written 2026-12-01 as a test build; the design follows BenchCAD 2.1's agent track.
 
 ## What one trial does
 
 ```
 python -m r2s run --task tasks/smoke-table --agent codex --model gpt-6-luna --effort low
+python -m r2s run --task tasks/smoke-table --agent claude-code --model claude-haiku-5-5 --effort low
 ```
 
 1. **Stage.** Checks the task's input files against `input.sha256`. Creates a trial folder.
@@ -23,6 +25,28 @@ python -m r2s run --task tasks/smoke-table --agent codex --model gpt-6-luna --ef
 `python -m r2s resume <trial folder>` continues an interrupted trial in the same agent session.
 `python -m r2s verify <trial folder>` collects and scores again without running the agent.
 
+## Evaluation: two ways
+
+**Script verifier** (step 5 above). Plain code in a no-network container. No model, fully repeatable. Use it for anything code can measure.
+
+**Agent judge.** For measurements that need a model to find the right object. It runs on a subscription login like the solver:
+
+```
+python -m r2s judge <trial folder> --agent codex --model gpt-6-luna --effort medium --parallel 4
+python -m r2s judge <trial folder> --agent claude-code --model claude-haiku-5-5 --effort medium --parallel 4
+```
+
+- One judge run answers one question, in its own container.
+- It sees the submission read-only at `/work/submission` and the question. It never sees the expected value, the other questions or the solver's working files.
+- Its only network access is its own model host.
+- It writes `result.json` with a value and a unit. The comparison with the private expected values happens afterwards, in plain code outside any container.
+- Questions live in a private file named in `task.json` (`judge.queries`): `id`, `group`, `what_to_measure`, `expected`, `unit`, `error_bound` (`"5%"`, `"10%"`, `"exact"` or `"abs:X"`).
+- Scores are reported at three levels: single measurements, groups (every measurement of a group correct), and the whole scene.
+- "Object missing from the reconstruction" counts as wrong. A judge that crashes or leaves no answer is **pending**, to be judged again; it never counts against the reconstruction.
+- Results go to `<trial>/judge/<agent>-<model>/scores.json`, so several judges can score the same trial side by side.
+
+The judge prompt is the round-2 `judge.md`, copied into the task folder.
+
 ## Result states
 
 - `scored`: the verifier gave a score from 0 to 1.
@@ -31,6 +55,24 @@ python -m r2s run --task tasks/smoke-table --agent codex --model gpt-6-luna --ef
 
 A trial stopped by the time or disk limit is scored on what exists at that point.
 
+## Subscription logins
+
+| Agent | How the login gets in | Notes |
+|---|---|---|
+| Codex, ChatGPT plan | A copy of `~/.codex/auth.json` goes into the trial's `CODEX_HOME` and is removed when the trial ends. | Refused if the login is older than 7.5 days: Codex refreshes at about 8 days, and a refresh inside the container would leave the host copy stale. Run any `codex` command on the host first. If a refresh happens anyway, the new login is copied back to the host with a backup. |
+| Claude Code, Claude plan | A token from `claude setup-token`, read from `CLAUDE_CODE_OAUTH_TOKEN`, `CLAUDE_OAUTH_TOKEN` or `CLAUDE_OAuth_token` in the environment, or from `~/.config/r2s/claude_oauth_token` (mode 600). | The token is passed in the container's environment and written nowhere. The host login file (`~/.claude/.credentials.json`) is never read. |
+
+API keys also work (`--auth api-key`; `CODEX_API_KEY`/`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, and `ANTHROPIC_WORKSPACE_ID` for organisation keys).
+
+Both CLIs keep their own permission system on: Codex in workspace-write mode with its bubblewrap sandbox, Claude Code in auto mode. Nothing is bypassed.
+
+What each agent's own commands can see of its login, checked inside the sandbox:
+
+- **Claude Code** does not pass the subscription token to the commands it runs. (An API key is passed on, so prefer the token.)
+- **Codex** needs its login as a file, and its commands can read that file.
+
+After every trial the runner checks that the exact credential values it handed over appear in no kept file (`credential_leaks` in the row), and counts token-shaped strings in logs and outputs (`secrets_in_logs`).
+
 ## What is taken from BenchCAD 2.1
 
 - The agent sees `/task` read-only and works in `/work`.
@@ -38,20 +80,9 @@ A trial stopped by the time or disk limit is scored on what exists at that point
 - The verifier is a separate container with no network. It never runs what the agent wrote, and it copies the output in without following links.
 - No-submission is 0; infrastructure failures are pending, not 0.
 - Every row carries digests: image, sandbox code, task, verifier.
-- The tests include outputs that try to get a score without doing the task.
+- The tests include outputs that try to get a score without doing the task, a reference solution that must score full marks, and a no-op that must score 0.
 
-Not taken yet: the metering proxy that enforces one token budget at the model API. See "Limits".
-
-## Agents and logins
-
-| Agent | Login | How it gets in |
-|---|---|---|
-| Codex | ChatGPT plan | A copy of `~/.codex/auth.json` in the trial's `CODEX_HOME`, removed when the trial ends. Refused if the login is older than 7.5 days, because Codex would refresh it inside the container. |
-| Codex | API key | `CODEX_API_KEY` from a host variable (`--auth api-key`). |
-| Claude Code | Subscription | A token from `claude setup-token`, in `~/.config/r2s/claude_oauth_token` (mode 600) or `CLAUDE_CODE_OAUTH_TOKEN`. The host login file is never read. |
-| Claude Code | API key | `ANTHROPIC_API_KEY` from a host variable; `workspace_id` in `--agent-cfg` for organisation keys. |
-
-Both CLIs keep their own permission system on: Codex in workspace-write mode with its bubblewrap sandbox, Claude Code in auto mode. Nothing is bypassed.
+Not taken: the metering proxy that enforces one token budget at the model API. It needs API keys, because it has to read the API traffic; with subscription logins the traffic is encrypted end to end.
 
 ## What is enforced, and what is not
 
@@ -62,17 +93,42 @@ Enforced (each has a test):
 - Memory, CPU and process limits (kernel cgroups). Time and disk limits (runner watchdog).
 - Everything in the container dies when it stops, detached processes included.
 - The agent cannot reach the ground truth, the verifier, other trials, or the request log.
+- A judge cannot change the submission it measures.
 
 Not enforced:
 
 - **GPU choice.** `CUDA_VISIBLE_DEVICES` is set, and Blender then sees one GPU. A process that clears the variable can use the others. Docker's `--gpus device=N` would enforce it.
-- **The agent can read its own login token.** A subscription CLI has to hold it. With the `installs` network profile some public hosts are reachable. For leaderboard runs, prefer the `model` profile or API keys.
-- **Folder names leak.** `/proc/self/mountinfo` shows the host path of `/task`. The files next to it are not reachable. Keep ground truth outside the task folder if the name matters.
+- **Codex can read its own login file.** With the `installs` network profile some public hosts are reachable. For leaderboard runs, prefer the `model` profile.
+- **Folder names leak.** `/proc/self/mountinfo` shows part of the host path of `/task`. The files next to it are not reachable. Keep ground truth outside the task folder if the name matters.
 - **Disk is a watchdog, not a quota.** A fast writer can overshoot the cap by what it writes in one check interval (15 s by default).
 
 ## Test results (2026-12-01, this server)
 
-Scripted agents, no model usage (`python tests/run_robustness.py`): **25 of 25 pass**, in about 2.2 minutes. Details in `tests/results.json`.
+**No model usage:**
+
+- `python tests/test_units.py`: **14 of 14**. Login handling with dummy files (too-old login refused, copy in and removal, refreshed login handed back, conflict kept), limit messages, the allow-list, judge scoring, the leak check.
+- `python tests/run_robustness.py`: **33 of 33**, in about 4.8 minutes. List below.
+- `python tests/replay_all.py ../round2-runs`: **20 of 20** stored reconstructions (10 videos, Blender and OpenUSD) give the same checker report in the sandbox verifier as on the host.
+
+**Real agents on subscription logins, cheap models:**
+
+- Codex 0.169.0 with the ChatGPT login, `gpt-6-luna` at low effort (`python tests/run_agents.py --agent codex --model gpt-6-luna`): **4 of 4**. Single run, abort then resume in the same session, runner killed then resume, three trials in parallel.
+- Claude Code 2.1.332 with a `claude setup-token` token, `claude-haiku-5-5` at low effort (`python tests/run_agents.py --agent claude-code --model claude-haiku-5-5`): **4 of 4**, same tests. Auto permission mode, no permission denials.
+- The first Codex run of the Blender smoke task scored 11 of 13: the verifier caught two real errors (objects sunk 4 cm into the table). All later runs by both agents scored 13 of 13.
+- No credential left in any trial folder, no exact credential value in any kept file, and the host logins were not changed.
+
+**Judges on subscription logins** (`python -m r2s judge`), both at once on the same trial:
+
+- Reference solution of the smoke task, 8 questions with exact ground truth: Codex `gpt-6-luna` medium **8 of 8** (34 to 54 s per question); Claude Code `claude-haiku-5-5` medium **8 of 8** (21 to 32 s per question).
+- A real kitchen reconstruction (IMG_1998, Astra, Blender, 60 MB), three real measurement phrases, no ground truth yet. The two judges agree: chopsticks 6 and 6; ladle length 259.6 and 260.1 mm; rack height 103.28 and 103.28 mm.
+
+**Real video task** (`tasks/real-IMG_6990`, the round-2 solver prompt):
+
+- Codex, `gpt-6-luna` at medium effort: finished by itself in 12 minutes. 15 commands, 17,109 output tokens, 124 entities, a 527-frame render matching the input. The output checker reports no errors. The only hosts contacted were `chatgpt.com` and `ab.chatgpt.com`.
+- Claude Code, `claude-haiku-5-5` at medium effort, on the subscription token: **hit a real usage limit** after 6.4 minutes ("You've hit your 5-hour limit · resets 5:20am"). The runner read the reset time, waited 1 h 56 min, and resumed the same session, which finished the task in another 10.2 minutes. 0 permission denials, no credential left behind. The output checker reports 2 errors in Haiku's output, so the score is 0.0; that is about the model's work, not the sandbox.
+- These check the plumbing on a real prompt and video. They say nothing about reconstruction quality.
+
+**The 33 scripted tests:**
 
 - ok agent scores 1
 - no-op agent scores 0
@@ -98,46 +154,44 @@ Scripted agents, no model usage (`python tests/run_robustness.py`): **25 of 25 p
 - Claude Code binary against a stub model API
 - Claude Code: abort, then resume the same session (stub API)
 - Codex's own sandbox starts inside the container, 40 of 40
+- runner killed during the verifier step, then resume
+- more trials than free GPUs: wait, never share
+- soak: 200 trials, 8 at a time
+- 900 MB package download through the proxy
+- trial folder path longer than a socket path allows
+- reference solution scores 13 of 13; scripted judge: right, wrong, missing, pending
+- a credential printed by the agent is flagged with the file name
+- same trial name in two jobs at once: neither kills the other
 - no helper processes left behind
-
-Real agent, Codex 0.169.0 with a ChatGPT login, `gpt-6-luna` at low effort (`python tests/run_agents.py --agent codex --model gpt-6-luna`):
-
-- Blender smoke task: 56 s, scored 11 of 13. The verifier caught two real errors (objects sunk 4 cm into the table). Later runs of the same task scored 13 of 13.
-- Abort mid-run, then resume: same session, scored.
-- Kill the runner mid-run, then resume: container cleaned up, same session, scored.
-- Three trials in parallel on three GPUs: all scored.
-- No credentials left in any trial folder; no token-like strings in logs; the host login was not changed.
-
-Real video task (`tasks/real-IMG_6990`, the round-2 solver prompt, `gpt-6-luna` at medium effort): finished by itself in 12 minutes. 15 commands, 17,109 output tokens, 124 entities, a 527-frame render matching the input. The output checker in the verifier reports no errors. The only hosts contacted were `chatgpt.com` and `ab.chatgpt.com`. This checks the plumbing on a real prompt and video; it says nothing about reconstruction quality.
-
-Replay: an existing Astra reconstruction of the same video, copied in by a scripted agent, gives the same checker report in the sandbox verifier as the original host check (791 entities, 527 frames, no errors).
-
-Claude Code 2.1.332:
-
-- Tested with the real binary against a stub model API inside the container: tool call runs, output is scored, abort and resume keep the session. These two tests allow the Bash tool by rule, because auto mode needs the real service.
-- **Not tested against the real service.** The only API key on this machine is an organisation key that needs a workspace id, and there is no `claude setup-token` token yet. Once one exists: `python tests/run_agents.py --agent claude-code --model claude-haiku-5-5`.
 
 ## Things found while building it
 
-- **Codex's own sandbox does not start inside Apptainer by default.** Apptainer marks the container root "unbindable" and leaves out `/dev/full`. Fixed in `incontainer/entry.sh` and the back end; after that it started 80 times out of 80. On the bare host the same sandbox failed at random in 27 of 72 sessions (cheap-judge experiment, November).
+- **Codex's own sandbox does not start inside Apptainer by default.** Apptainer marks the container root "unbindable" and leaves out `/dev/full`. Fixed in `incontainer/entry.sh` and the back end; after that it started every time (80 of 80 by hand, 40 of 40 in the suite). On the bare host the same sandbox failed at random in 27 of 72 sessions (cheap-judge experiment, November).
 - **Blender's first CUDA render takes about 4.5 minutes in a fresh container** (kernel compilation, cached in the home folder). The runner copies a pre-built cache (`image/gpu-cache/`, 50 MB) into each trial. Rebuild it per GPU model and driver with `tests/warm_gpu_cache.sh`.
 - **Codex with a ChatGPT login talks to `chatgpt.com`,** not `api.openai.com`. It also tries `*.oaiusercontent.com`, which is refused and not needed.
+- **A trial folder nested too deep broke the proxy.** A unix socket path is limited to about 107 characters. The socket now lives under a short path (`$XDG_RUNTIME_DIR` or `/tmp`).
+- **Two trials with the same name in different jobs killed each other** when one cleaned up. Container tags are now unique per trial folder.
+- **Judges put their answer in a subfolder now and then.** One stray `result.json` in the judge's folder is accepted; none at all is pending.
+- **Claude Code reads a prompt placed after `--allowedTools` as a tool name.** The prompt now follows `--`.
+- **Codex's session files contain the ChatGPT account id** (not a token). Scrub them before publishing traces.
+- **The proxy is not a bottleneck:** a 906 MB download ran at 36 MB/s through it, against 27 MB/s directly on the host a minute earlier.
 
 ## Limits
 
 - No token meter. Token counts come from the agent's own report.
-- One trial per command. No job runner for many tasks × agents × repeats yet.
-- A real usage limit has not been hit in the sandbox. The wait-and-resume path is tested with scripted agents that print Codex's and Claude Code's limit messages.
-- The longest real run so far is under an hour. Multi-hour runs are untested.
+- One trial per command. No job runner for many tasks × agents × repeats yet; run several commands at once.
+- One real usage limit has been hit and handled (Claude Code, 5-hour limit, 1 h 56 min wait, same session resumed). Codex's limit path is tested only with a scripted agent that prints its limit message.
+- The longest real run so far is 17 minutes of agent time. Multi-hour runs are untested.
+- Judge accuracy is checked only on a simple scene with exact ground truth, and for agreement between two judges on one real scene. That is a plumbing test, not a study of judge quality.
 - Docker back end: skeleton only. See `DOCKER_HANDOFF.md`.
 
 ## Layout
 
 ```
-r2s/            runner (backends, trial, agents, egress proxy, in-container entry and relay)
+r2s/            runner: backends, trial, agents, judge, egress proxy, in-container entry and relay
 image/          r2s-base.def (Apptainer), Dockerfile (untested), build.sh, gpu-cache/
-tasks/          smoke-table, real-IMG_6990, hello, _probe
-tests/          run_robustness.py, run_agents.py, probes/, replay/, results*.json
+tasks/          smoke-table (with judge questions), real-IMG_6990, hello, _probe
+tests/          test_units.py, run_robustness.py, run_agents.py, replay_all.py, probes/, results*.json
 jobs/           trial folders (safe to delete)
 ```
 

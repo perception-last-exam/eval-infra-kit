@@ -1,0 +1,66 @@
+[
+ {
+  "id": "table-height",
+  "group": "table",
+  "what_to_measure": "The height of the top surface of the table top above the floor, in centimetres.",
+  "expected": 75,
+  "unit": "cm",
+  "error_bound": "5%"
+ },
+ {
+  "id": "table-length",
+  "group": "table",
+  "what_to_measure": "The length of the table top along its longest horizontal side, in metres.",
+  "expected": 1.2,
+  "unit": "m",
+  "error_bound": "5%"
+ },
+ {
+  "id": "cube-height",
+  "group": "cube",
+  "what_to_measure": "The height of the cube, in millimetres.",
+  "expected": 300,
+  "unit": "mm",
+  "error_bound": "5%"
+ },
+ {
+  "id": "cube-gap",
+  "group": "cube",
+  "what_to_measure": "The gap between the bottom of the cube and the top surface of the table top, in millimetres. It is 0 if they touch or overlap.",
+  "expected": 0,
+  "unit": "mm",
+  "error_bound": "abs:5"
+ },
+ {
+  "id": "can-height",
+  "group": "can",
+  "what_to_measure": "The height of the can, in centimetres.",
+  "expected": 12.2,
+  "unit": "cm",
+  "error_bound": "5%"
+ },
+ {
+  "id": "can-diameter",
+  "group": "can",
+  "what_to_measure": "The diameter of the can, in millimetres.",
+  "expected": 66,
+  "unit": "mm",
+  "error_bound": "5%"
+ },
+ {
+  "id": "cube-can-distance",
+  "group": "layout",
+  "what_to_measure": "The horizontal distance between the centre of the cube and the centre of the can, in metres.",
+  "expected": 0.559,
+  "unit": "m",
+  "error_bound": "5%"
+ },
+ {
+  "id": "objects-on-table",
+  "group": "layout",
+  "what_to_measure": "The number of separate objects resting on the table top.",
+  "expected": 2,
+  "unit": "count",
+  "error_bound": "exact"
+ }
+]

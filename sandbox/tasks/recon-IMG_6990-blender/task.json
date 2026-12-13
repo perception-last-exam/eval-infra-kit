@@ -1,0 +1,69 @@
+{
+ "id": "recon-IMG_6990-blender",
+ "instruction": "instruction.md",
+ "input_dir": "input",
+ "stage": [
+  "input.mp4"
+ ],
+ "outputs": [
+  "output"
+ ],
+ "gpu": true,
+ "network": {
+  "profile": "installs",
+  "extra_hosts": []
+ },
+ "limits": {
+  "wall_clock_s": 21600,
+  "disk_mb": 40000,
+  "memory_mb": 64000,
+  "cpus": 16,
+  "pids": 8192
+ },
+ "verifier": {
+  "dir": "verifier",
+  "gt_dir": "gt",
+  "cmd": [
+   "bash",
+   "/verifier/run.sh"
+  ],
+  "timeout_s": 2400,
+  "gpu": false,
+  "memory_mb": 32000,
+  "cpus": 8,
+  "needs_task_input": true
+ },
+ "source": {
+  "scene": "IMG_6990",
+  "variant": "blender",
+  "baseline_round": "round2j",
+  "prompt_sha256": "8837626331bc901f26e3fe5d73c496003de835390068318fdf75d2fb8cf01a45",
+  "input": {
+   "width": 720,
+   "height": 1280,
+   "fps": 30,
+   "n_frames": 527,
+   "hdr_tonemapped": false
+  },
+  "bound": "the humanoid robot and the chair it sits in, the walker, the yellow scaffold and everything hanging from it, everything on the floor around them, and all the surrounding walls and surfaces"
+ },
+ "required": [
+  {
+   "name": "the scene file",
+   "glob": "output/*.blend"
+  },
+  {
+   "name": "manifest.json",
+   "glob": "output/manifest.json"
+  },
+  {
+   "name": "camera.json",
+   "glob": "output/camera.json"
+  },
+  {
+   "name": "render.mp4",
+   "glob": "output/render.mp4"
+  }
+ ],
+ "incomplete_nudges": 2
+}

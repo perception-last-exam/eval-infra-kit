@@ -15,7 +15,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from r2s.backends import pids_with_tag  # noqa: E402
+from r2s.backends import pids_with_tag as _pids_with_tag  # noqa: E402
+from r2s.trial import trial_tag  # noqa: E402
 
 PY = sys.executable
 JOB = "robust-" + time.strftime("%m%d-%H%M%S")
@@ -23,12 +24,18 @@ JOBS = ROOT / "jobs"
 TMP_TASKS = JOBS / JOB / "_tasks"
 
 
-def run_cmd(script, trial, cfg=None, gpu="", task="tasks/_probe", agent_cfg=None, wait=True):
+def pids_with_tag(trial):
+    """Processes of one of this job's trials. 'x-v' means the verifier container of trial x."""
+    base, suffix = (trial[:-2], "-v") if trial.endswith("-v") else (trial, "")
+    return _pids_with_tag(trial_tag(JOBS / JOB / base) + suffix)
+
+
+def run_cmd(script, trial, cfg=None, gpu="", task="tasks/_probe", agent_cfg=None, wait=True, job=None):
     a = {"script": script, "probes_dir": str(ROOT / "tests" / "probes")}
     a.update(agent_cfg or {})
     c = {"watch_interval_s": 2}
     c.update(cfg or {})
-    argv = [PY, "-m", "r2s", "run", "--task", str(task), "--agent", "fake", "--agent-cfg", json.dumps(a), "--job", JOB,
+    argv = [PY, "-m", "r2s", "run", "--task", str(task), "--agent", "fake", "--agent-cfg", json.dumps(a), "--job", job or JOB,
             "--trial", trial, "--gpu", gpu, "--cfg", json.dumps(c), "--quiet"]
     if wait:
         r = subprocess.run(argv, cwd=ROOT, capture_output=True, text=True)
@@ -233,7 +240,7 @@ def t_parallel():
     rows = [row(f"par{i}") for i in range(n)]
     gpus = [r and r["gpu"] for r in rows]
     seen = [json.loads((tdir(f"par{i}") / "work/output/probe.json").read_text()) for i in range(n) if (tdir(f"par{i}") / "work/output/probe.json").exists()]
-    own = all(s["trial"] == f"par{i}" and s["others_visible"] == [] for i, s in enumerate(seen))
+    own = all(s["trial"].startswith(f"par{i}-") and s["others_visible"] == [] for i, s in enumerate(seen))
     ok = (all(r and r["score"] == 1.0 for r in rows) and len(set(gpus)) == n and "" not in gpus and len(seen) == n and own
           and [s["cvd"] for s in seen] == gpus)
     return ok, {"scores": [r and r["score"] for r in rows], "gpus": gpus, "each_saw_only_its_own_work": own}
@@ -305,8 +312,8 @@ def t_proxy_restart():
     p = run_cmd("net_loop.sh", "proxy", wait=False, cfg={"watch_interval_s": 2})
     _wait_for(lambda: (tdir("proxy") / "work" / "output" / "net.txt").exists())
     time.sleep(5)
-    sock = str(tdir("proxy") / "net" / "sock" / "egress.sock")
-    pids = subprocess.run(["pgrep", "-f", f"r2s.egress --sock {sock}"], capture_output=True, text=True).stdout.split()
+    log = str(tdir("proxy") / "net" / "egress.jsonl")
+    pids = subprocess.run(["pgrep", "-f", f"r2s.egress .*--log {log}"], capture_output=True, text=True).stdout.split()
     for pid in pids:
         os.kill(int(pid), signal.SIGKILL)
     p.wait(timeout=120)
@@ -374,6 +381,148 @@ def t_codex_inner_sandbox():
     return ok, p
 
 
+def t_kill_during_verify():
+    def slow(t, d):
+        t["verifier"]["cmd"] = ["bash", "-c", "sleep 20; bash /verifier/run.sh"]
+    task = variant_task("slow-verifier", slow)
+    p = run_cmd("ok.sh", "vkill", task=task, wait=False)
+    in_verify = _wait_for(lambda: (tdir("vkill") / "verifier" / "log.txt").exists(), timeout=60)
+    time.sleep(2)
+    os.kill(p.pid, signal.SIGKILL)
+    p.wait(timeout=30)
+    time.sleep(1)
+    orphan = len(pids_with_tag("vkill-v"))
+    subprocess.run([PY, "-m", "r2s", "resume", str(tdir("vkill"))], cwd=ROOT, capture_output=True, text=True)
+    r = row("vkill")
+    left = len(pids_with_tag("vkill-v")) + len(pids_with_tag("vkill"))
+    ok = in_verify and orphan > 0 and r and r["state"] == "scored" and r["score"] == 1.0 and left == 0 and len(r["attempts"]) == 1
+    return bool(ok), {"killed_during_verify": in_verify, "verifier_processes_orphaned": orphan, "left_after_resume": left,
+                      "state": r and r["state"], "score": r and r["score"], "agent_attempts": r and len(r["attempts"])}
+
+
+def t_gpu_wait():
+    """More trials than free GPUs: the extra ones wait, and no two running trials share a GPU."""
+    out = subprocess.run(["nvidia-smi", "--query-gpu=index,memory.used", "--format=csv,noheader,nounits"], capture_output=True, text=True).stdout
+    free = [i.strip() for i, m in (line.split(",") for line in out.strip().splitlines()) if int(m) <= 2000]
+    n = len(free) + 2
+    procs = [run_cmd("gpu_id.sh", f"gw{i}", gpu="auto", wait=False) for i in range(n)]
+    for p in procs:
+        p.wait(timeout=900)
+    rows = [row(f"gw{i}") for i in range(n)]
+    spans = {}
+    for r in rows:
+        if not r:
+            continue
+        a = r["attempts"][0]
+        t0 = time.mktime(time.strptime(a["started"], "%Y-%m-%dT%H:%M:%S"))
+        spans.setdefault(r["gpu"], []).append((t0, t0 + a["seconds"]))
+    overlap = any(a[0] < b[1] - 1 and b[0] < a[1] - 1 for g in spans.values() for i, a in enumerate(g) for b in g[i + 1:])
+    ok = all(r and r["score"] == 1.0 and r["gpu"] != "" for r in rows) and not overlap and max(len(g) for g in spans.values()) >= 2
+    return ok, {"free_gpus": len(free), "trials": n, "all_scored_with_a_gpu": all(r and r["score"] == 1.0 and r["gpu"] != "" for r in rows),
+                "two_trials_on_one_gpu_at_once": overlap, "gpus_reused_after_release": sum(len(g) > 1 for g in spans.values())}
+
+
+def t_soak():
+    """200 quick trials, 8 at a time. Everything scored, nothing left running."""
+    from concurrent.futures import ThreadPoolExecutor
+    n = 200
+    t0 = time.time()
+    with ThreadPoolExecutor(8) as ex:
+        list(ex.map(lambda i: run_cmd("ok.sh", f"soak{i:03d}"), range(n)))
+    rows = [row(f"soak{i:03d}") for i in range(n)]
+    good = sum(1 for r in rows if r and r["state"] == "scored" and r["score"] == 1.0)
+    time.sleep(2)
+    left = subprocess.run(["pgrep", "-u", str(os.getuid()), "-fa", f"/{JOB}/soak"], capture_output=True, text=True).stdout.splitlines()
+    lines = (JOBS / JOB / "results.jsonl").read_text().splitlines()
+    bad_lines = 0
+    for line in lines:
+        try:
+            json.loads(line)
+        except ValueError:
+            bad_lines += 1
+    for i in range(n):                                   # keep the job folder small
+        shutil.rmtree(tdir(f"soak{i:03d}") / "home", ignore_errors=True)
+    return good == n and not left and bad_lines == 0, {"trials": n, "scored": good, "seconds": round(time.time() - t0), "processes_left": len(left),
+                                                         "corrupt_lines_in_results_file": bad_lines}
+
+
+def t_big_download():
+    run_cmd("bigdl.sh", "bigdl", cfg={"limits": {"disk_mb": 5000, "wall_clock_s": 1200, "memory_mb": 8000}})
+    r, p = row("bigdl"), probe("bigdl")
+    ok = r["state"] == "scored" and p["bytes"] > 500e6 and "files.pythonhosted.org" in r["network"]["allowed"]
+    return ok, {"megabytes": round(p["bytes"] / 1e6), "seconds": p["seconds"], "mb_per_s": p["mb_per_s"], "pip": p["pip_tail"]}
+
+
+def t_long_path():
+    """A trial folder nested far deeper than a unix socket path allows must still work."""
+    deep = JOBS / JOB / "deep" / ("a" * 70) / ("b" * 70)
+    a = {"script": "isolation.sh", "probes_dir": str(ROOT / "tests" / "probes"), "extra_env": {"R2S_HOST_PATHS": str(ROOT)}}
+    subprocess.run([PY, "-m", "r2s", "run", "--task", "tasks/_probe", "--agent", "fake", "--agent-cfg", json.dumps(a), "--jobs", str(deep),
+                    "--job", "j", "--trial", "longpath", "--gpu", "", "--quiet", "--cfg", json.dumps({"limits": {"wall_clock_s": 600}})],
+                   cwd=ROOT, capture_output=True, text=True)
+    d = deep / "j" / "longpath"
+    r = json.loads((d / "result.json").read_text()) if (d / "result.json").exists() else None
+    n = json.loads((d / "work" / "output" / "probe.json").read_text())["network"] if r else {}
+    ok = r and r["state"] == "scored" and "200" in n.get("proxy_CONNECT_pypi.org:443", "") and "403" in n.get("proxy_CONNECT_example.com:443", "")
+    return bool(ok), {"trial_path_length": len(str(d)), "state": r and r["state"], "proxy_works": "200" in n.get("proxy_CONNECT_pypi.org:443", "")}
+
+
+def t_smoke_oracle_and_judge():
+    """Reference solution scores 13 of 13 with the script verifier; then a scripted judge answers seven questions about it."""
+    task = TMP_TASKS / "smoke-judge"
+    shutil.copytree(ROOT / "tasks" / "smoke-table", task)
+    q = lambda i, g, w, e, u="cm", b="10%": {"id": i, "group": g, "what_to_measure": w, "expected": e, "unit": u, "error_bound": b}   # noqa: E731
+    h = "The height of the top surface of the table top above the floor, in centimetres."
+    (task / "gt" / "queries.json").write_text(json.dumps([
+        q("height-ok", "table", h, 75, b="5%"), q("count-ok", "table", "The number of separate objects resting on the table top.", 2, "count", "exact"),
+        q("height-wrong", "strict", h, 90), q("missing", "strict", "The height of the unicorn, in centimetres.", 10),
+        q("unit-kind", "units", "The weight of the cube in kilograms, but report a length.", 30), q("crash", "infra", "Please crash.", 1),
+        q("no-gt", None, h, None)]))
+    run_cmd("smoke_oracle.sh", "oracle", task=task, gpu="auto", cfg={"limits": {"wall_clock_s": 900}})
+    r = row("oracle")
+    j = subprocess.run([PY, "-m", "r2s", "judge", str(tdir("oracle")), "--agent", "fake", "--label", "fake", "--parallel", "4", "--agent-cfg",
+                        json.dumps({"script": "judge_fake.sh", "probes_dir": str(ROOT / "tests" / "probes")})], cwd=ROOT, capture_output=True, text=True)
+    sp = tdir("oracle") / "judge" / "fake" / "scores.json"
+    s = json.loads(sp.read_text()) if sp.exists() else {"summary": {}, "measurements": []}
+    by = {m["id"]: m for m in s["measurements"]}
+    wrote = (tdir("oracle") / "artifacts" / "output" / "judge_was_here").exists()
+    ok = (r and r["score"] == 1.0 and by and by["height-ok"]["ok"] is True and by["count-ok"]["ok"] is True and by["height-wrong"]["ok"] is False
+          and by["missing"]["ok"] is False and by["unit-kind"]["ok"] is False and by["crash"].get("pending") and by["no-gt"]["ok"] is None
+          and s["summary"]["groups"]["table"] is True and s["summary"]["groups"]["strict"] is False and s["summary"]["scene_pass"] is None
+          and s["summary"]["pending"] == ["crash"] and not wrote)
+    return bool(ok), {"reference_solution_score": r and r["score"], "judge": {k: ("pending" if v.get("pending") else v["ok"]) for k, v in by.items()},
+                      "groups": s["summary"].get("groups"), "judge_could_write_submission": wrote, "err": j.stderr[-200:] if not by else ""}
+
+
+def t_credential_leak_detected():
+    """If an agent prints the credential it was given, the record must name the file. Uses a dummy key and the stub API."""
+    if not shutil.which("claude"):
+        return False, {"error": "claude binary not found on this host"}
+    dummy = "DUMMY-KEY-0123456789-abcdefghijklmnop"
+    cfg = dict(STUB_CFG, extra_env={"R2S_PRE": "python3 /opt/probes/stub_anthropic.py 8089",
+                                    "STUB_COMMAND": "mkdir -p /work/output && echo ok > /work/output/done && env | grep ANTHROPIC_API_KEY"})
+    argv = [PY, "-m", "r2s", "run", "--task", "tasks/hello", "--agent", "claude-code", "--model", "claude-haiku-5-5", "--auth", "api-key",
+            "--agent-cfg", json.dumps(cfg), "--job", JOB, "--trial", "leak", "--gpu", "", "--quiet"]
+    subprocess.run(argv, cwd=ROOT, capture_output=True, text=True, env=dict(os.environ, R2S_DUMMY_KEY=dummy))
+    r = row("leak")
+    files = [x["file"] for x in (r or {}).get("credential_leaks", [])]
+    return bool(r and files and any(f.startswith("logs/") for f in files)), {"files_flagged": files}
+
+
+def t_same_name_two_jobs():
+    """Two trials with the same name in different jobs run at once; finishing one must not kill the other."""
+    slow = run_cmd("gpu_id.sh", "twin", wait=False)                       # sleeps 8 s
+    time.sleep(2)
+    run_cmd("ok.sh", "twin", job=JOB + "-b")                               # same trial name, other job; finishes and cleans up
+    slow.wait(timeout=120)
+    a = row("twin")
+    b_path = JOBS / (JOB + "-b") / "twin" / "result.json"
+    b = json.loads(b_path.read_text()) if b_path.exists() else None
+    ok = a and b and a["exit_reason"] == "ok" and a["score"] == 1.0 and b["score"] == 1.0 and a["attempts"][0]["rc"] == 0
+    shutil.rmtree(JOBS / (JOB + "-b"), ignore_errors=True)
+    return bool(ok), {"long_trial_exit": a and a["exit_reason"], "long_trial_rc": a and a["attempts"][0]["rc"], "other_trial_score": b and b["score"]}
+
+
 def t_no_stray_helpers():
     time.sleep(2)
     mine = subprocess.run(["pgrep", "-u", str(os.getuid()), "-fa", "squashfuse_ll|fuse-overlayfs|r2s.egress"], capture_output=True, text=True).stdout.splitlines()
@@ -393,6 +542,14 @@ TESTS = [("ok agent scores 1", t_ok), ("no-op agent scores 0", t_nop), ("isolati
          ("usage limit, Claude Code message form", t_usage_limit_claude), ("egress proxy killed mid-run is restarted", t_proxy_restart),
          ("Claude Code binary against a stub model API", t_claude_stub), ("Claude Code: abort, then resume the same session (stub API)", t_claude_stub_resume),
          ("Codex's own sandbox starts inside the container, 40 of 40", t_codex_inner_sandbox),
+         ("runner killed during the verifier step, then resume", t_kill_during_verify),
+         ("more trials than free GPUs: wait, never share", t_gpu_wait),
+         ("soak: 200 trials, 8 at a time", t_soak),
+         ("900 MB package download through the proxy", t_big_download),
+         ("trial folder path longer than a socket path allows", t_long_path),
+         ("reference solution scores 13 of 13; scripted judge: right, wrong, missing, pending", t_smoke_oracle_and_judge),
+         ("a credential printed by the agent is flagged with the file name", t_credential_leak_detected),
+         ("same trial name in two jobs at once: neither kills the other", t_same_name_two_jobs),
          ("no helper processes left behind", t_no_stray_helpers)]
 
 
@@ -410,7 +567,7 @@ def main():
             ok, info = False, {"error": f"{type(e).__name__}: {e}"}
         results.append({"test": name, "ok": bool(ok), "seconds": round(time.time() - t0, 1), "info": info})
         print(("PASS" if ok else "FAIL"), f"{name}  ({time.time() - t0:.0f} s)  {json.dumps(info, default=str)[:400]}", flush=True)
-    out = ROOT / "tests" / "results.json"
+    out = ROOT / "tests" / ("results-partial.json" if want else "results.json")     # a partial run never replaces the full record
     out.write_text(json.dumps({"job": JOB, "results": results}, indent=1, default=str))
     n = sum(r["ok"] for r in results)
     print(f"{n} of {len(results)} passed; job folder jobs/{JOB}; details in {out}")

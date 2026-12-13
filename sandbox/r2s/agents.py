@@ -81,6 +81,39 @@ def count_secrets(paths):
     return n
 
 
+def find_values(paths, values):
+    """Which files contain one of the exact credential values that were handed to the agent. Never returns the values."""
+    values = [v.encode() for v in values if isinstance(v, str) and len(v) >= 20]
+    hits = []
+    if not values:
+        return hits
+    for p in paths:
+        try:
+            if p.stat().st_size > 200 << 20:
+                continue
+            data = p.read_bytes()
+        except OSError:
+            continue
+        n = sum(data.count(v) for v in values)
+        if n:
+            hits.append({"file": str(p), "count": n})
+    return hits
+
+
+def _token_values(obj, key=""):
+    """String values stored under a key that names a credential (token, key, secret). Identifiers such as an
+    account id are left out: the CLI writes those into its own session files, and they are not secrets."""
+    if isinstance(obj, str):
+        if re.search(r"token|key|secret|password", key, re.I) and len(obj) >= 20:
+            yield obj
+    elif isinstance(obj, dict):
+        for k, v in obj.items():
+            yield from _token_values(v, str(k))
+    elif isinstance(obj, list):
+        for v in obj:
+            yield from _token_values(v, key)
+
+
 def _tail(path, n=20000):
     try:
         with open(path, "rb") as f:
@@ -100,6 +133,7 @@ class Agent:
     def __init__(self, cfg):
         self.cfg = cfg            # model, effort, auth, plus agent-specific keys
         self.session = None
+        self.secrets = []         # exact credential values handed to the container; used only to look for leaks
 
     # --- what the runner needs ---
     def version(self):
@@ -177,11 +211,16 @@ class Codex(Agent):
             shutil.copyfile(src, dst)
             os.chmod(dst, 0o600)
             self._auth = {"src": str(src), "sha": sha256_file(src), "src_mtime": src.stat().st_mtime}
+            try:
+                self.secrets = list(_token_values(json.loads(dst.read_text())))
+            except (OSError, ValueError):
+                self.secrets = []
         else:
             key = os.environ.get(self.cfg.get("api_key_env", "OPENAI_API_KEY"), "")
             if not key:
                 raise RuntimeError("no API key in the environment for Codex")
             env["CODEX_API_KEY"] = key
+            self.secrets = [key]
         return env
 
     def cleanup(self, state_dir):
@@ -285,7 +324,11 @@ class ClaudeCode(Agent):
         if mode == "subscription":
             # A long-lived token from `claude setup-token`. The host login file is never copied: its
             # refresh token rotates, and a copy that refreshes would log the host sessions out.
-            tok = os.environ.get("CLAUDE_CODE_OAUTH_TOKEN", "")
+            tok = ""
+            for name in (self.cfg.get("token_env"), "CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_OAUTH_TOKEN", "CLAUDE_OAuth_token"):
+                if name and os.environ.get(name):
+                    tok = os.environ[name].strip()
+                    break
             f = Path(self.cfg.get("token_file") or Path.home() / ".config" / "r2s" / "claude_oauth_token")
             if not tok and f.exists():
                 tok = f.read_text().strip()
@@ -293,6 +336,7 @@ class ClaudeCode(Agent):
                 raise RuntimeError("no Claude Code subscription token; run `claude setup-token` and put the token in "
                                    f"{f} (mode 600) or CLAUDE_CODE_OAUTH_TOKEN, or use --auth api-key")
             env["CLAUDE_CODE_OAUTH_TOKEN"] = tok
+            self.secrets = [tok]
         else:
             key = ""
             for name in (self.cfg.get("api_key_env"), "ANTHROPIC_API_KEY", "CLAUDE_API_KEY"):
@@ -302,8 +346,10 @@ class ClaudeCode(Agent):
             if not key:
                 raise RuntimeError("no API key in the environment for Claude Code")
             env["ANTHROPIC_API_KEY"] = key
-            if self.cfg.get("workspace_id"):          # organisation keys that are not tied to one workspace
-                env["ANTHROPIC_CUSTOM_HEADERS"] = f"anthropic-workspace-id: {self.cfg['workspace_id']}"
+            self.secrets = [key]
+            ws = self.cfg.get("workspace_id") or os.environ.get("ANTHROPIC_WORKSPACE_ID")
+            if ws:                                    # a key scoped to the organization must name a workspace
+                env["ANTHROPIC_CUSTOM_HEADERS"] = f"anthropic-workspace-id: {ws}"
         if self.cfg.get("base_url"):
             env["ANTHROPIC_BASE_URL"] = self.cfg["base_url"]
         return env
@@ -368,6 +414,199 @@ class ClaudeCode(Agent):
         return tot
 
 
+class Antigravity(Agent):
+    """Google Antigravity's command-line agent (`agy`), on the signed-in subscription.
+
+    Login: a per-trial copy of the host's `antigravity-oauth-token`, removed afterwards. The CLI keeps its state
+    under $HOME/.gemini, so the copy lives in the trial's home folder. The CLI's own sandbox hides that folder
+    from the commands the agent runs.
+    Permissions: the CLI's terminal sandbox is on (kernel namespaces, so it must be able to nest in the
+    container). In headless mode it runs sandboxed commands and workspace edits itself and refuses whatever
+    would need a person to approve, such as a command outside its sandbox. Nothing is skipped or bypassed.
+    Network: commands inside its sandbox reach the outside only through the CLI's own proxy, which connects
+    out directly and ignores HTTPS_PROXY. The in-container gateway (incontainer/gateway.py) catches those
+    connections and passes them to the host's allow-list proxy, so the same allow-list covers them. Its own
+    proxy also keeps a domain list (`read_url` rules, cfg sandbox_urls). The CLI's model traffic uses HTTPS_PROXY.
+    cfg: model (an id from `agy models`; the effort is part of it), mode (only for accounts that offer `auto`),
+    binary, token_file, hosts, sandbox_urls, sandbox_read, sandbox_write, allow, deny, settings."""
+    name = "antigravity"
+    own_sandbox = True          # the terminal sandbox must be able to nest inside the container
+    STATE = ".gemini/antigravity-cli"
+    TOKEN = "antigravity-oauth-token"
+    HOSTS = ["cloudcode-pa.googleapis.com", "daily-cloudcode-pa.googleapis.com", "oauth2.googleapis.com",
+             "www.googleapis.com", "aicode.googleapis.com", "antigravity.google"]
+
+    def _exe(self):
+        return Path(self.cfg.get("binary") or shutil.which("agy") or "").resolve()
+
+    def version(self):
+        try:
+            import subprocess
+            return subprocess.run([str(self._exe()), "--version"], capture_output=True, text=True, timeout=20).stdout.strip() or "unknown"
+        except (OSError, Exception):
+            return "unknown"
+
+    def mounts(self):
+        return [Mount(str(self._exe()), "/opt/agents/agy/agy", ro=True)]
+
+    def allow_hosts(self):
+        return list(self.cfg.get("hosts") or self.HOSTS)
+
+    def _home(self, state_dir):
+        return Path(state_dir).parent / "home" / self.STATE
+
+    def prepare(self, state_dir):
+        home = self._home(state_dir)
+        home.mkdir(parents=True, exist_ok=True)
+        urls = self.cfg.get("sandbox_urls")
+        if urls is None:
+            urls = ["pypi.org", "files.pythonhosted.org", "github.com", "codeload.github.com", "githubusercontent.com",
+                    "huggingface.co", "hf.co", "download.pytorch.org", "download.blender.org"]
+        # What the CLI's sandbox shows to commands beyond the workspace. Blender and the GPU libraries that
+        # Apptainer adds live outside the folders it mounts by default.
+        ro = self.cfg.get("sandbox_read", ["/task", "/opt/blender", "/.singularity.d"])
+        rw = self.cfg.get("sandbox_write", ["/work", "/tmp", "/home/agent/.nv", "/home/agent/.local",
+                                            "/home/agent/.cache", "/home/agent/.config/blender"])
+        for p in rw:                                   # a folder must exist before the sandbox can mount it
+            if p.startswith("/home/agent/"):
+                (Path(state_dir).parent / "home" / p[len("/home/agent/"):]).mkdir(parents=True, exist_ok=True)
+        settings = {
+            "enableTerminalSandbox": True,
+            "trustedWorkspaces": ["/work"],
+            "permissions": {
+                "allow": [f"read_url({u})" for u in urls] + [f"read_file({p})" for p in ro] + [f"write_file({p})" for p in rw]
+                         + list(self.cfg.get("allow", [])),
+                "deny": ["execute_url(*)", "mcp(*)", *self.cfg.get("deny", [])],
+            },
+        }
+        if self.cfg.get("mode"):
+            settings["agentMode"] = self.cfg["mode"]
+        settings.update(self.cfg.get("settings", {}))
+        (home / "settings.json").write_text(json.dumps(settings, indent=1))
+        src = Path(self.cfg.get("token_file") or Path.home() / self.STATE / self.TOKEN)
+        if not src.exists():
+            raise RuntimeError("no Antigravity login found; run `agy` on the host once and sign in")
+        dst = home / self.TOKEN
+        shutil.copyfile(src, dst)
+        os.chmod(dst, 0o600)
+        self._auth = {"src": str(src), "sha": sha256_file(src)}
+        try:
+            self.secrets = list(_token_values(json.loads(dst.read_text())))
+        except (OSError, ValueError):
+            self.secrets = []
+        env = {"PATH_PREPEND": "/opt/agents/agy"}
+        if self.cfg.get("gateway", True):
+            env["R2S_GATEWAY"] = "1"          # see incontainer/entry.sh: lets its sandbox proxy reach the allow-list
+        return env
+
+    def cleanup(self, state_dir):
+        note = {}
+        dst = self._home(state_dir) / self.TOKEN
+        a = getattr(self, "_auth", None)
+        if dst.exists() and a and sha256_file(dst) != a["sha"]:
+            # The CLI renewed its access token inside the container. The host keeps its own copy: the long-lived
+            # part does not change, and the host CLI renews for itself.
+            note["login_refreshed"] = "inside the container only; host copy untouched"
+        try:
+            dst.unlink()
+        except FileNotFoundError:
+            pass
+        return note
+
+    def command(self, prompt, resume, message=None):
+        base = ["/opt/agents/agy/agy", "--model", self.cfg["model"], "--sandbox",
+                "--output-format", "stream-json", "--print-timeout", "0s", *self.cfg.get("extra_args", [])]
+        if self.cfg.get("mode"):
+            base += ["--mode", self.cfg["mode"]]
+        if resume and self.session:
+            return base + ["--conversation", self.session, "--print=" + (message or CONTINUE_STOP)]
+        if resume:
+            return base + ["--continue", "--print=" + (message or CONTINUE_STOP)]
+        return base + ["--print=" + prompt]
+
+    def _events(self, path):
+        try:
+            with open(path, errors="replace") as f:
+                for line in f:
+                    line = line.strip()
+                    if line.startswith("{"):
+                        try:
+                            yield json.loads(line)
+                        except ValueError:
+                            continue
+        except OSError:
+            return
+
+    def _host_reset(self):
+        """When the tightest exhausted Gemini bucket refills, read from `agy usage` on the host."""
+        try:
+            import subprocess
+            r = subprocess.run([str(self._exe()), "usage", "--json"], capture_output=True, text=True, timeout=60)
+            groups = json.loads(r.stdout)["command"]["data"]["groups"]
+            fam = "claude" if "claude" in self.cfg.get("model", "") else "gemini"
+            resets = []
+            for g in groups:
+                if fam not in g.get("name", "").lower():
+                    continue
+                for b in g.get("buckets", []):
+                    if float(b.get("remaining_fraction", 1)) <= 0.02:
+                        resets.append(datetime.strptime(b["reset_time"], "%Y-%m-%dT%H:%M:%SZ"))
+            if resets:
+                utc = max(resets)
+                return utc + (datetime.now() - datetime.utcnow())
+        except Exception:
+            pass
+        return None
+
+    def outcome(self, rc, stdout_path, stderr_path):
+        res, denied = None, 0
+        for e in self._events(stdout_path):
+            if e.get("event") == "init" and e.get("conversation_id"):
+                self.session = e["conversation_id"]
+            if e.get("event") == "result":
+                res = e.get("result") or {}
+                if res.get("conversation_id"):
+                    self.session = res["conversation_id"]
+                denied = len(res.get("denied_actions") or [])
+        err = _tail(stderr_path, 6000)
+        text = (json.dumps(res)[-4000:] if res else _tail(stdout_path, 4000)) + err
+        failed = res is None or res.get("status") != "SUCCESS" or rc != 0
+        if failed:
+            # The wording of a quota stop is not documented, so the account's own quota readout decides first:
+            # an empty bucket on a failed attempt is a usage limit whatever the message says.
+            reset = self._host_reset()
+            if reset or re.search(r"quota|usage limit|rate.?limit|resource.?exhausted|\b429\b|limit (?:reached|exceeded)", text, re.I):
+                return {"status": "usage_limit", "reset": reset or datetime.now() + timedelta(minutes=30)}
+        if re.search(r"authentication (required|failed)|please visit the url to log in|\b401\b|unauthenticated", text, re.I) and failed:
+            return {"status": "error", "detail": "authentication failed: " + err[-300:]}
+        if not failed:
+            o = {"status": "ok"}
+            if denied:
+                o["detail"] = f"{denied} kinds of action were refused because nobody could approve them"
+            return o
+        if re.search(r"unavailable|overloaded|deadline exceeded|connection (reset|refused|closed)|timed? ?out|EOF|\b5\d\d\b|stream (error|closed)", text, re.I):
+            return {"status": "flake", "detail": text[-300:]}
+        return {"status": "error", "detail": text[-600:]}
+
+    def usage(self, stdout_paths):
+        tot = {"input_tokens": 0, "cache_read_tokens": 0, "output_tokens": 0, "thinking_tokens": 0, "turns": 0,
+               "commands": 0, "denied_actions": 0}
+        for p in stdout_paths:
+            for e in self._events(p):
+                if e.get("event") == "result":
+                    r = e.get("result") or {}
+                    u = r.get("usage") or {}
+                    for k in ("input_tokens", "cache_read_tokens", "output_tokens", "thinking_tokens"):
+                        tot[k] += int(u.get(k) or 0)
+                    tot["turns"] += int(r.get("num_turns") or 0)
+                    tot["denied_actions"] += len(r.get("denied_actions") or [])
+                elif e.get("event") == "step_update":
+                    s = e.get("step_update") or {}
+                    if s.get("tool_name") == "run_command" and s.get("state") == "DONE":
+                        tot["commands"] += 1
+        return tot
+
+
 class Fake(Agent):
     """A script instead of a model, for tests. cfg: script (file name in tests/probes), probes_dir,
     hosts (extra allow-list entries), limit_style (codex | claude)."""
@@ -397,7 +636,7 @@ class Fake(Agent):
         return {"status": "ok" if rc == 0 else "error"}
 
 
-AGENTS = {"codex": Codex, "claude-code": ClaudeCode, "fake": Fake}
+AGENTS = {"codex": Codex, "claude-code": ClaudeCode, "antigravity": Antigravity, "fake": Fake}
 
 
 def get_agent(name, cfg):

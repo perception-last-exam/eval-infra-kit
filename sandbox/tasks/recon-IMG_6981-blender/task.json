@@ -1,0 +1,69 @@
+{
+ "id": "recon-IMG_6981-blender",
+ "instruction": "instruction.md",
+ "input_dir": "input",
+ "stage": [
+  "input.mp4"
+ ],
+ "outputs": [
+  "output"
+ ],
+ "gpu": true,
+ "network": {
+  "profile": "installs",
+  "extra_hosts": []
+ },
+ "limits": {
+  "wall_clock_s": 21600,
+  "disk_mb": 40000,
+  "memory_mb": 64000,
+  "cpus": 16,
+  "pids": 8192
+ },
+ "verifier": {
+  "dir": "verifier",
+  "gt_dir": "gt",
+  "cmd": [
+   "bash",
+   "/verifier/run.sh"
+  ],
+  "timeout_s": 2400,
+  "gpu": false,
+  "memory_mb": 32000,
+  "cpus": 8,
+  "needs_task_input": true
+ },
+ "source": {
+  "scene": "IMG_6981",
+  "variant": "blender",
+  "baseline_round": "round2l",
+  "prompt_sha256": "66371cd52dcd3fe3b81a358db74372e9bdbc0d0a3b587d02bc5faac875aea883",
+  "input": {
+   "width": 720,
+   "height": 1280,
+   "fps": 30,
+   "n_frames": 768,
+   "hdr_tonemapped": false
+  },
+  "bound": "the grey steel storage cabinet with its two open doors, every yellow bin on its shelves and on its doors and everything inside the bins, everything on top of the cabinet, and all the surrounding walls and surfaces"
+ },
+ "required": [
+  {
+   "name": "the scene file",
+   "glob": "output/*.blend"
+  },
+  {
+   "name": "manifest.json",
+   "glob": "output/manifest.json"
+  },
+  {
+   "name": "camera.json",
+   "glob": "output/camera.json"
+  },
+  {
+   "name": "render.mp4",
+   "glob": "output/render.mp4"
+  }
+ ],
+ "incomplete_nudges": 2
+}

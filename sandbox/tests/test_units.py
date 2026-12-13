@@ -1,0 +1,562 @@
+#!/usr/bin/env python3
+"""Unit tests for the parts that handle logins, limits and the allow-list. Uses dummy files only:
+no real credential is read, no container is started, no model is called.
+
+Run: python tests/test_units.py
+"""
+import json
+import os
+import sys
+import tempfile
+import time
+from datetime import datetime
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from r2s.agents import ClaudeCode, Codex, claude_reset, codex_reset, count_secrets  # noqa: E402
+from r2s.egress import host_allowed, is_ip_literal  # noqa: E402
+
+results = []
+
+
+def case(name):
+    def deco(fn):
+        try:
+            fn()
+            results.append((name, True, ""))
+        except Exception as e:                      # an assertion or any crash is a failure
+            results.append((name, False, f"{type(e).__name__}: {e}"))
+        return fn
+    return deco
+
+
+def fake_login(d, age_days=0.0, text='{"tokens": "DUMMY-LOGIN-A"}'):
+    p = Path(d) / "host" / "auth.json"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(text)
+    old = time.time() - age_days * 86400
+    os.utime(p, (old, old))
+    return p
+
+
+# ---------------- Codex subscription login ----------------
+
+@case("Codex: a login older than 7.5 days is refused before anything is copied")
+def _():
+    with tempfile.TemporaryDirectory() as d:
+        login = fake_login(d, age_days=9)
+        a = Codex({"model": "m", "auth": "subscription", "auth_file": str(login)})
+        try:
+            a.prepare(Path(d) / "state")
+            raise AssertionError("old login was accepted")
+        except RuntimeError as e:
+            assert "days old" in str(e)
+        assert not (Path(d) / "state" / "codex" / "auth.json").exists()
+
+
+@case("Codex: login is copied in with mode 600 and removed afterwards; host file untouched")
+def _():
+    with tempfile.TemporaryDirectory() as d:
+        login = fake_login(d, age_days=1)
+        before = login.read_text()
+        a = Codex({"model": "m", "auth": "subscription", "auth_file": str(login)})
+        env = a.prepare(Path(d) / "state")
+        copy = Path(d) / "state" / "codex" / "auth.json"
+        assert copy.read_text() == before and oct(copy.stat().st_mode)[-3:] == "600"
+        assert "CODEX_API_KEY" not in env and env["CODEX_HOME"] == "/opt/state/codex"
+        note = a.cleanup(Path(d) / "state")
+        assert not copy.exists() and login.read_text() == before and note == {}
+        assert not Path(str(login) + ".r2s-bak").exists()
+
+
+@case("Codex: a login refreshed inside the container is handed back to the host, with a backup")
+def _():
+    with tempfile.TemporaryDirectory() as d:
+        login = fake_login(d, age_days=1)
+        a = Codex({"model": "m", "auth": "subscription", "auth_file": str(login)})
+        a.prepare(Path(d) / "state")
+        copy = Path(d) / "state" / "codex" / "auth.json"
+        copy.write_text('{"tokens": "DUMMY-LOGIN-B-refreshed"}')          # what the CLI does on refresh
+        note = a.cleanup(Path(d) / "state")
+        assert "copied back" in note.get("login_refreshed", "")
+        assert "DUMMY-LOGIN-B" in login.read_text() and oct(login.stat().st_mode)[-3:] == "600"
+        assert "DUMMY-LOGIN-A" in Path(str(login) + ".r2s-bak").read_text()
+        assert not copy.exists()
+
+
+@case("Codex: if the host login also changed, the host copy is kept and the conflict is reported")
+def _():
+    with tempfile.TemporaryDirectory() as d:
+        login = fake_login(d, age_days=1)
+        a = Codex({"model": "m", "auth": "subscription", "auth_file": str(login)})
+        a.prepare(Path(d) / "state")
+        (Path(d) / "state" / "codex" / "auth.json").write_text('{"tokens": "DUMMY-LOGIN-B"}')
+        login.write_text('{"tokens": "DUMMY-LOGIN-C-host"}')
+        note = a.cleanup(Path(d) / "state")
+        assert "CONFLICT" in note.get("login_refreshed", "") and "DUMMY-LOGIN-C" in login.read_text()
+        assert not (Path(d) / "state" / "codex" / "auth.json").exists()
+
+
+@case("Codex: no login file gives a clear error")
+def _():
+    with tempfile.TemporaryDirectory() as d:
+        a = Codex({"model": "m", "auth": "subscription", "auth_file": str(Path(d) / "missing.json")})
+        try:
+            a.prepare(Path(d) / "state")
+            raise AssertionError("missing login was accepted")
+        except RuntimeError as e:
+            assert "codex login" in str(e)
+
+
+@case("Codex: per-trial config keeps the CLI's own sandbox on")
+def _():
+    with tempfile.TemporaryDirectory() as d:
+        login = fake_login(d, age_days=1)
+        a = Codex({"model": "gpt-x", "effort": "low", "auth": "subscription", "auth_file": str(login)})
+        a.prepare(Path(d) / "state")
+        cfg = (Path(d) / "state" / "codex" / "config.toml").read_text()
+        assert 'sandbox_mode = "workspace-write"' in cfg and 'approval_policy = "never"' in cfg and "danger" not in cfg
+        assert "--dangerously" not in " ".join(a.command("p", False)) and "--dangerously" not in " ".join(a.command("p", True))
+
+
+# ---------------- Claude Code subscription token ----------------
+
+@case("Claude Code: subscription mode without a token gives a clear error and never reads the host login")
+def _():
+    with tempfile.TemporaryDirectory() as d:
+        old = os.environ.pop("CLAUDE_CODE_OAUTH_TOKEN", None)
+        try:
+            a = ClaudeCode({"model": "m", "auth": "subscription", "token_file": str(Path(d) / "none")})
+            try:
+                a.prepare(Path(d) / "state")
+                raise AssertionError("ran without a token")
+            except RuntimeError as e:
+                assert "claude setup-token" in str(e)
+        finally:
+            if old is not None:
+                os.environ["CLAUDE_CODE_OAUTH_TOKEN"] = old
+        src = (ROOT / "r2s" / "agents.py").read_text()
+        assert ".credentials.json" not in src
+
+
+@case("Claude Code: subscription token from a file reaches the CLI as CLAUDE_CODE_OAUTH_TOKEN, with no API key")
+def _():
+    with tempfile.TemporaryDirectory() as d:
+        tok = Path(d) / "tok"
+        tok.write_text("DUMMY-SUBSCRIPTION-TOKEN\n")
+        old = os.environ.pop("CLAUDE_CODE_OAUTH_TOKEN", None)
+        try:
+            env = ClaudeCode({"model": "m", "auth": "subscription", "token_file": str(tok)}).prepare(Path(d) / "state")
+        finally:
+            if old is not None:
+                os.environ["CLAUDE_CODE_OAUTH_TOKEN"] = old
+        assert env["CLAUDE_CODE_OAUTH_TOKEN"] == "DUMMY-SUBSCRIPTION-TOKEN" and "ANTHROPIC_API_KEY" not in env
+        assert not any(p.is_file() for p in (Path(d) / "state").rglob("*"))        # nothing with the token is written to the trial
+
+
+@case("Claude Code: launch command keeps auto permission mode and puts the prompt after '--'")
+def _():
+    a = ClaudeCode({"model": "m", "auth": "subscription"})
+    c = a.command("do the task", False)
+    assert c[c.index("--permission-mode") + 1] == "auto" and c[-2:] == ["--", "do the task"]
+    assert "--dangerously-skip-permissions" not in c and "bypassPermissions" not in c
+    a.session = "abc"
+    r = a.command("x", True)
+    assert r[r.index("--resume") + 1] == "abc" and r[-2] == "--"
+
+
+# ---------------- usage-limit messages ----------------
+
+@case("usage-limit reset times are parsed (Codex and Claude Code forms)")
+def _():
+    n = datetime(2026, 12, 1, 1, 30)
+    assert codex_reset("You've hit your usage limit. Upgrade to Pro or try again at 3:05 AM.", n) == datetime(2026, 12, 1, 3, 5)
+    assert codex_reset("try again at 1:10 AM.", n) == datetime(2026, 12, 2, 1, 10)             # already past today: tomorrow
+    assert codex_reset("usage limit, try again at Dec 3rd, 2026 9:15 AM", n) == datetime(2026, 12, 3, 9, 15)
+    assert codex_reset("try again in 2 hours 5 minutes", n) == datetime(2026, 12, 1, 3, 35)
+    assert (codex_reset("usage limit, no time given", n) - n).total_seconds() == 1800          # fallback: 30 minutes
+    assert claude_reset("Claude AI usage limit reached|1796200000", n) == datetime.fromtimestamp(1796200000)
+    assert claude_reset("You've hit your session limit · resets 6am", n) == datetime(2026, 12, 1, 6, 0)
+    assert claude_reset("weekly limit reached, resets at 11:30 pm", n) == datetime(2026, 12, 1, 23, 30)
+
+
+# ---------------- allow-list and secret scan ----------------
+
+@case("allow-list matching: exact names, dot-suffixes, no look-alikes, no IP literals")
+def _():
+    allow = ["pypi.org", ".githubusercontent.com", "chatgpt.com", ".chatgpt.com"]
+    assert host_allowed("pypi.org", allow) and host_allowed("PyPI.org.", allow)
+    assert host_allowed("raw.githubusercontent.com", allow) and host_allowed("githubusercontent.com", allow)
+    assert host_allowed("ab.chatgpt.com", allow)
+    for bad in ("evilpypi.org", "pypi.org.evil.com", "notgithubusercontent.com", "chatgpt.com.evil.io", "example.com", ""):
+        assert not host_allowed(bad, allow), bad
+    assert is_ip_literal("1.2.3.4") and is_ip_literal("[::1]") and not is_ip_literal("pypi.org")
+
+
+@case("secret scan counts token-shaped strings and ignores ordinary text")
+def _():
+    with tempfile.TemporaryDirectory() as d:
+        f = "FAKE" * 8
+        p = Path(d) / "log.txt"
+        p.write_text(f"key=sk-ant-{f}0000\nbearer eyJ{f}.eyJ{f}.{f}\n\"refresh_token\": \"{f}\"\nplain text sk-short\n")
+        q = Path(d) / "clean.txt"
+        q.write_text("nothing here: task-id, skeleton, eyJust kidding\n")
+        assert count_secrets([p]) == 3 and count_secrets([q]) == 0
+
+
+# ---------------- judge scoring ----------------
+
+@case("judge scoring: unit conversion, bounds, counts, missing, wrong kind, no expected value")
+def _():
+    from r2s.judge import compare, summarise
+    q = lambda e, u, b="10%", g="g": {"id": "x", "group": g, "expected": e, "unit": u, "error_bound": b}   # noqa: E731
+    assert compare(q(75, "cm", "5%"), {"value": 750, "unit": "mm", "status": "ok"})["ok"] is True
+    assert compare(q(75, "cm", "5%"), {"value": 0.80, "unit": "m", "status": "ok"})["ok"] is False
+    assert compare(q(2, "count", "exact"), {"value": 2, "unit": "objects", "status": "ok"})["ok"] is True
+    assert compare(q(10, "count", "exact"), {"value": 11, "unit": "", "status": "ok"})["ok"] is False
+    assert compare(q(0, "mm", "abs:5"), {"value": 0.3, "unit": "cm", "status": "ok"})["ok"] is True
+    assert compare(q(0, "mm", "abs:5"), {"value": 1, "unit": "cm", "status": "ok"})["ok"] is False
+    assert compare(q(30, "cm"), {"value": 3, "unit": "kg", "status": "ok"})["ok"] is False
+    assert compare(q(30, "cm"), {"value": None, "unit": "cm", "status": "missing"})["ok"] is False
+    assert compare(q(30, "cm"), {"value": "thirty", "unit": "cm"})["ok"] is False
+    assert compare(q(30, "cm"), None)["ok"] is False
+    assert compare(q(None, "cm"), {"value": 12, "unit": "cm", "status": "ok"})["ok"] is None
+    rows = [dict(compare(q(1, "m", g="a"), {"value": 1, "unit": "m"}), id="1"), dict(compare(q(1, "m", g="a"), {"value": 2, "unit": "m"}), id="2"),
+            dict(compare(q(1, "m", g="b"), {"value": 1, "unit": "m"}), id="3")]
+    s = summarise(rows)
+    assert s["measurements_correct"] == 2 and s["groups"] == {"a": False, "b": True} and s["scene_pass"] is False
+
+
+@case("leak check looks for token values only, not account identifiers")
+def _():
+    from r2s.agents import _token_values, find_values
+    login = {"auth_mode": "chatgpt", "tokens": {"access_token": "A" * 40, "refresh_token": "R" * 40, "account_id": "0" * 36},
+             "OPENAI_API_KEY": "K" * 40, "last_refresh": "2026-11-24T16:22:18.000000000Z"}
+    vals = set(_token_values(login))
+    assert vals == {"A" * 40, "R" * 40, "K" * 40}
+    with tempfile.TemporaryDirectory() as d:
+        a, b = Path(d) / "session.jsonl", Path(d) / "leak.log"
+        a.write_text("account " + "0" * 36)
+        b.write_text("oops " + "R" * 40)
+        hits = find_values([a, b], list(vals))
+        assert [Path(h["file"]).name for h in hits] == ["leak.log"]
+
+
+class _FakeGpus:
+    """A fake machine for cli.pick_gpu and friends. gpus: {index: [MB in use, {pid: True if ours else False}]}."""
+    def __init__(self, cli, rows, faulty=(), on_hold=None):
+        self.cli, self.faulty, self.on_hold = cli, set(faulty), on_hold
+        self.gpus = {i: [used, {i * 100 + k: False for k in range(n)}] for i, used, n in rows}
+        self.checked, self.holders, self.smi_down = [], [], False
+
+    def smi(self, cmd, **k):
+        from types import SimpleNamespace
+        if self.smi_down:
+            raise OSError("no nvidia-smi")
+        if cmd[1].startswith("--query-gpu="):
+            assert cmd[1] == "--query-gpu=index,uuid,memory.used"
+            out = "".join(f"{i}, GPU-{i:04d}, {g[0]}\n" for i, g in self.gpus.items())
+        else:
+            assert cmd[1] == "--query-compute-apps=gpu_uuid,pid"
+            out = "".join(f"GPU-{i:04d}, {pid}\n" for i, g in self.gpus.items() for pid in g[1])
+        return SimpleNamespace(stdout=out, stderr="", returncode=0)
+
+    def health(self, idx):
+        self.checked.append(idx)
+        return idx not in self.faulty
+
+    def owner(self, pid):
+        for g in self.gpus.values():
+            if pid in g[1]:
+                return g[1][pid]
+        return None
+
+    def hold(self, idx):
+        machine, pid = self, 90000 + len(self.holders)
+
+        class Holder:
+            def kill(self):
+                if pid in machine.gpus[idx][1]:
+                    del machine.gpus[idx][1][pid]
+                    machine.gpus[idx][0] -= 500
+
+            def wait(self, timeout=None):
+                return 0
+        self.gpus[idx][0] += 500
+        self.gpus[idx][1][pid] = True
+        self.holders.append(idx)
+        if self.on_hold:
+            self.on_hold(self, idx)
+        return Holder()
+
+    def join(self, idx, mb=30000):          # another user's job starts on this GPU
+        self.gpus[idx][0] += mb
+        self.gpus[idx][1][70000 + idx] = False
+
+
+def _with_fake_gpus(rows, body, faulty=(), env=None, on_hold=None, quiet=0):
+    """Run body(pick, cli, machine) where pick() is cli.pick_gpu on a fake machine.
+    rows: (index, MB in use, number of other users' compute processes on the card)."""
+    from r2s import cli
+    keep = (cli.subprocess.run, cli.gpu_healthy, cli._owner_is_me, cli._start_holder, cli.SETTLE_S, cli.QUIET_S, dict(os.environ))
+    m = _FakeGpus(cli, rows, faulty, on_hold)
+    try:
+        cli.subprocess.run, cli.gpu_healthy, cli._owner_is_me, cli._start_holder, cli.SETTLE_S, cli.QUIET_S = m.smi, m.health, m.owner, m.hold, 0, quiet
+        cli._UNHEALTHY.clear()
+        cli._EMPTY_SINCE.clear()
+        os.environ.pop("R2S_SKIP_GPUS", None)
+        os.environ.update(env or {})
+        with tempfile.TemporaryDirectory() as d:
+            try:
+                body(lambda: cli.pick_gpu(d), cli, m)
+            finally:
+                cli.release_gpus()
+    finally:
+        cli.subprocess.run, cli.gpu_healthy, cli._owner_is_me, cli._start_holder, cli.SETTLE_S, cli.QUIET_S = keep[:6]
+        cli._UNHEALTHY.clear()
+        cli._EMPTY_SINCE.clear()
+        os.environ.clear()
+        os.environ.update(keep[6])
+
+
+@case("GPU picking: only fully empty GPUs, one trial each; a faulty or skipped GPU is never used")
+def _():
+    rows = [(0, 70000, 1), (1, 300, 0), (2, 1, 0), (3, 4, 0), (4, 2500, 1)]
+
+    def body(pick, cli, m):
+        assert pick() == "3"          # GPU 2 has the least memory in use but is faulty; GPU 3 is next
+        assert pick() == ""           # GPU 1 is skipped by the environment, GPU 3 is taken, the rest are in use
+    _with_fake_gpus(rows, body, faulty={2}, env={"R2S_SKIP_GPUS": "1"})
+
+    def body2(pick, cli, m):
+        assert [pick(), pick(), pick()] == ["3", "1", ""]
+        assert m.holders == [3, 1] and len(cli._GPU_HOLDERS) == 2      # each GPU we took is marked as in use
+        assert cli.empty_gpus() == [2]                                 # so it no longer looks empty to anyone
+    _with_fake_gpus(rows, body2, faulty={2})
+
+
+@case("GPU picking: a GPU that anyone uses in part is never taken, however much memory it has free")
+def _():
+    def never(pick, cli, m):
+        assert pick() == "" and m.checked == [] and m.holders == []    # a GPU in use is not even touched
+    # 5 Dec 2026 on this server: every card in use, some with 30 to 40 GB free
+    _with_fake_gpus([(0, 69468, 1), (5, 40000, 1), (6, 49405, 2), (7, 47683, 2)], never)
+    # a small job of another user: a process is listed although little memory is in use
+    _with_fake_gpus([(4, 180, 1)], never)
+    # memory in use although no process is listed (a job inside another container)
+    _with_fake_gpus([(4, 900, 0)], never)
+    # the settings that used to allow sharing no longer exist: neither a host.json nor these variables change it
+    _with_fake_gpus([(7, 20000, 1)], never, env={"R2S_GPU_SHARE_MIN_FREE_MB": "30000", "R2S_GPU_SHARE_MAX_TRIALS": "2"})
+
+    def empty_one(pick, cli, m):
+        assert cli.empty_gpus() == [1] and [pick(), pick()] == ["1", ""]
+    _with_fake_gpus([(0, 69468, 1), (1, 3, 0), (7, 20000, 1)], empty_one)
+
+    def no_tool(pick, cli, m):        # nvidia-smi missing: no GPU, no crash
+        m.smi_down = True
+        assert cli.gpu_table() is None and cli.empty_gpus() == [] and pick() == "" and cli.only_ours(1) is None
+    _with_fake_gpus([(1, 3, 0)], no_tool)
+
+
+@case("GPU picking: a faulty GPU is checked once and then left alone for ten minutes, and its lock is given back")
+def _():
+    def body(pick, cli, m):
+        assert [pick(), pick(), pick()] == ["", "", ""] and m.checked == [2]
+        assert cli._GPU_LOCKS == [] and m.holders == []
+        cli._UNHEALTHY[2] -= 601      # ten minutes later it is looked at again
+        assert pick() == "" and m.checked == [2, 2]
+    _with_fake_gpus([(2, 1, 0), (6, 60000, 2)], body, faulty={2})
+
+
+@case("GPU picking: when another user starts on the GPU in the same moment, it is given back")
+def _():
+    def raced(pick, cli, m):          # what happened to IMG_6990 on GPU 4 on 5 Dec 2026
+        assert pick() == "" and m.holders == [4]
+        assert cli._GPU_LOCKS == [] and cli._GPU_HOLDERS == []
+        assert list(m.gpus[4][1].values()) == [False]                  # our marker is gone, their job remains
+    _with_fake_gpus([(4, 1, 0)], raced, on_hold=lambda m, idx: m.join(idx))
+
+    def raced_then_next(pick, cli, m):                                 # the next empty GPU is taken instead
+        assert pick() == "5" and m.holders == [4, 5] and len(cli._GPU_HOLDERS) == 1
+    _with_fake_gpus([(4, 1, 0), (5, 2, 0)], raced_then_next, on_hold=lambda m, idx: m.join(idx) if idx == 4 else None)
+
+    def no_marker(pick, cli, m):      # the marker cannot start (no CUDA library): the GPU must still be empty afterwards
+        cli._start_holder = lambda idx: None
+        assert pick() == "4" and cli._GPU_HOLDERS == []
+    _with_fake_gpus([(4, 1, 0)], no_marker)
+
+
+@case("GPU picking: a GPU is taken only after it has been empty for five minutes at every look")
+def _():
+    from types import SimpleNamespace
+    import time as real_time
+
+    def body(pick, cli, m):
+        clock = {"t": 1000.0}
+        keep = cli.time
+        cli.time = SimpleNamespace(time=lambda: clock["t"], sleep=lambda s: None, strftime=real_time.strftime)
+        try:
+            # what another user's jobs on GPUs 4 and 5 did on 5 Dec: one ends, the card shows empty for about two
+            # minutes, and the next one appears on it
+            picks = []
+            for _ in range(11):                    # 110 s of looking every 10 s: still too early
+                picks.append(pick())
+                clock["t"] += 10
+            assert picks == [""] * 11 and m.holders == [] and m.checked == []
+            m.join(4)                              # their next job arrives: the count starts again when it is gone
+            assert pick() == ""
+            del m.gpus[4][1][70004]
+            m.gpus[4][0] = 1
+            for _ in range(30):                    # empty at every look for 300 s
+                assert pick() == ""
+                clock["t"] += 10
+            assert pick() == "4" and m.holders == [4]
+        finally:
+            cli.time = keep
+    _with_fake_gpus([(4, 1, 0), (3, 70000, 1)], body, quiet=300)
+
+    def smi_gap(pick, cli, m):                     # nvidia-smi not answering once also restarts the count
+        clock = {"t": 0.0}
+        keep = cli.time
+        cli.time = SimpleNamespace(time=lambda: clock["t"], sleep=lambda s: None, strftime=real_time.strftime)
+        try:
+            assert pick() == ""
+            clock["t"] += 290
+            m.smi_down = True
+            assert pick() == ""
+            m.smi_down = False
+            clock["t"] += 20
+            assert pick() == ""                    # 310 s after the first look, but only 0 s without a break
+            clock["t"] += 300
+            assert pick() == "4"
+        finally:
+            cli.time = keep
+    _with_fake_gpus([(4, 1, 0)], smi_gap, quiet=300)
+
+
+@case("GPU ownership: ours alone, shared with someone, memory nobody explains, processes that just ended")
+def _():
+    def body(pick, cli, m):
+        assert cli.only_ours(1) is True                                # empty
+        m.gpus[1] = [18000, {11: True, 12: True}]
+        assert cli.only_ours(1) is True                                # our renders
+        m.gpus[1][1][13] = False
+        assert cli.only_ours(1) is False                               # someone else joined
+        m.gpus[1] = [18000, {}]
+        assert cli.only_ours(1) is False                               # memory in use, no process listed
+        m.gpus[1] = [200, {}]
+        assert cli.only_ours(1) is True
+        assert cli.only_ours(9) is None                                # no such GPU
+    _with_fake_gpus([(1, 3, 0)], body)
+
+
+@case("GPU after a long pause: kept while it is still ours alone, given back and replaced when someone else is on it")
+def _():
+    from types import SimpleNamespace
+
+    def trial(d, gpu):
+        t = SimpleNamespace(cfg={"gpu": gpu}, dir=Path(d) / "job" / "t1", _abort=None, lines=[], cfg_path=Path(d) / "trial.json")
+        t.log = t.lines.append
+        return t
+
+    def still_ours(pick, cli, m):
+        assert pick() == "3"
+        with tempfile.TemporaryDirectory() as d:
+            t = trial(d, "3")
+            cli.keep_gpu_empty(t)
+            assert t.cfg["gpu"] == "3" and t.lines == [] and len(cli._GPU_LOCKS) == 1 and len(cli._GPU_HOLDERS) == 1
+    _with_fake_gpus([(3, 1, 0), (5, 2, 0)], still_ours)
+
+    def taken(pick, cli, m):                       # someone started on GPU 3 during the pause; GPU 5 is empty
+        assert pick() == "3"
+        m.join(3)
+        with tempfile.TemporaryDirectory() as d:
+            t = trial(d, "3")
+            cli.keep_gpu_empty(t)
+            assert t.cfg["gpu"] == "5" and json.loads(t.cfg_path.read_text())["gpu"] == "5" and len(t.lines) == 2
+            assert len(cli._GPU_LOCKS) == 1 and len(cli._GPU_HOLDERS) == 1 and list(m.gpus[3][1].values()) == [False]
+    _with_fake_gpus([(3, 1, 0), (5, 2, 0)], taken)
+
+    def nothing_empty(pick, cli, m):               # no empty GPU: it waits, and a stop request ends the wait
+        with tempfile.TemporaryDirectory() as d:
+            t = trial(d, "3")
+            keep_sleep = cli.time.sleep
+            cli.time.sleep = lambda s: setattr(t, "_abort", "aborted")
+            try:
+                cli.keep_gpu_empty(t)
+            finally:
+                cli.time.sleep = keep_sleep
+            assert t.cfg["gpu"] == "3" and t._abort == "aborted" and cli._GPU_LOCKS == []
+    _with_fake_gpus([(3, 30000, 1)], nothing_empty)
+
+
+@case("GPU guard: a run is stopped, with a note, when someone else lands on its GPU; not on one odd reading")
+def _():
+    from types import SimpleNamespace
+
+    def run_guard(cli, m, d, script, rounds=8):
+        """Drive the guard's loop by hand: script[i] runs before check i."""
+        t = SimpleNamespace(cfg={"gpu": "3"}, dir=Path(d), _abort=None, lines=[])
+        t.log = t.lines.append
+        keep = (cli.time.sleep, cli.threading.Thread)
+        step = {"n": 0}
+
+        def fake_sleep(s):
+            if step["n"] >= rounds:
+                raise SystemExit
+            if step["n"] < len(script) and script[step["n"]]:
+                script[step["n"]]()
+            step["n"] += 1
+
+        class Inline:
+            def __init__(self, target, daemon):
+                self.target = target
+
+            def start(self):
+                try:
+                    self.target()
+                except SystemExit:
+                    pass
+        cli.time.sleep, cli.threading.Thread = fake_sleep, Inline
+        try:
+            cli.guard_gpu(t, every=0)
+        finally:
+            cli.time.sleep, cli.threading.Thread = keep
+        return t
+
+    def joined(pick, cli, m):
+        assert pick() == "3"
+        with tempfile.TemporaryDirectory() as d:
+            t = run_guard(cli, m, d, [None, None, lambda: m.join(3)])
+            assert t._abort == "aborted" and (Path(d) / "gpu-vacated").exists() and len(t.lines) == 1
+    _with_fake_gpus([(3, 1, 0)], joined)
+
+    def quiet(pick, cli, m):                       # nobody joins: never stopped
+        assert pick() == "3"
+        with tempfile.TemporaryDirectory() as d:
+            t = run_guard(cli, m, d, [])
+            assert t._abort is None and not (Path(d) / "gpu-vacated").exists()
+    _with_fake_gpus([(3, 1, 0)], quiet)
+
+    def one_odd_reading(pick, cli, m):             # a single bad reading, then normal again: not stopped
+        assert pick() == "3"
+        with tempfile.TemporaryDirectory() as d:
+            t = run_guard(cli, m, d, [lambda: m.join(3), lambda: (m.gpus[3][1].pop(70003), m.gpus[3].__setitem__(0, 500))])
+            assert t._abort is None
+    _with_fake_gpus([(3, 1, 0)], one_odd_reading)
+
+    def smi_down(pick, cli, m):                    # nvidia-smi not answering is not a reason to stop a run
+        assert pick() == "3"
+        with tempfile.TemporaryDirectory() as d:
+            t = run_guard(cli, m, d, [lambda: setattr(m, "smi_down", True)])
+            assert t._abort is None
+    _with_fake_gpus([(3, 1, 0)], smi_down)
+
+
+ok = sum(1 for _, good, _ in results if good)
+for name, good, why in results:
+    print(("PASS " if good else "FAIL ") + name + ("" if good else f"   [{why}]"))
+print(f"{ok} of {len(results)} unit tests passed")
+(ROOT / "tests" / "results-units.json").write_text(json.dumps([{"test": n, "ok": g, "why": w} for n, g, w in results], indent=1))
+sys.exit(0 if ok == len(results) else 1)

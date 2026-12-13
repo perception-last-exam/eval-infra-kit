@@ -1,0 +1,69 @@
+{
+ "id": "recon-IMG_6989-blender",
+ "instruction": "instruction.md",
+ "input_dir": "input",
+ "stage": [
+  "input.mp4"
+ ],
+ "outputs": [
+  "output"
+ ],
+ "gpu": true,
+ "network": {
+  "profile": "installs",
+  "extra_hosts": []
+ },
+ "limits": {
+  "wall_clock_s": 21600,
+  "disk_mb": 40000,
+  "memory_mb": 64000,
+  "cpus": 16,
+  "pids": 8192
+ },
+ "verifier": {
+  "dir": "verifier",
+  "gt_dir": "gt",
+  "cmd": [
+   "bash",
+   "/verifier/run.sh"
+  ],
+  "timeout_s": 2400,
+  "gpu": false,
+  "memory_mb": 32000,
+  "cpus": 8,
+  "needs_task_input": true
+ },
+ "source": {
+  "scene": "IMG_6989",
+  "variant": "blender",
+  "baseline_round": "round2j",
+  "prompt_sha256": "86e25bc3fc52a0f2a42a1152ae610d549be62794ea4cc97afadf30d79f3779f2",
+  "input": {
+   "width": 720,
+   "height": 1280,
+   "fps": 30,
+   "n_frames": 764,
+   "hdr_tonemapped": false
+  },
+  "bound": "the robot arm and the lab workbench it is mounted on, everything on top of the workbench and on the shelf underneath it, and all the surrounding walls and surfaces"
+ },
+ "required": [
+  {
+   "name": "the scene file",
+   "glob": "output/*.blend"
+  },
+  {
+   "name": "manifest.json",
+   "glob": "output/manifest.json"
+  },
+  {
+   "name": "camera.json",
+   "glob": "output/camera.json"
+  },
+  {
+   "name": "render.mp4",
+   "glob": "output/render.mp4"
+  }
+ ],
+ "incomplete_nudges": 2
+}

@@ -15,7 +15,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from r2s.backends import pids_with_tag  # noqa: E402
+from r2s.backends import pids_with_tag as _pids_with_tag  # noqa: E402
+from r2s.trial import trial_tag  # noqa: E402
 
 PY = sys.executable
 ap = argparse.ArgumentParser()
@@ -24,6 +25,7 @@ ap.add_argument("--model", required=True)
 ap.add_argument("--effort", default="low")
 ap.add_argument("--auth", default="subscription")
 ap.add_argument("--task", default="tasks/smoke-table")
+ap.add_argument("--agent-cfg", default="", help="JSON passed through to the agent settings, e.g. a workspace_id")
 ap.add_argument("tests", nargs="*")
 A = ap.parse_args()
 JOB = f"agents-{A.agent}-" + time.strftime("%m%d-%H%M%S")
@@ -32,6 +34,8 @@ JOB = f"agents-{A.agent}-" + time.strftime("%m%d-%H%M%S")
 def start(trial, wait=True):
     argv = [PY, "-m", "r2s", "run", "--task", A.task, "--agent", A.agent, "--model", A.model, "--effort", A.effort,
             "--auth", A.auth, "--job", JOB, "--trial", trial, "--gpu", "auto", "--quiet", "--cfg", json.dumps({"watch_interval_s": 3})]
+    if A.agent_cfg:
+        argv += ["--agent-cfg", A.agent_cfg]
     if wait:
         return subprocess.run(argv, cwd=ROOT, capture_output=True, text=True)
     return subprocess.Popen(argv, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True)
@@ -39,6 +43,10 @@ def start(trial, wait=True):
 
 def tdir(t):
     return ROOT / "jobs" / JOB / t
+
+
+def pids_with_tag(trial):
+    return _pids_with_tag(trial_tag(tdir(trial)))
 
 
 def row(t):

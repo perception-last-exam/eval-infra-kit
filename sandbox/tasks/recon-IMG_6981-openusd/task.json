@@ -1,0 +1,69 @@
+{
+ "id": "recon-IMG_6981-openusd",
+ "instruction": "instruction.md",
+ "input_dir": "input",
+ "stage": [
+  "input.mp4"
+ ],
+ "outputs": [
+  "output"
+ ],
+ "gpu": true,
+ "network": {
+  "profile": "installs",
+  "extra_hosts": []
+ },
+ "limits": {
+  "wall_clock_s": 21600,
+  "disk_mb": 40000,
+  "memory_mb": 64000,
+  "cpus": 16,
+  "pids": 8192
+ },
+ "verifier": {
+  "dir": "verifier",
+  "gt_dir": "gt",
+  "cmd": [
+   "bash",
+   "/verifier/run.sh"
+  ],
+  "timeout_s": 2400,
+  "gpu": false,
+  "memory_mb": 32000,
+  "cpus": 8,
+  "needs_task_input": true
+ },
+ "source": {
+  "scene": "IMG_6981",
+  "variant": "openusd",
+  "baseline_round": "round2l",
+  "prompt_sha256": "4da0a68321501bc5d7ac6cfb82b990c9580fd07e8f97cf58a5fd51547cd5b5b7",
+  "input": {
+   "width": 720,
+   "height": 1280,
+   "fps": 30,
+   "n_frames": 768,
+   "hdr_tonemapped": false
+  },
+  "bound": "the grey steel storage cabinet with its two open doors, every yellow bin on its shelves and on its doors and everything inside the bins, everything on top of the cabinet, and all the surrounding walls and surfaces"
+ },
+ "required": [
+  {
+   "name": "the scene file",
+   "glob": "output/*.usd*"
+  },
+  {
+   "name": "manifest.json",
+   "glob": "output/manifest.json"
+  },
+  {
+   "name": "camera.json",
+   "glob": "output/camera.json"
+  },
+  {
+   "name": "render.mp4",
+   "glob": "output/render.mp4"
+  }
+ ],
+ "incomplete_nudges": 2
+}

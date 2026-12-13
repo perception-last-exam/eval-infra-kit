@@ -1,0 +1,112 @@
+[
+ {
+  "test": "Codex: a login older than 7.5 days is refused before anything is copied",
+  "ok": true,
+  "why": ""
+ },
+ {
+  "test": "Codex: login is copied in with mode 600 and removed afterwards; host file untouched",
+  "ok": true,
+  "why": ""
+ },
+ {
+  "test": "Codex: a login refreshed inside the container is handed back to the host, with a backup",
+  "ok": true,
+  "why": ""
+ },
+ {
+  "test": "Codex: if the host login also changed, the host copy is kept and the conflict is reported",
+  "ok": true,
+  "why": ""
+ },
+ {
+  "test": "Codex: no login file gives a clear error",
+  "ok": true,
+  "why": ""
+ },
+ {
+  "test": "Codex: per-trial config keeps the CLI's own sandbox on",
+  "ok": true,
+  "why": ""
+ },
+ {
+  "test": "Claude Code: subscription mode without a token gives a clear error and never reads the host login",
+  "ok": true,
+  "why": ""
+ },
+ {
+  "test": "Claude Code: subscription token from a file reaches the CLI as CLAUDE_CODE_OAUTH_TOKEN, with no API key",
+  "ok": true,
+  "why": ""
+ },
+ {
+  "test": "Claude Code: launch command keeps auto permission mode and puts the prompt after '--'",
+  "ok": true,
+  "why": ""
+ },
+ {
+  "test": "usage-limit reset times are parsed (Codex and Claude Code forms)",
+  "ok": true,
+  "why": ""
+ },
+ {
+  "test": "allow-list matching: exact names, dot-suffixes, no look-alikes, no IP literals",
+  "ok": true,
+  "why": ""
+ },
+ {
+  "test": "secret scan counts token-shaped strings and ignores ordinary text",
+  "ok": true,
+  "why": ""
+ },
+ {
+  "test": "judge scoring: unit conversion, bounds, counts, missing, wrong kind, no expected value",
+  "ok": true,
+  "why": ""
+ },
+ {
+  "test": "leak check looks for token values only, not account identifiers",
+  "ok": true,
+  "why": ""
+ },
+ {
+  "test": "GPU picking: only fully empty GPUs, one trial each; a faulty or skipped GPU is never used",
+  "ok": true,
+  "why": ""
+ },
+ {
+  "test": "GPU picking: a GPU that anyone uses in part is never taken, however much memory it has free",
+  "ok": true,
+  "why": ""
+ },
+ {
+  "test": "GPU picking: a faulty GPU is checked once and then left alone for ten minutes, and its lock is given back",
+  "ok": true,
+  "why": ""
+ },
+ {
+  "test": "GPU picking: when another user starts on the GPU in the same moment, it is given back",
+  "ok": true,
+  "why": ""
+ },
+ {
+  "test": "GPU picking: a GPU is taken only after it has been empty for five minutes at every look",
+  "ok": true,
+  "why": ""
+ },
+ {
+  "test": "GPU ownership: ours alone, shared with someone, memory nobody explains, processes that just ended",
+  "ok": true,
+  "why": ""
+ },
+ {
+  "test": "GPU after a long pause: kept while it is still ours alone, given back and replaced when someone else is on it",
+  "ok": true,
+  "why": ""
+ },
+ {
+  "test": "GPU guard: a run is stopped, with a note, when someone else lands on its GPU; not on one odd reading",
+  "ok": true,
+  "why": ""
+ }
+]
