@@ -258,13 +258,16 @@ class Trial:
         env = dict(os.environ, R2S_METER_KEY=key, R2S_METER_HEADERS=json.dumps(headers))
         proc = subprocess.Popen(argv, cwd=str(ROOT), env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                                 stderr=open(self.dir / "logs" / "meter.stderr", "a"))
-        for _ in range(100):
+        deadline = time.time() + float(self.cfg.get("proxy_start_s", 30))      # as for the egress proxy, below
+        while time.time() < deadline:
             if sock.exists():
                 self._meter = proc
                 return proc
+            if proc.poll() is not None:
+                break
             time.sleep(0.05)
         proc.kill()
-        raise RuntimeError("model meter did not start")
+        raise RuntimeError(f"model meter did not start (exit {proc.poll()}; see logs/meter.stderr)")
 
     def meter_state(self):
         p = self.dir / "net" / "meter.json"
@@ -298,13 +301,18 @@ class Trial:
         proc = subprocess.Popen([sys.executable, "-m", "r2s.egress", "--sock", str(sock), "--log", str(net / "egress.jsonl"),
                                  "--allow", ",".join(allow)], cwd=str(ROOT), stdin=subprocess.DEVNULL,
                                 stdout=subprocess.DEVNULL, stderr=open(self.dir / "logs" / "egress.stderr", "a"))
-        for _ in range(100):
+        # A fresh Python can take several seconds to start on a loaded host (8 trials starting at once on a shared
+        # server lost ~5% of a 200-trial soak to the old 5 s wait). Wait up to 30 s, but stop at once if it died.
+        deadline = time.time() + float(self.cfg.get("proxy_start_s", 30))
+        while time.time() < deadline:
             if sock.exists():
                 self._proxy = proc
                 return proc
+            if proc.poll() is not None:
+                break
             time.sleep(0.05)
         proc.kill()
-        raise RuntimeError("egress proxy did not start")
+        raise RuntimeError(f"egress proxy did not start (exit {proc.poll()}; see logs/egress.stderr)")
 
     def _watch(self, proc, spec, t0, stop_evt, verdict):
         """Stops the container when the time or disk budget is used up, or on abort."""
