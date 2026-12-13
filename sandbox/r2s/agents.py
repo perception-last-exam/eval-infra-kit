@@ -549,8 +549,9 @@ class Antigravity(Agent):
         home.mkdir(parents=True, exist_ok=True)
         urls = self.cfg.get("sandbox_urls")
         if urls is None:
-            urls = ["pypi.org", "files.pythonhosted.org", "github.com", "codeload.github.com", "githubusercontent.com",
-                    "huggingface.co", "hf.co", "download.pytorch.org", "download.blender.org"]
+            # same hosts as the "installs" profile in trial.py (no model downloads, 2026-12-12); keep the two in step
+            urls = ["pypi.org", "files.pythonhosted.org", "github.com", "codeload.github.com", "raw.githubusercontent.com",
+                    "download.blender.org"]
         # What the CLI's sandbox shows to commands beyond the workspace. Blender and the GPU libraries that
         # Apptainer adds live outside the folders it mounts by default.
         ro = self.cfg.get("sandbox_read", ["/task", "/opt/blender", "/.singularity.d"])

@@ -23,6 +23,8 @@ adds and corrects its part.
 | 2026-12-12 | Scored runs: **both** billing modes. Our runs on subscriptions with the time cap as budget (plan, CLI version, model, effort recorded per row); a metered API-key path (`r2s/meter.py`) for outside labs. | Bryan |
 | 2026-12-12 | Network for scored runs: the **installs** profile (model host plus PyPI, GitHub, Hugging Face, PyTorch, Blender), every request logged and checked afterwards. Not model-host-only. | Bryan |
 | 2026-12-12 | Ownership and process as above. | Bryan |
+| 2026-12-12 | **No model downloads.** Agents may not download pretrained models or weights: the installs profile drops Hugging Face, GitHub release files and LFS objects (GitHub keeps git, archives and raw files) and download.pytorch.org; the recon prompts no longer name pretrained models (Vision line: COLMAP, GLOMAP, pycolmap, OpenMVS; nerfstudio, gsplat). `tools/weight_audit.py` flags weight files a package might still bring. Test: `t_no_model_hosts`. | Bryan |
+| open | Preinstall and pin a package set (one shared list for both images, bumped per benchmark version; agents may still install other versions in their own environment). Bryan is weighing it. | Bryan |
 | open | Scoring: measuring scripts vs agent judge. Bryan will come back to it. | Bryan |
 | open | Release split (public set, who runs the test set). Later. | Bryan |
 

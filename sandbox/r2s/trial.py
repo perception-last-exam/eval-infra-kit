@@ -35,8 +35,11 @@ ROOT = Path(__file__).resolve().parent.parent
 PROFILES = {
     "none": [],
     "model": [],     # only the agent's own model hosts
-    "installs": ["pypi.org", "files.pythonhosted.org", "github.com", "codeload.github.com", ".githubusercontent.com",
-                 "huggingface.co", ".huggingface.co", ".hf.co", "download.pytorch.org", "download.blender.org"],
+    # No model downloads (Bryan, 2026-12-12): no Hugging Face; GitHub for source only (git, archives, raw files),
+    # so release files and LFS objects are refused; no download.pytorch.org (it also serves torch-hub weights;
+    # PyTorch itself installs from PyPI). PyPI can still carry weights inside a package: see tools/weight_audit.py.
+    "installs": ["pypi.org", "files.pythonhosted.org", "github.com", "codeload.github.com", "raw.githubusercontent.com",
+                 "download.blender.org"],
 }
 DEFAULT_LIMITS = {"wall_clock_s": 3600, "disk_mb": 20000, "memory_mb": 32000, "cpus": 8, "pids": 4096,
                   # max_attempts counts attempts in which the agent worked; an attempt that ended on a usage limit

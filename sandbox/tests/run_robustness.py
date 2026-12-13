@@ -539,6 +539,19 @@ def t_same_name_two_jobs():
     shutil.rmtree(JOBS / (JOB + "-b"), ignore_errors=True)
     return bool(ok), {"long_trial_exit": a and a["exit_reason"], "long_trial_rc": a and a["attempts"][0]["rc"], "other_trial_score": b and b["score"]}
 
+def t_no_model_hosts():
+    """No model downloads (2026-12-12): the proxy refuses Hugging Face, GitHub release/LFS files and
+    download.pytorch.org, and still lets package installs through. No model usage, no GPU."""
+    run_cmd("model_hosts.sh", "modelhosts")
+    r, p = row("modelhosts"), probe("modelhosts")
+    ok_allowed = all(v.startswith("HTTP/1.1 200") for v in p["allowed"].values())
+    ok_blocked = all(v.startswith("HTTP/1.1 403") for v in p["blocked"].values())
+    ok = (r and r["state"] == "scored" and ok_allowed and ok_blocked and p["curl_pypi"] == "200"
+          and p["curl_huggingface"] != "200" and p["curl_pytorch_weights"] != "200")
+    return bool(ok), {"allowed": p["allowed"], "blocked": p["blocked"], "curl_pypi": p["curl_pypi"],
+                      "curl_huggingface": p["curl_huggingface"], "curl_pytorch_weights": p["curl_pytorch_weights"]}
+
+
 def t_no_provider_web_search():
     """Provider-side web search runs on the vendor's servers through an allowed model host, so the egress
     proxy cannot see it. Both CLIs must be configured with it off. No model call."""
@@ -840,6 +853,7 @@ TESTS = [("ok agent scores 1", t_ok), ("no-op agent scores 0", t_nop), ("isolati
          ("same trial name in two jobs at once: neither kills the other", t_same_name_two_jobs),
 
          ("weekly usage limit: waits until the named day, and waits do not use attempts", t_usage_limit_weekly),
+         ("no model downloads: weight hosts refused, package hosts allowed", t_no_model_hosts),
          ("provider-side web search is off in both CLIs", t_no_provider_web_search),
          ("model meter: key swap, budget, abandoned replies, restart", t_meter_unit),
          ("Claude Code metered: no key in the container, counts match", t_meter_claude),
