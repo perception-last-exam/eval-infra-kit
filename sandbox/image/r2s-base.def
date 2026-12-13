@@ -22,7 +22,11 @@ From: ubuntu@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e0792
 
 %post
     set -e
+    # NEVER touch /tmp here: during `apptainer build` the %post section sees the BUILD HOST's /tmp (bound in), so
+    # a cleanup like `rm -rf /tmp/*` deletes the builder's own files on the host (it did, 2026-12-13). Downloads go
+    # to a folder inside the image instead.
     export DEBIAN_FRONTEND=noninteractive
+    B=/opt/r2s-build && mkdir -p $B
     BLENDER_VERSION=4.5.3
     BLENDER_SHA256=975c58fcb244273838534bba771e64ad87739216b0f9b39a888531a49a72d845
     APT_SNAPSHOT=20261201T000000Z
@@ -41,9 +45,9 @@ From: ubuntu@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e0792
         libx11-6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libice6 \
         libgl1 libegl1 libglib2.0-0 libgomp1 >/dev/null
     # Blender: the release tarball, checked against its published sha256; the build fails on a mismatch.
-    curl -fsSL "https://download.blender.org/release/Blender4.5/blender-${BLENDER_VERSION}-linux-x64.tar.xz" -o /tmp/blender.tar.xz
-    echo "${BLENDER_SHA256}  /tmp/blender.tar.xz" | sha256sum -c -
-    mkdir -p /opt/blender && tar -xJf /tmp/blender.tar.xz -C /opt/blender --strip-components=1 && rm /tmp/blender.tar.xz
+    curl -fsSL "https://download.blender.org/release/Blender4.5/blender-${BLENDER_VERSION}-linux-x64.tar.xz" -o $B/blender.tar.xz
+    echo "${BLENDER_SHA256}  $B/blender.tar.xz" | sha256sum -c -
+    mkdir -p /opt/blender && tar -xJf $B/blender.tar.xz -C /opt/blender --strip-components=1
     ln -sf /opt/blender/blender /usr/local/bin/blender
     # System Python 3.12: exactly the lock (hashes required, nothing resolved at build time).
     python3 -m pip install --quiet --no-cache-dir --break-system-packages --require-hashes --no-deps \
@@ -58,7 +62,7 @@ From: ubuntu@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e0792
     printf '[global]\nbreak-system-packages = true\nuser = true\ndisable-pip-version-check = true\n' > /etc/pip.conf
     # Mount points used by the runner (agent and verifier containers).
     mkdir -p /work /task /opt/state /opt/agents /opt/r2s /opt/probes /run/r2s /home/agent /gt /submission /verifier /out
-    rm -rf /var/lib/apt/lists/* /root/.cache /tmp/*
+    rm -rf /var/lib/apt/lists/* /root/.cache "$B"
 
 %environment
     export LC_ALL=C.UTF-8
