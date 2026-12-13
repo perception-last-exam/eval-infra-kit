@@ -24,9 +24,11 @@ os.environ.setdefault("R2S_GPU_QUIET_S", "20")
 
 
 def empty_gpus():
-    """GPUs nobody is using now, by the same memory threshold as cli.EMPTY_MB."""
+    """GPUs nobody is using now, by the same memory threshold as cli.EMPTY_MB, leaving out R2S_SKIP_GPUS like the
+    runner does (on a shared server the tests may be given one card only)."""
+    skip = set(filter(None, os.environ.get("R2S_SKIP_GPUS", "").split(",")))
     out = subprocess.run(["nvidia-smi", "--query-gpu=index,memory.used", "--format=csv,noheader,nounits"], capture_output=True, text=True).stdout
-    return [i.strip() for i, m in (line.split(",") for line in out.strip().splitlines()) if int(m) <= 500]
+    return [i.strip() for i, m in (line.split(",") for line in out.strip().splitlines()) if int(m) <= 500 and i.strip() not in skip]
 
 PY = sys.executable
 BACKEND = os.environ.get("R2S_BACKEND", "apptainer")
