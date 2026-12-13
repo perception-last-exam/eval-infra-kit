@@ -166,6 +166,9 @@ class ApptainerBackend(Backend):
                                                            "DBUS_SESSION_BUS_ADDRESS", "APPTAINER_CACHEDIR", "APPTAINER_TMPDIR")}
         inner = dict(spec.env)
         inner["R2S_TRIAL"] = spec.name
+        # Apptainer passes the host's /etc/localtime through; Docker containers run on UTC. Use UTC here too,
+        # so an agent sees the same clock on both back ends (ALIGNMENT.md item 14).
+        inner.setdefault("TZ", "UTC")
         if spec.gpu != "":
             inner["CUDA_VISIBLE_DEVICES"] = spec.gpu
             inner["R2S_GPU"] = spec.gpu                 # the host GPU index, same name on every back end
