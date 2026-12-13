@@ -37,7 +37,7 @@
   "scene": "IMG_6995",
   "variant": "openusd",
   "baseline_round": "round2l",
-  "prompt_sha256": "2f108c2905c365db830909eaced540dc3b186fd0ffcc9c859020efb3e266c257",
+  "prompt_sha256": "7f7a83d5e6f7268035e14ee9f9b621d1c2a12c73fdf5a677ce9f8830fca33db8",
   "input": {
    "width": 720,
    "height": 1280,
@@ -48,7 +48,8 @@
   "bound": "the wooden tabletop and everything on it: the black small-parts drawer cabinet with all its drawers and their contents, the bowl on top of it, the breadboard electronics assembly with its black mounting plate and all its wires, the cables and other loose items, and all the surrounding walls and surfaces",
   "base_prompt_sha256": "0abaaf0a9f766c0c6824ccee07b280cd523501c3cb55e2801ecf0642ba469893",
   "prompt_changes": [
-   "pretrained models removed from the Vision line (Bryan, 2026-12-12: no model downloads)"
+   "pretrained models removed from the Vision line (Bryan, 2026-12-12: no model downloads)",
+   "Internet rule: \"Do not download pretrained models or model weights.\" (Bryan, 2026-12-12)"
   ]
  },
  "required": [

@@ -37,7 +37,7 @@
   "scene": "IMG_6990",
   "variant": "blender",
   "baseline_round": "round2j",
-  "prompt_sha256": "8a655ba67c75eab8293bddbac2364228be42ce09bc899645e965430088468ae9",
+  "prompt_sha256": "7e4c2e3356e613261b486c2dc6494b13fe15677cd7d4f46fd52611b7186d4136",
   "input": {
    "width": 720,
    "height": 1280,
@@ -54,7 +54,8 @@
   },
   "base_prompt_sha256": "59d61a67473fbfbdf8d6855355e2fe8ace1163c94002d1baac5864df2f4b2ac0",
   "prompt_changes": [
-   "pretrained models removed from the Vision line (Bryan, 2026-12-12: no model downloads)"
+   "pretrained models removed from the Vision line (Bryan, 2026-12-12: no model downloads)",
+   "Internet rule: \"Do not download pretrained models or model weights.\" (Bryan, 2026-12-12)"
   ]
  },
  "required": [

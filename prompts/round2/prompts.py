@@ -34,7 +34,7 @@ VARIANTS = ("blender", "openusd", "any")
 # decided ones stay switchable with --option.
 OPTIONS = {
     "up": ("axis", "vector"),        # decided 2026-11-03: axis (one world axis points up; origin/orientation free)
-    "tools": ("open", "graphics"),   # decided 2026-11-03: open (any software incl. SfM and pretrained vision)
+    "tools": ("open", "graphics"),   # decided 2026-11-03: open (any software incl. SfM); since 2026-12-12 no pretrained models
     "web": ("off", "lookup"),        # decided 2026-11-03: off (internet for installs and docs only)
     "parts": ("lenient", "strict"),  # OPEN, tested both ways: unmodelled part -> locate on object | -> missing
     "som": ("no", "yes"),            # two judge versions, both kept: without / with a set-of-mark image

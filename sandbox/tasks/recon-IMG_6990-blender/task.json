@@ -37,7 +37,7 @@
   "scene": "IMG_6990",
   "variant": "blender",
   "baseline_round": "round2j",
-  "prompt_sha256": "d8cabe25c4c7a47b2a3d6482dbf69894126388b7db495fe11491e4b43f4e49a8",
+  "prompt_sha256": "5405c73c29c5df3b5bec161db8d10412533e9774f5c5425061a17cac5cbbf76e",
   "input": {
    "width": 720,
    "height": 1280,
@@ -48,7 +48,8 @@
   "bound": "the humanoid robot and the chair it sits in, the walker, the yellow scaffold and everything hanging from it, everything on the floor around them, and all the surrounding walls and surfaces",
   "base_prompt_sha256": "8837626331bc901f26e3fe5d73c496003de835390068318fdf75d2fb8cf01a45",
   "prompt_changes": [
-   "pretrained models removed from the Vision line (Bryan, 2026-12-12: no model downloads)"
+   "pretrained models removed from the Vision line (Bryan, 2026-12-12: no model downloads)",
+   "Internet rule: \"Do not download pretrained models or model weights.\" (Bryan, 2026-12-12)"
   ]
  },
  "required": [

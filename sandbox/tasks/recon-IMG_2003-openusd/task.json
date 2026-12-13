@@ -37,7 +37,7 @@
   "scene": "IMG_2003",
   "variant": "openusd",
   "baseline_round": "round2i",
-  "prompt_sha256": "8ca1887298303122cd18c723b040feb37ff9709dc3f8741462206e79c598e0f9",
+  "prompt_sha256": "d55d90c120eae0ba4c8a959421a69f3447cd36455a2463bc05d74395d0f385c6",
   "input": {
    "width": 1080,
    "height": 1920,
@@ -48,7 +48,8 @@
   "bound": "the kitchen countertop and stove, everything on top of them, and all the surrounding walls and surfaces",
   "base_prompt_sha256": "5fdd0e8cc8850fd6e4eefe1ec52c5459640bdcc9d692daecd10b50e344895b95",
   "prompt_changes": [
-   "pretrained models removed from the Vision line (Bryan, 2026-12-12: no model downloads)"
+   "pretrained models removed from the Vision line (Bryan, 2026-12-12: no model downloads)",
+   "Internet rule: \"Do not download pretrained models or model weights.\" (Bryan, 2026-12-12)"
   ]
  },
  "required": [

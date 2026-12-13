@@ -266,7 +266,7 @@ Use whatever helps, and install what is missing, preferably into a virtual envir
 - **Video and images:** FFmpeg, FFprobe, ImageMagick, OpenCV, Pillow, imageio, PyAV.
 - **Numerics and simulation:** NumPy, SciPy, PyTorch, scikit-image, Taichi, NVIDIA Warp, Genesis, MuJoCo, PyBullet, Blender physics (rigid body, cloth, Mantaflow fluids).
 ::: tools=open
-- **Vision:** COLMAP, GLOMAP, pycolmap, hloc, OpenMVS; VGGT, MASt3R, DUSt3R; Depth Anything, MoGe, UniDepth; SAM 2, Grounding DINO; CoTracker, RAFT; nerfstudio, gsplat.
+- **Vision:** COLMAP, GLOMAP, pycolmap, OpenMVS; nerfstudio, gsplat.
 :::
 ::: tools=graphics
 - **Not allowed:** pretrained perception models (depth, segmentation, tracking, feed-forward 3D reconstruction such as VGGT or DUSt3R) and photogrammetry or structure-from-motion packages (COLMAP, GLOMAP, OpenMVS, nerfstudio). Classic computer vision you write yourself, e.g. with OpenCV, is fine.
@@ -276,10 +276,10 @@ Use whatever helps, and install what is missing, preferably into a virtual envir
 
 - **One source of information.** `input.mp4` is your only source of information about this scene. Work inside this folder, and do not read files elsewhere on this machine except installed software and its documentation.
 ::: web=off
-- **Internet.** Use it only to install software and read documentation. Never look up the objects in this scene, their products or their specifications.
+- **Internet.** Use it only to install software and read documentation. Never look up the objects in this scene, their products or their specifications. Do not download pretrained models or model weights.
 :::
 ::: web=lookup
-- **Internet.** Use it freely, including to identify products in the scene and look up their specifications.
+- **Internet.** Use it freely, including to identify products in the scene and look up their specifications. Do not download pretrained models or model weights.
 :::
 - **Work alone.** Nobody will answer questions, so make reasonable assumptions, write them in NOTES.md, and keep going until you are done.
 - **Before finishing:**

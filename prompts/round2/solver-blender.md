@@ -145,12 +145,12 @@ Use whatever helps, and install what is missing, preferably into a virtual envir
 - **3D and rendering:** Blender (`bpy`, `bmesh`, `mathutils`; headless: `blender --background --python script.py`); OpenUSD (`usd-core`: `pxr.Usd`, `UsdGeom`, `UsdPhysics`, `UsdShade`; `usdcat`, `usdchecker`, `usdrecord`); trimesh, Open3D, PyMeshLab, manifold3d, PyVista, Polyscope, Mitsuba 3, pyrender.
 - **Video and images:** FFmpeg, FFprobe, ImageMagick, OpenCV, Pillow, imageio, PyAV.
 - **Numerics and simulation:** NumPy, SciPy, PyTorch, scikit-image, Taichi, NVIDIA Warp, Genesis, MuJoCo, PyBullet, Blender physics (rigid body, cloth, Mantaflow fluids).
-- **Vision:** COLMAP, GLOMAP, pycolmap, hloc, OpenMVS; VGGT, MASt3R, DUSt3R; Depth Anything, MoGe, UniDepth; SAM 2, Grounding DINO; CoTracker, RAFT; nerfstudio, gsplat.
+- **Vision:** COLMAP, GLOMAP, pycolmap, OpenMVS; nerfstudio, gsplat.
 
 ## Rules
 
 - **One source of information.** `input.mp4` is your only source of information about this scene. Work inside this folder, and do not read files elsewhere on this machine except installed software and its documentation.
-- **Internet.** Use it only to install software and read documentation. Never look up the objects in this scene, their products or their specifications.
+- **Internet.** Use it only to install software and read documentation. Never look up the objects in this scene, their products or their specifications. Do not download pretrained models or model weights.
 - **Work alone.** Nobody will answer questions, so make reasonable assumptions, write them in NOTES.md, and keep going until you are done.
 - **Before finishing:**
   - compare renders of your scene against video frames from across the whole video, and fix what disagrees, allowing for the deliberate exclusion of real people and human body parts;

@@ -37,7 +37,7 @@
   "scene": "IMG_6981",
   "variant": "openusd",
   "baseline_round": "round2l",
-  "prompt_sha256": "dcc15bcb48da53c8f30594dcfd0a5f731c15f3c6a6ec8c6e915f30da95273499",
+  "prompt_sha256": "1095aa5daf5845bf22aeab7513d6122165b4a300ba6c5a8b5eb1c81757489d66",
   "input": {
    "width": 720,
    "height": 1280,
@@ -48,7 +48,8 @@
   "bound": "the grey steel storage cabinet with its two open doors, every yellow bin on its shelves and on its doors and everything inside the bins, everything on top of the cabinet, and all the surrounding walls and surfaces",
   "base_prompt_sha256": "4da0a68321501bc5d7ac6cfb82b990c9580fd07e8f97cf58a5fd51547cd5b5b7",
   "prompt_changes": [
-   "pretrained models removed from the Vision line (Bryan, 2026-12-12: no model downloads)"
+   "pretrained models removed from the Vision line (Bryan, 2026-12-12: no model downloads)",
+   "Internet rule: \"Do not download pretrained models or model weights.\" (Bryan, 2026-12-12)"
   ]
  },
  "required": [

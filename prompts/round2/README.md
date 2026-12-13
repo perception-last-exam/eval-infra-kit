@@ -64,7 +64,7 @@ A query with a `som_image` field gets the SoM version automatically.
 
 **Decided on 2026-11-03: use the defaults.**
 - **Up direction:** origin and horizontal orientation are free, but one world axis must point up.
-- **Tools:** open. Anything is allowed, including SfM and pretrained vision models.
+- **Tools:** open. Any software is allowed, including SfM, but no pretrained models or model weights (Bryan, 2026-12-12; downloads of them are also blocked in the sandbox).
 - **Internet:** only for installs and docs, never for looking up the scene's products.
 
 The other versions stay switchable for later tracks, for example `--option up=vector`, `--option tools=graphics` and `--option web=lookup`.

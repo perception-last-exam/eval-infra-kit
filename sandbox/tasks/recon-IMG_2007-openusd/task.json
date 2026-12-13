@@ -37,7 +37,7 @@
   "scene": "IMG_2007",
   "variant": "openusd",
   "baseline_round": "round2i",
-  "prompt_sha256": "fc1e11430e8f129fb0eabc05e74cddd17bc6e3e38d6710ed1e6a9006189a2a47",
+  "prompt_sha256": "c47d49648b73e30943fd8c88e7a5b7e53a95919e0dcb7764998f0d5c187eb263",
   "input": {
    "width": 1080,
    "height": 1920,
@@ -48,7 +48,8 @@
   "bound": "the kitchen countertop and sink, everything on top of the countertop and inside the sink, and all the surrounding walls and surfaces",
   "base_prompt_sha256": "2176c9559cc04658c177f3eefb0d2876f6de6c48cf0df4a5634516346773d8dc",
   "prompt_changes": [
-   "pretrained models removed from the Vision line (Bryan, 2026-12-12: no model downloads)"
+   "pretrained models removed from the Vision line (Bryan, 2026-12-12: no model downloads)",
+   "Internet rule: \"Do not download pretrained models or model weights.\" (Bryan, 2026-12-12)"
   ]
  },
  "required": [
