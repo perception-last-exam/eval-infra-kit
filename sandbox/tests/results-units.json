@@ -55,6 +55,11 @@
   "why": ""
  },
  {
+  "test": "thread pools are sized to the container's CPU limit (agent and verifier), unless set explicitly",
+  "ok": true,
+  "why": ""
+ },
+ {
   "test": "usage-limit reset times are parsed (Codex and Claude Code forms)",
   "ok": true,
   "why": ""
