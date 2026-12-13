@@ -179,6 +179,8 @@ def release_gpu_for_wait(t):
     if not gpu.isdigit():
         return
     t.log(f"long wait: giving GPU {gpu} back until it is over")
+    # release_gpus() frees every marker and lock of this process. That is right because one `r2s run`/`resume`
+    # process drives one trial. If a process ever drives several trials, key the release by GPU index instead.
     release_gpus()
     t.cfg["gpu"] = ""
     t.cfg["gpu_released"] = gpu
