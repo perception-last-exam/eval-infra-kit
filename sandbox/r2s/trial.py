@@ -411,17 +411,20 @@ class Trial:
                 shutil.copyfile(self.task_dir / self.task.get("input_dir", "input") / name, dst)
         self.agent.session = self.status.get("session")
         instruction = (self.task_dir / self.task["instruction"]).read_text()
-        env = self.agent.prepare(d / "state")
-        self._image_locks()
-        self._start_proxy()
+        self._proxy = None
         self._meter = None
-        if self.agent.metered:
-            self._start_meter()
         final = None
-        message = self.status.pop("next_message", None)
-        flakes = 0
-        nudges = int(self.status.get("nudges", 0))
+        # Everything from here on runs inside the try/finally below: if setting up fails (the proxy or the meter does
+        # not start, say), the credentials the agent was given are still removed and helpers already started stop.
         try:
+            env = self.agent.prepare(d / "state")
+            self._image_locks()
+            self._start_proxy()
+            if self.agent.metered:
+                self._start_meter()
+            message = self.status.pop("next_message", None)
+            flakes = 0
+            nudges = int(self.status.get("nudges", 0))
             while True:
                 n = len(self.status["attempts"]) + 1
                 waits = sum(1 for a in self.status["attempts"] if a.get("status") == "usage_limit")
@@ -482,12 +485,13 @@ class Trial:
                         helper.wait(timeout=10)
                     except subprocess.TimeoutExpired:
                         helper.kill()
-            proxy = self._proxy
-            proxy.terminate()
-            try:
-                proxy.wait(timeout=10)
-            except subprocess.TimeoutExpired:
-                proxy.kill()
+            proxy = getattr(self, "_proxy", None)
+            if proxy is not None:
+                proxy.terminate()
+                try:
+                    proxy.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    proxy.kill()
             shutil.rmtree(self.sock_dir, ignore_errors=True)
             note = self.agent.cleanup(d / "state")
             if note:
@@ -660,7 +664,7 @@ class Trial:
         kept = text_files + [p for p in (d / "state").rglob("*") if p.is_file()]
         leaks = [{"file": str(Path(h["file"]).relative_to(d)), "count": h["count"]} for h in find_values(kept, self.agent.secrets)]
         self.status["credential_leaks"] = leaks
-        infra = self.status.get("exit_reason") in ("error", "runner_error", "attempt_limit", "aborted", "flake")
+        infra = self.status.get("exit_reason") in ("error", "runner_error", "setup_error", "attempt_limit", "aborted", "flake")
         meter = {"mode": self._meter_mode(), **(self.meter_state() or {})}
         state, score, provisional = verdict.get("state", "pending"), verdict.get("score"), None
         if infra and state != "pending":
@@ -678,7 +682,7 @@ class Trial:
             "state": state, "score": score, "all_pass": verdict.get("all_pass") if not provisional else None,
             "provisional": provisional, "limits_enforced": self.status.get("limits_enforced"),
             "measurements": verdict.get("measurements"), "verifier": {k: verdict.get(k) for k in ("seconds", "rc", "why") if verdict.get(k) is not None},
-            "exit_reason": self.status.get("exit_reason"), "agent_errored": infra,
+            "exit_reason": self.status.get("exit_reason"), "agent_errored": infra, "runner_failure": self.status.get("runner_failure"),
             "attempts": self.status["attempts"], "active_s": round(self.status["active_s"], 1),
             "usage": self.agent.usage(logs), "network": self.net_summary(),
             "artifacts": {"files": len(manifest["files"]), "bytes": manifest["bytes"], "skipped": manifest["skipped"]},
@@ -712,7 +716,13 @@ class Trial:
         old = {s: signal.signal(s, on_signal) for s in (signal.SIGTERM, signal.SIGINT)}
         try:
             if self.status["state"] == "done":
-                return json.loads((self.dir / "result.json").read_text())
+                row = json.loads((self.dir / "result.json").read_text())
+                if not (resume and row.get("exit_reason") in ("setup_error", "runner_error")):
+                    return row
+                # a trial that ended on a runner failure can be continued: keep its row aside, go on from its state
+                os.replace(self.dir / "result.json", self.dir / f"result.before-resume-{time.strftime('%m%d-%H%M%S')}.json")
+                self.status["state"] = "interrupted"
+                self._save_status()
             if resume:
                 other = self.status.get("runner_pid")
                 if self.status["state"] in ("running", "waiting_for_limit") and other and other != os.getpid() and _alive(other):
@@ -733,7 +743,17 @@ class Trial:
                 left = left + self.backend.reap(ContainerSpec(name=self.tag, image=self.cfg["image"], cmd=[]))
                 self.log(f"resuming; killed {len(left)} leftover processes or containers; {len(self.status['attempts'])} attempts so far")
             if self.status["state"] != "agent_done":
-                final = self.run_agent()
+                try:
+                    final = self.run_agent()
+                except Exception as e:                     # noqa: BLE001
+                    # Counted, not lost: a pending row (infrastructure, not the agent) with the reason. Resumable.
+                    why = f"{type(e).__name__}: {e}"
+                    self.log(f"runner failure: {why}")
+                    self.status["exit_reason"] = "runner_error" if self.status["attempts"] else "setup_error"
+                    self.status["runner_failure"] = why[:500]
+                    self._save_status()
+                    manifest = {"files": [], "bytes": 0, "skipped": 0}
+                    return self.finish(manifest, {"state": "pending", "why": why[:300]})
                 if final in (None, "aborted"):
                     self.log("interrupted; run `r2s resume` on this trial folder to continue")
                     return None

@@ -36,9 +36,16 @@ mkdir -p "jobs/$JOB"
 for V in "$@"; do
   T="$V-$VARIANT"; D="jobs/$JOB/$T"; TASK="tasks/recon-$V-$VARIANT"
   [ -f "$TASK/task.json" ] || { say "$T: no task folder $TASK; skipping"; continue; }
-  if [ -f "$D/result.json" ]; then say "$T: finished already; skipping"; continue; fi
   MODE=run
-  if [ -d "$D" ]; then
+  if [ -f "$D/result.json" ]; then
+    why=$(python3 -c "import json, sys; print(json.load(open(sys.argv[1])).get('exit_reason', ''))" "$D/result.json" 2>/dev/null)
+    if [ -n "${RESUME_STOPPED:-}" ] && { [ "$why" = setup_error ] || [ "$why" = runner_error ]; }; then
+      MODE=resume                       # the runner itself failed (e.g. its proxy did not start): continue the trial
+    else
+      say "$T: finished already; skipping"; continue
+    fi
+  fi
+  if [ "$MODE" = run ] && [ -d "$D" ]; then
     state=$(python3 -c "import json, sys; print(json.load(open(sys.argv[1])).get('state', ''))" "$D/status.json" 2>/dev/null)
     if [ -n "${RESUME_STOPPED:-}" ] && [ "$state" = interrupted ] && [ "$(tries "$D")" -ge "$MAX_TRIES" ]; then
       say "$T: stopped, and the solver has been sent in $(tries "$D") times already (the runner allows 12); not continuing it without Bryan's word"; continue

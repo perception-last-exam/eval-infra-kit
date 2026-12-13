@@ -571,6 +571,29 @@ def t_preinstalled():
                 "packages_row": (r or {}).get("packages")}
 
 
+def t_setup_failure_row():
+    """A runner failure before the first attempt (here: the egress proxy does not start) still gives a result row
+    (pending, setup_error, with the reason), leaves no helper running, and `r2s resume` then completes the trial."""
+    force = ("import sys, r2s.trial as t\n"
+             "def boom(self): raise RuntimeError('egress proxy did not start (forced by the test)')\n"
+             "t.Trial._start_proxy = boom\n"
+             "from r2s.cli import main\n"
+             "sys.argv = ['r2s'] + sys.argv[1:]\n"
+             "main()\n")
+    a = {"script": "ok.sh", "probes_dir": str(ROOT / "tests" / "probes")}
+    subprocess.run([PY, "-c", force, "run", "--task", "tasks/hello", "--agent", "fake", "--agent-cfg", json.dumps(a), "--job", JOB,
+                    "--trial", "setupfail", "--gpu", "", "--quiet"], cwd=ROOT, capture_output=True, text=True)
+    r1 = row("setupfail")
+    left = pids_with_tag("setupfail")
+    subprocess.run([PY, "-m", "r2s", "resume", str(tdir("setupfail"))], cwd=ROOT, capture_output=True, text=True)
+    r2 = row("setupfail")
+    kept = sorted(p.name for p in tdir("setupfail").glob("result.before-resume-*.json"))
+    ok = (r1 and r1["state"] == "pending" and r1["exit_reason"] == "setup_error" and "proxy did not start" in (r1.get("runner_failure") or "")
+          and not left and r2 and r2["state"] == "scored" and r2["score"] == 1.0 and len(kept) == 1)
+    return bool(ok), {"first": r1 and {k: r1.get(k) for k in ("state", "exit_reason", "runner_failure")}, "left_running": len(left),
+                      "after_resume": r2 and {k: r2.get(k) for k in ("state", "score", "exit_reason")}, "kept_rows": kept}
+
+
 def t_no_model_hosts():
     """No model downloads (2026-12-12): the proxy refuses Hugging Face, GitHub release/LFS files and
     download.pytorch.org, and still lets package installs through. No model usage, no GPU."""
@@ -885,6 +908,7 @@ TESTS = [("ok agent scores 1", t_ok), ("no-op agent scores 0", t_nop), ("isolati
          ("same trial name in two jobs at once: neither kills the other", t_same_name_two_jobs),
 
          ("weekly usage limit: waits until the named day, and waits do not use attempts", t_usage_limit_weekly),
+         ("a runner failure before the first attempt still gives a row, and resume completes the trial", t_setup_failure_row),
          ("no model downloads: weight hosts refused, package hosts allowed", t_no_model_hosts),
          ("preinstalled packages: locked versions in both Pythons, torch on the GPU, geometry works", t_preinstalled),
          ("provider-side web search is off in both CLIs", t_no_provider_web_search),
