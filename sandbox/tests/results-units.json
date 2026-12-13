@@ -70,6 +70,11 @@
   "why": ""
  },
  {
+  "test": "judge scoring: every gt_unit the data format allows (px, degC, percent) is scored, not refused",
+  "ok": true,
+  "why": ""
+ },
+ {
   "test": "usage-limit reset times are parsed (Codex and Claude Code forms)",
   "ok": true,
   "why": ""

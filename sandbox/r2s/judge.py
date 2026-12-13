@@ -31,6 +31,9 @@ UNITS = {
     "ml": ("volume", 1e-6), "cm3": ("volume", 1e-6), "cm^3": ("volume", 1e-6),
     "deg": ("angle", 1.0), "degree": ("angle", 1.0), "degrees": ("angle", 1.0), "°": ("angle", 1.0), "rad": ("angle", 57.29577951308232),
     "count": ("count", 1.0), "": ("count", 1.0), "c": ("temperature", 1.0), "°c": ("temperature", 1.0),
+    # The other units docs/data-format.md allows for gt_unit (image_frame queries, temperatures, ratios).
+    "degc": ("temperature", 1.0), "px": ("pixel", 1.0), "pixel": ("pixel", 1.0), "pixels": ("pixel", 1.0),
+    "percent": ("percent", 1.0), "%": ("percent", 1.0),
 }
 DEFAULT_LIMITS = {"wall_clock_s": 1200, "disk_mb": 4000, "memory_mb": 16000, "cpus": 4, "pids": 2048}
 

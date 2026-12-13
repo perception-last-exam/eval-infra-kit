@@ -332,6 +332,20 @@ def _():
         P.normalize = real
 
 
+@case("judge scoring: every gt_unit the data format allows (px, degC, percent) is scored, not refused")
+def _():
+    from r2s.judge import compare
+    def ok(exp, unit, got, got_unit, bound="10%"):
+        return compare({"id": "q", "expected": exp, "unit": unit, "error_bound": bound}, {"value": got, "unit": got_unit, "status": "ok"})
+    assert ok(612.4, "px", 600.0, "px")["ok"] is True and ok(612.4, "px", 321.8, "px")["ok"] is False
+    assert ok(48300, "px", 47000, "pixels")["ok"] is True
+    assert ok(21.5, "degC", 21.0, "°C")["ok"] is True and ok(21.5, "degC", 30.0, "degC")["ok"] is False
+    assert ok(40, "percent", 42, "%")["ok"] is True
+    assert "mismatch" in ok(612.4, "px", 600.0, "mm")["why"]                      # pixels are not a length
+    for u in ("mm", "cm", "m", "mL", "g", "kg", "degC", "deg", "px", "percent"):   # docs/data-format.md gt_unit list
+        assert "unknown unit" not in str(ok(1.0, u, 1.0, u).get("why")), u
+
+
 # ---------------- usage-limit messages ----------------
 
 @case("usage-limit reset times are parsed (Codex and Claude Code forms)")

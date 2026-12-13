@@ -24,6 +24,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -116,18 +117,24 @@ def normalize(video, dst, kit, how, backend_name, image, log):
             rc = subprocess.run(cmd, stdout=f, stderr=f, timeout=3600).returncode
     else:
         backend = get_backend(backend_name)
+        # A host folder that is not mounted, for whatever the back end keeps outside the container (Docker's
+        # env file); next to the task being written, never in the caller's current folder (Docker side's review).
+        scratch = tempfile.mkdtemp(prefix=".prepare-scratch-", dir=str(dst.parent.parent))
         spec = ContainerSpec(name=f"r2s-prepare-{os.getpid()}", image=image, network="none", workdir="/out",
                              cmd=["python3", "/kit/normalize_video.py", f"/in/{video.name}", "/out/input.mp4"],
                              mounts=[Mount(str(video.parent), "/in", ro=True), Mount(str(dst.parent), "/out"),
                                      Mount(str(kit / "tools"), "/kit", ro=True)],
-                             cpus=8, memory_mb=16000, pids=4096)
-        with open(log, "a") as f:
-            proc = backend.start(spec, f, f)
-            try:
-                rc = proc.wait(timeout=3600)
-            except subprocess.TimeoutExpired:
-                backend.stop(proc, spec)
-                rc = -1
+                             cpus=8, memory_mb=16000, pids=4096, scratch=scratch)
+        try:
+            with open(log, "a") as f:
+                proc = backend.start(spec, f, f)
+                try:
+                    rc = proc.wait(timeout=3600)
+                except subprocess.TimeoutExpired:
+                    backend.stop(proc, spec)
+                    rc = -1
+        finally:
+            shutil.rmtree(scratch, ignore_errors=True)
     if rc != 0 or not dst.is_file() or dst.stat().st_size == 0:
         raise SystemExit(f"normalising the video failed (exit {rc}); see {log}")
 
