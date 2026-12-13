@@ -475,10 +475,14 @@ class Trial:
         mounts = [Mount(str(d / "artifacts"), "/submission", ro=True), Mount(str(self.task_dir / v["gt_dir"]), "/gt", ro=True),
                   Mount(str(self.task_dir / v["dir"]), "/verifier", ro=True), Mount(str(vdir / "out"), "/out"),
                   Mount(str(vdir / "tmp"), "/tmp")]
+        if (ROOT / "r2s" / "verifier").is_dir():
+            mounts.append(Mount(str(ROOT / "r2s" / "verifier"), "/opt/r2s", ro=True))
         if v.get("needs_task_input"):
             mounts.append(Mount(str(self.task_dir / self.task.get("input_dir", "input")), "/task", ro=True))
+        venv = {"PATH": BASE_PATH, "TMPDIR": "/tmp", "LANG": "C.UTF-8"}
+        venv.update(self.cfg.get("verifier_env", {}))
         spec = ContainerSpec(name=self.name + "-v", scratch=str(d / ".runner"), image=self.cfg.get("verifier_image") or self.cfg["image"], cmd=v["cmd"], mounts=mounts,
-                             env={"PATH": BASE_PATH, "TMPDIR": "/tmp", "LANG": "C.UTF-8"}, workdir="/out",
+                             env=venv, workdir="/out",
                              home=Mount(str(vdir / "home"), "/home/agent"), network="none",
                              gpu=str(self.cfg.get("gpu", "")) if v.get("gpu") else "",
                              memory_mb=v.get("memory_mb", 16000), cpus=v.get("cpus", 4), pids=v.get("pids", 1024))
