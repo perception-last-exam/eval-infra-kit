@@ -248,9 +248,14 @@ def cmd_run(a):
 
 def cmd_resume(a):
     t = Trial(a.trial_dir)
-    if a.gpu and t.task.get("gpu"):
+    want = a.gpu
+    if want is None:
+        # Not given: a trial that started without a GPU stays without one (scripted tests, CPU-only runs);
+        # one that had a GPU gets an empty one again.
+        want = "auto" if str(t.cfg.get("gpu", "")) != "" else ""
+    if want and t.task.get("gpu"):
         # The GPU of the first start may be taken or gone by now: choose again for the attempts that follow.
-        gpu = a.gpu
+        gpu = want
         if gpu == "auto":
             gpu = wait_for_gpu(t.dir.parent.parent, a.gpu_wait)
             if gpu == "":
@@ -259,7 +264,7 @@ def cmd_resume(a):
             t.log(f"GPU for the next attempts: {gpu} (was {t.cfg.get('gpu', '')})")
             t.cfg["gpu"] = gpu
             t.cfg_path.write_text(json.dumps(t.cfg, indent=1))
-        if a.gpu == "auto":
+        if want == "auto":
             t.gpu_recheck = keep_gpu_empty
             guard_gpu(t)
     if a.continue_agent:
@@ -333,8 +338,9 @@ def main():
     s.add_argument("trial_dir")
     s.add_argument("--continue-agent", action="store_true", help="send the agent back into a trial that stopped on an error or without all outputs")
     s.add_argument("--message", default="", help="with --continue-agent: what to tell the agent (default: continue the original task)")
-    s.add_argument("--gpu", default="auto", help="GPU for the attempts that follow: 'auto' (default: an empty GPU, chosen now), an index, "
-                   "or '' for the one the trial started on, whoever uses it now")
+    s.add_argument("--gpu", default=None, help="GPU for the attempts that follow: 'auto' (an empty GPU, chosen now; the default for a "
+                   "trial that started with a GPU), an index, or '' for the one the trial started on (the default for a trial "
+                   "that started without a GPU)")
     s.add_argument("--gpu-wait", type=int, default=900, help="seconds to wait for an empty GPU with --gpu auto")
     s.set_defaults(fn=cmd_resume)
     v = sub.add_parser("verify", help="collect and score an existing trial again")
