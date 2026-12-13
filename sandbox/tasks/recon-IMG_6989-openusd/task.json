@@ -37,7 +37,7 @@
   "scene": "IMG_6989",
   "variant": "openusd",
   "baseline_round": "round2j",
-  "prompt_sha256": "348246086750da52d5ec01bbbeac8a5ddb32749a99b4c42f230981d85fb3614e",
+  "prompt_sha256": "a61ab91af113ef79410264be24573699e6b96699401d59e31f8193a3e8e68992",
   "input": {
    "width": 720,
    "height": 1280,
@@ -49,7 +49,8 @@
   "base_prompt_sha256": "9b0fe42b41e408c62b562634ac96ccfa0d863855db34cfbacb4846fa1335e8ec",
   "prompt_changes": [
    "pretrained models removed from the Vision line (Bryan, 2026-12-12: no model downloads)",
-   "Internet rule: \"Do not download pretrained models or model weights.\" (Bryan, 2026-12-12)"
+   "Internet rule: \"Do not download pretrained models or model weights.\" (Bryan, 2026-12-12)",
+   "Software section lists exactly what r2s-base 0.3 preinstalls (Bryan, 2026-12-13)"
   ]
  },
  "required": [

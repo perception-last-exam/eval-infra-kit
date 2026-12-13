@@ -220,6 +220,19 @@ def _():
         assert set(r["locks"]) == {"py312", "blender_py311"}
         assert any(e["packages"].get("torch") == "2.9.0" for e in r["environments"])
         assert packages.read_lock(locks / "py312.lock") == {"numpy": "2.5.5", "scipy": "1.18.1"}
+        # agent-written metadata: a symlink is not followed (the folder name is used), a huge file is read only in part
+        big = d / "huge.txt"
+        big.write_text("Name: evil\nVersion: 9\n" + "x" * 300000)
+        dl = d / "trial2/home/.local/lib/python3.12/site-packages/numpy-2.5.5.dist-info"
+        dl.mkdir(parents=True)
+        os.symlink(big, dl / "METADATA")
+        dh = d / "trial2/home/.local/lib/python3.12/site-packages/scipy-1.18.1.dist-info"
+        dh.mkdir()
+        (dh / "METADATA").write_text("Metadata-Version: 2.1\n" + "y" * 300000 + "\nName: scipy\n")
+        r2 = packages.scan(d / "trial2", locks)
+        pk = r2["environments"][0]["packages"]
+        assert pk == {"numpy": "2.5.5", "scipy": "1.18.1"}, pk
+        assert packages.scan(d / "trial2", d / "no-locks")["locks"] == {}
 
 
 # ---------------- usage-limit messages ----------------

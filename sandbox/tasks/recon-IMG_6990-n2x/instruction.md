@@ -299,11 +299,13 @@ zip_case_2
 
 ## Software
 
-Use whatever helps, and install what is missing, preferably into a virtual environment rather than the system. Useful options:
-- **3D and rendering:** Blender (`bpy`, `bmesh`, `mathutils`; headless: `blender --background --python script.py`); OpenUSD (`usd-core`: `pxr.Usd`, `UsdGeom`, `UsdPhysics`, `UsdShade`; `usdcat`, `usdchecker`, `usdrecord`); trimesh, Open3D, PyMeshLab, manifold3d, PyVista, Polyscope, Mitsuba 3, pyrender.
-- **Video and images:** FFmpeg, FFprobe, ImageMagick, OpenCV, Pillow, imageio, PyAV.
-- **Numerics and simulation:** NumPy, SciPy, PyTorch, scikit-image, Taichi, NVIDIA Warp, Genesis, MuJoCo, PyBullet, Blender physics (rigid body, cloth, Mantaflow fluids).
-- **Vision:** COLMAP, GLOMAP, pycolmap, OpenMVS; nerfstudio, gsplat.
+Preinstalled, at versions fixed for this benchmark, in the system Python 3.12 unless marked. Install anything else you need from PyPI, preferably into a virtual environment rather than the system:
+- **3D and rendering:** Blender 4.5 (`bpy`, `bmesh`, `mathutils`; headless: `blender --background --python script.py`); OpenUSD (`usd-core`: `pxr.Usd`, `UsdGeom`, `UsdPhysics`, `UsdShade`; `usdcat`, `usdchecker`, `usdrecord`); trimesh, Open3D, PyMeshLab, manifold3d, shapely, meshio, pymeshfix, python-fcl, PyVista, Mitsuba 3, pyrender.
+- **CAD:** CadQuery, build123d.
+- **Inside Blender's own Python** (for `blender --python` scripts): SciPy, trimesh, manifold3d, shapely, CadQuery, build123d, next to Blender's NumPy.
+- **Video and images:** FFmpeg, FFprobe, OpenCV, Pillow, imageio, PyAV.
+- **Numerics and simulation:** NumPy, SciPy, PyTorch (CUDA), scikit-image, scikit-learn, kornia, MuJoCo, PyBullet, Blender physics (rigid body, cloth, Mantaflow fluids).
+- **Vision:** pycolmap (COLMAP's library: features, matching, camera solving).
 
 ## Rules
 

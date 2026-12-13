@@ -32,11 +32,11 @@ except Exception as e:
     out["bad"].append("geometry: " + type(e).__name__ + ": " + str(e)[:150])
 json.dump(out, open("/work/output/blender.json", "w"), indent=1)
 BL
-python3 - <<'PY'
+PYOPENGL_PLATFORM=egl python3 - <<'PY'
 import importlib, importlib.metadata as md, json, re, subprocess, time
 REQ = "/opt/r2s-pkgs/requirements"
 MOD = {"opencv-python-headless": "cv2", "pillow": "PIL", "scikit-image": "skimage", "scikit-learn": "sklearn",
-       "usd-core": "pxr", "mapbox-earcut": "mapbox_earcut", "imageio-ffmpeg": "imageio_ffmpeg"}
+       "usd-core": "pxr", "mapbox-earcut": "mapbox_earcut", "imageio-ffmpeg": "imageio_ffmpeg", "python-fcl": "fcl"}
 def names(f):
     return [l.split("==")[0].strip() for l in open(f"{REQ}/{f}") if l.strip() and not l.startswith("#")]
 def lock(f):

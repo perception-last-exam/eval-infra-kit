@@ -183,6 +183,18 @@ class Trial:
                              network="none", gpu=gpu, memory_mb=self.limits["memory_mb"], cpus=self.limits["cpus"],
                              pids=self.limits["pids"], nested_sandbox=self.agent.own_sandbox)
 
+    def _image_locks(self):
+        """Copy the package locks out of the image this trial runs on (once), so its package record compares with
+        what the image really holds, not with whatever the repo has later (ALIGNMENT.md item 18)."""
+        dst = self.dir / "image-locks"
+        if dst.is_dir():
+            return
+        dst.mkdir()
+        for name in ("py312.lock", "blender-py311.lock"):
+            data = self.backend.read_file(self.cfg["image"], f"/opt/r2s-pkgs/requirements/{name}")
+            if data:
+                (dst / name).write_bytes(data)
+
     def _meter_mode(self):
         """"api": model calls go through the host meter (r2s/meter.py) and the container holds no key. Used
         for API-key runs. "self": subscription logins, which a third party may not intermediate, so token
@@ -364,6 +376,7 @@ class Trial:
         self.agent.session = self.status.get("session")
         instruction = (self.task_dir / self.task["instruction"]).read_text()
         env = self.agent.prepare(d / "state")
+        self._image_locks()
         self._start_proxy()
         self._meter = None
         if self.agent.metered:
@@ -642,7 +655,7 @@ class Trial:
         }
         try:                                               # which packages the trial ran with (never fails a run)
             from . import packages
-            pk = packages.scan(d, ROOT / "image" / "requirements")
+            pk = packages.scan(d, d / "image-locks")
             (d / "packages.json").write_text(json.dumps(pk, indent=1))
             row["packages"] = {"locks": pk["locks"], **pk["summary"]}
         except Exception as e:                             # noqa: BLE001

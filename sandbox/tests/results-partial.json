@@ -1,0 +1,41 @@
+{
+ "job": "robust-1212-233924",
+ "results": [
+  {
+   "test": "isolation, network and GPU",
+   "ok": true,
+   "seconds": 52.0,
+   "info": {
+    "checks": 22,
+    "failed": [],
+    "gpu": {
+     "CUDA_VISIBLE_DEVICES": "4",
+     "R2S_GPU": "4",
+     "nvidia_smi_gpus": "1",
+     "blender_render": "R2S_RENDER ('OPTIX', 1)",
+     "render_written": true
+    }
+   }
+  },
+  {
+   "test": "trials in parallel, one empty GPU each (up to 4)",
+   "ok": false,
+   "seconds": 0.3,
+   "info": {
+    "could_not_run": "needs at least 2 empty GPUs, found 0"
+   }
+  },
+  {
+   "test": "more trials than free GPUs: wait, never share",
+   "ok": true,
+   "seconds": 178.9,
+   "info": {
+    "free_gpus": 1,
+    "trials": 3,
+    "all_scored_with_a_gpu": true,
+    "two_trials_on_one_gpu_at_once": false,
+    "gpus_reused_after_release": 1
+   }
+  }
+ ]
+}

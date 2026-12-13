@@ -76,6 +76,10 @@ class Backend:
     def image_digest(self, image):
         raise NotImplementedError
 
+    def read_file(self, image, path):
+        """The bytes of one file inside the image (e.g. its package locks), or None. Runs only `cat`, no network."""
+        return None
+
     def argv_env(self, spec):
         """Return (argv, environment for the launcher process)."""
         raise NotImplementedError
@@ -126,6 +130,14 @@ class ApptainerBackend(Backend):
             return False, f"{self.exe} not found"
         v = subprocess.run([self.exe, "--version"], capture_output=True, text=True).stdout.strip()
         return True, v
+
+    def read_file(self, image, path):
+        try:
+            r = subprocess.run([self.exe, "exec", "--containall", "--net", "--network", "none", image, "cat", path],
+                               capture_output=True, timeout=120)
+        except (OSError, subprocess.TimeoutExpired):
+            return None
+        return r.stdout if r.returncode == 0 else None
 
     def image_digest(self, image):
         p = Path(image)
@@ -197,6 +209,14 @@ class DockerBackend(Backend):
             return False, f"{self.exe} not found"
         r = subprocess.run([self.exe, "version", "--format", "{{.Server.Version}}"], capture_output=True, text=True)
         return r.returncode == 0, (r.stdout or r.stderr).strip()
+
+    def read_file(self, image, path):
+        try:
+            r = subprocess.run([self.exe, "run", "--rm", "--network", "none", "--entrypoint", "cat", image, path],
+                               capture_output=True, timeout=120)
+        except (OSError, subprocess.TimeoutExpired):
+            return None
+        return r.stdout if r.returncode == 0 else None
 
     def image_digest(self, image):
         r = subprocess.run([self.exe, "image", "inspect", "--format", "{{.Id}}", image], capture_output=True, text=True)

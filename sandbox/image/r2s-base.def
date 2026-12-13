@@ -11,7 +11,7 @@ From: ubuntu@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e0792
     org.real2sim.blender 4.5.3
     org.real2sim.blender_sha256 975c58fcb244273838534bba771e64ad87739216b0f9b39a888531a49a72d845
     org.real2sim.apt_snapshot 20261201T000000Z
-    org.real2sim.lock.py312 dd5b0a4732a27def33aaaf149539fbfd93af6bf3311ae70b7e238ef6de9c00d1
+    org.real2sim.lock.py312 25f6b77195b0dc765ad36c3a9839784a649f1980d23d5fa0462323ae2ae4cdcf
     org.real2sim.lock.blender_py311 463038716740a04229b18fdba0d47118151f5215e1b2c2a6b6d7696f2c1358a4
 
 %files
@@ -32,7 +32,7 @@ From: ubuntu@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e0792
     APT_SNAPSHOT=20261201T000000Z
     # The lock files must be the ones the labels name (a stale copy fails the build here, not at run time).
     printf '%s  %s\n%s  %s\n' \
-        dd5b0a4732a27def33aaaf149539fbfd93af6bf3311ae70b7e238ef6de9c00d1 /opt/r2s-pkgs/requirements/py312.lock \
+        25f6b77195b0dc765ad36c3a9839784a649f1980d23d5fa0462323ae2ae4cdcf /opt/r2s-pkgs/requirements/py312.lock \
         463038716740a04229b18fdba0d47118151f5215e1b2c2a6b6d7696f2c1358a4 /opt/r2s-pkgs/requirements/blender-py311.lock \
         | sha256sum -c -
     # apt from a dated Ubuntu snapshot, so a rebuild installs the same package versions. The snapshot server is
@@ -62,7 +62,8 @@ From: ubuntu@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e0792
     printf '[global]\nbreak-system-packages = true\nuser = true\ndisable-pip-version-check = true\n' > /etc/pip.conf
     # Mount points used by the runner (agent and verifier containers).
     mkdir -p /work /task /opt/state /opt/agents /opt/r2s /opt/probes /run/r2s /home/agent /gt /submission /verifier /out
-    rm -rf /var/lib/apt/lists/* /root/.cache "$B"
+    # Only paths inside the image's own root: the apt lists and our build folder, each by exact name.
+    rm -rf /var/lib/apt/lists/* "$B"
 
 %environment
     export LC_ALL=C.UTF-8

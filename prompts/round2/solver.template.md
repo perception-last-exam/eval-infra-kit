@@ -261,15 +261,17 @@ The material's closed mesh in the scene must still match it at every frame.
 
 ## Software
 
-Use whatever helps, and install what is missing, preferably into a virtual environment rather than the system. Useful options:
-- **3D and rendering:** Blender (`bpy`, `bmesh`, `mathutils`; headless: `blender --background --python script.py`); OpenUSD (`usd-core`: `pxr.Usd`, `UsdGeom`, `UsdPhysics`, `UsdShade`; `usdcat`, `usdchecker`, `usdrecord`); trimesh, Open3D, PyMeshLab, manifold3d, PyVista, Polyscope, Mitsuba 3, pyrender.
-- **Video and images:** FFmpeg, FFprobe, ImageMagick, OpenCV, Pillow, imageio, PyAV.
-- **Numerics and simulation:** NumPy, SciPy, PyTorch, scikit-image, Taichi, NVIDIA Warp, Genesis, MuJoCo, PyBullet, Blender physics (rigid body, cloth, Mantaflow fluids).
+Preinstalled, at versions fixed for this benchmark, in the system Python 3.12 unless marked. Install anything else you need from PyPI, preferably into a virtual environment rather than the system:
+- **3D and rendering:** Blender 4.5 (`bpy`, `bmesh`, `mathutils`; headless: `blender --background --python script.py`); OpenUSD (`usd-core`: `pxr.Usd`, `UsdGeom`, `UsdPhysics`, `UsdShade`; `usdcat`, `usdchecker`, `usdrecord`); trimesh, Open3D, PyMeshLab, manifold3d, shapely, meshio, pymeshfix, python-fcl, PyVista, Mitsuba 3, pyrender.
+- **CAD:** CadQuery, build123d.
+- **Inside Blender's own Python** (for `blender --python` scripts): SciPy, trimesh, manifold3d, shapely, CadQuery, build123d, next to Blender's NumPy.
+- **Video and images:** FFmpeg, FFprobe, OpenCV, Pillow, imageio, PyAV.
+- **Numerics and simulation:** NumPy, SciPy, PyTorch (CUDA), scikit-image, scikit-learn, kornia, MuJoCo, PyBullet, Blender physics (rigid body, cloth, Mantaflow fluids).
 ::: tools=open
-- **Vision:** COLMAP, GLOMAP, pycolmap, OpenMVS; nerfstudio, gsplat.
+- **Vision:** pycolmap (COLMAP's library: features, matching, camera solving).
 :::
 ::: tools=graphics
-- **Not allowed:** pretrained perception models (depth, segmentation, tracking, feed-forward 3D reconstruction such as VGGT or DUSt3R) and photogrammetry or structure-from-motion packages (COLMAP, GLOMAP, OpenMVS, nerfstudio). Classic computer vision you write yourself, e.g. with OpenCV, is fine.
+- **Not allowed:** pretrained perception models (depth, segmentation, tracking, feed-forward 3D reconstruction such as VGGT or DUSt3R) and photogrammetry or structure-from-motion packages (COLMAP or pycolmap, GLOMAP, OpenMVS, nerfstudio). Classic computer vision you write yourself, e.g. with OpenCV, is fine.
 :::
 
 ## Rules

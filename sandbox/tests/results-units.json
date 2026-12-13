@@ -45,6 +45,16 @@
   "why": ""
  },
  {
+  "test": "Antigravity: its web, URL and browser tools are refused by a PreToolUse hook in the user-level hooks.json",
+  "ok": true,
+  "why": ""
+ },
+ {
+  "test": "package record: every environment in work/ and home/, and preinstalled packages an agent replaced",
+  "ok": true,
+  "why": ""
+ },
+ {
   "test": "usage-limit reset times are parsed (Codex and Claude Code forms)",
   "ok": true,
   "why": ""

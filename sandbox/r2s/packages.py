@@ -8,6 +8,7 @@ result row gets the summary, including every preinstalled package an environment
 """
 import hashlib
 import os
+import stat
 import re
 from pathlib import Path
 
@@ -29,24 +30,32 @@ def read_lock(path):
 
 
 def _meta(dist):
-    """(name, version) of one *.dist-info / *.egg-info folder: from its METADATA / PKG-INFO, else from its name."""
+    """(name, version) of one *.dist-info / *.egg-info folder: from its METADATA / PKG-INFO, else from its name.
+    These are files the agent could have written: only regular files, opened without following symlinks, and at
+    most 64 KB is read."""
     for f in ("METADATA", "PKG-INFO"):
-        p = dist / f
-        if p.is_file():
-            name = ver = None
-            try:
-                with open(p, errors="replace") as fh:
-                    for i, line in enumerate(fh):
-                        if line.startswith("Name:"):
-                            name = line[5:].strip()
-                        elif line.startswith("Version:"):
-                            ver = line[8:].strip()
-                        if (name and ver) or i > 40 or not line.strip():
-                            break
-            except OSError:
-                pass
-            if name and ver:
-                return canon(name), ver
+        try:
+            fd = os.open(dist / f, os.O_RDONLY | os.O_NOFOLLOW | getattr(os, "O_NONBLOCK", 0))
+        except OSError:
+            continue
+        try:
+            if not stat.S_ISREG(os.fstat(fd).st_mode):
+                continue
+            head = os.read(fd, 65536).decode("utf-8", "replace")
+        except OSError:
+            continue
+        finally:
+            os.close(fd)
+        name = ver = None
+        for i, line in enumerate(head.splitlines()):
+            if line.startswith("Name:"):
+                name = line[5:].strip()
+            elif line.startswith("Version:"):
+                ver = line[8:].strip()
+            if (name and ver) or i > 40 or not line.strip():
+                break
+        if name and ver:
+            return canon(name), ver
     stem = dist.name.rsplit(".", 1)[0]
     parts = stem.split("-")
     return canon(parts[0]), (parts[1] if len(parts) > 1 else "?")
@@ -54,7 +63,7 @@ def _meta(dist):
 
 def scan(trial_dir, locks_dir):
     d = Path(trial_dir)
-    locks = {p.stem.replace("-", "_"): p for p in sorted(Path(locks_dir).glob("*.lock"))}
+    locks = {p.stem.replace("-", "_"): p for p in sorted(Path(locks_dir).glob("*.lock"))} if Path(locks_dir).is_dir() else {}
     pins = {k: read_lock(p) for k, p in locks.items()}
     by_python = {"3.12": pins.get("py312", {}), "3.11": pins.get("blender_py311", {})}
     envs = {}
@@ -65,7 +74,7 @@ def scan(trial_dir, locks_dir):
         for dp, dn, _ in os.walk(root):
             keep = []
             for x in dn:
-                if x.endswith((".dist-info", ".egg-info")):
+                if x.endswith((".dist-info", ".egg-info")) and not os.path.islink(os.path.join(dp, x)):
                     env = Path(dp)
                     rec = envs.setdefault(str(env.relative_to(d)), {"packages": {}})
                     name, ver = _meta(env / x)

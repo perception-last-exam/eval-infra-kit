@@ -37,7 +37,7 @@
   "scene": "IMG_6996",
   "variant": "blender",
   "baseline_round": "round2l",
-  "prompt_sha256": "2feaac5e1b3f4304c2ef56683c59e749242f0e78d64b8825c8f908d6dd3b54e1",
+  "prompt_sha256": "537a7981a1edf3826dcc7f14aac1241fc421ee81e5e7fb025a512a6ec7ce621f",
   "input": {
    "width": 720,
    "height": 1280,
@@ -55,7 +55,8 @@
   "base_prompt_sha256": "134b1b9992b8da950a201fc11bd6abfe7588d90d135abebeb4c0edfbe376874a",
   "prompt_changes": [
    "pretrained models removed from the Vision line (Bryan, 2026-12-12: no model downloads)",
-   "Internet rule: \"Do not download pretrained models or model weights.\" (Bryan, 2026-12-12)"
+   "Internet rule: \"Do not download pretrained models or model weights.\" (Bryan, 2026-12-12)",
+   "Software section lists exactly what r2s-base 0.3 preinstalls (Bryan, 2026-12-13)"
   ]
  },
  "required": [
