@@ -37,7 +37,7 @@
   "scene": "IMG_1998",
   "variant": "blender",
   "baseline_round": "round2i",
-  "prompt_sha256": "131f68487a3143beadce582dd002cac5ff13e1b3e4a991ae20bf28e31c7af0c0",
+  "prompt_sha256": "7723b22ecc9987ac0b7f54afcc3bb785cb08c36854446eb9c436377be336c089",
   "input": {
    "width": 1080,
    "height": 1920,
@@ -45,7 +45,11 @@
    "n_frames": 917,
    "hdr_tonemapped": true
   },
-  "bound": "the kitchen countertop and sink, everything on top of the countertop and inside the sink, and all the surrounding walls and surfaces"
+  "bound": "the kitchen countertop and sink, everything on top of the countertop and inside the sink, and all the surrounding walls and surfaces",
+  "base_prompt_sha256": "131f68487a3143beadce582dd002cac5ff13e1b3e4a991ae20bf28e31c7af0c0",
+  "prompt_changes": [
+   "pretrained models removed from the Vision line (Bryan, 2026-12-12: no model downloads)"
+  ]
  },
  "required": [
   {

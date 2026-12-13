@@ -303,7 +303,7 @@ Use whatever helps, and install what is missing, preferably into a virtual envir
 - **3D and rendering:** Blender (`bpy`, `bmesh`, `mathutils`; headless: `blender --background --python script.py`); OpenUSD (`usd-core`: `pxr.Usd`, `UsdGeom`, `UsdPhysics`, `UsdShade`; `usdcat`, `usdchecker`, `usdrecord`); trimesh, Open3D, PyMeshLab, manifold3d, PyVista, Polyscope, Mitsuba 3, pyrender.
 - **Video and images:** FFmpeg, FFprobe, ImageMagick, OpenCV, Pillow, imageio, PyAV.
 - **Numerics and simulation:** NumPy, SciPy, PyTorch, scikit-image, Taichi, NVIDIA Warp, Genesis, MuJoCo, PyBullet, Blender physics (rigid body, cloth, Mantaflow fluids).
-- **Vision:** COLMAP, GLOMAP, pycolmap, hloc, OpenMVS; VGGT, MASt3R, DUSt3R; Depth Anything, MoGe, UniDepth; SAM 2, Grounding DINO; CoTracker, RAFT; nerfstudio, gsplat.
+- **Vision:** COLMAP, GLOMAP, pycolmap, OpenMVS; nerfstudio, gsplat.
 
 ## Rules
 

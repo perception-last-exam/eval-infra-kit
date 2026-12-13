@@ -37,7 +37,7 @@
   "scene": "IMG_6995",
   "variant": "openusd",
   "baseline_round": "round2l",
-  "prompt_sha256": "0abaaf0a9f766c0c6824ccee07b280cd523501c3cb55e2801ecf0642ba469893",
+  "prompt_sha256": "2f108c2905c365db830909eaced540dc3b186fd0ffcc9c859020efb3e266c257",
   "input": {
    "width": 720,
    "height": 1280,
@@ -45,7 +45,11 @@
    "n_frames": 1048,
    "hdr_tonemapped": false
   },
-  "bound": "the wooden tabletop and everything on it: the black small-parts drawer cabinet with all its drawers and their contents, the bowl on top of it, the breadboard electronics assembly with its black mounting plate and all its wires, the cables and other loose items, and all the surrounding walls and surfaces"
+  "bound": "the wooden tabletop and everything on it: the black small-parts drawer cabinet with all its drawers and their contents, the bowl on top of it, the breadboard electronics assembly with its black mounting plate and all its wires, the cables and other loose items, and all the surrounding walls and surfaces",
+  "base_prompt_sha256": "0abaaf0a9f766c0c6824ccee07b280cd523501c3cb55e2801ecf0642ba469893",
+  "prompt_changes": [
+   "pretrained models removed from the Vision line (Bryan, 2026-12-12: no model downloads)"
+  ]
  },
  "required": [
   {

@@ -37,7 +37,7 @@
   "scene": "IMG_6981",
   "variant": "blender",
   "baseline_round": "round2l",
-  "prompt_sha256": "66371cd52dcd3fe3b81a358db74372e9bdbc0d0a3b587d02bc5faac875aea883",
+  "prompt_sha256": "7dca975644a13c3e4562c6ec6da1eff130a2b8cdeb51bbd146264ba1f60eb49a",
   "input": {
    "width": 720,
    "height": 1280,
@@ -45,7 +45,11 @@
    "n_frames": 768,
    "hdr_tonemapped": false
   },
-  "bound": "the grey steel storage cabinet with its two open doors, every yellow bin on its shelves and on its doors and everything inside the bins, everything on top of the cabinet, and all the surrounding walls and surfaces"
+  "bound": "the grey steel storage cabinet with its two open doors, every yellow bin on its shelves and on its doors and everything inside the bins, everything on top of the cabinet, and all the surrounding walls and surfaces",
+  "base_prompt_sha256": "66371cd52dcd3fe3b81a358db74372e9bdbc0d0a3b587d02bc5faac875aea883",
+  "prompt_changes": [
+   "pretrained models removed from the Vision line (Bryan, 2026-12-12: no model downloads)"
+  ]
  },
  "required": [
   {

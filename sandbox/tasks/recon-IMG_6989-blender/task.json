@@ -37,7 +37,7 @@
   "scene": "IMG_6989",
   "variant": "blender",
   "baseline_round": "round2j",
-  "prompt_sha256": "86e25bc3fc52a0f2a42a1152ae610d549be62794ea4cc97afadf30d79f3779f2",
+  "prompt_sha256": "5156e0c87191460a48c70bda90146bff12a3f098cc024c7efb0a83d42a779912",
   "input": {
    "width": 720,
    "height": 1280,
@@ -45,7 +45,11 @@
    "n_frames": 764,
    "hdr_tonemapped": false
   },
-  "bound": "the robot arm and the lab workbench it is mounted on, everything on top of the workbench and on the shelf underneath it, and all the surrounding walls and surfaces"
+  "bound": "the robot arm and the lab workbench it is mounted on, everything on top of the workbench and on the shelf underneath it, and all the surrounding walls and surfaces",
+  "base_prompt_sha256": "86e25bc3fc52a0f2a42a1152ae610d549be62794ea4cc97afadf30d79f3779f2",
+  "prompt_changes": [
+   "pretrained models removed from the Vision line (Bryan, 2026-12-12: no model downloads)"
+  ]
  },
  "required": [
   {

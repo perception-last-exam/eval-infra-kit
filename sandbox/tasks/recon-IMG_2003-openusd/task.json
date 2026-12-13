@@ -37,7 +37,7 @@
   "scene": "IMG_2003",
   "variant": "openusd",
   "baseline_round": "round2i",
-  "prompt_sha256": "5fdd0e8cc8850fd6e4eefe1ec52c5459640bdcc9d692daecd10b50e344895b95",
+  "prompt_sha256": "8ca1887298303122cd18c723b040feb37ff9709dc3f8741462206e79c598e0f9",
   "input": {
    "width": 1080,
    "height": 1920,
@@ -45,7 +45,11 @@
    "n_frames": 1800,
    "hdr_tonemapped": true
   },
-  "bound": "the kitchen countertop and stove, everything on top of them, and all the surrounding walls and surfaces"
+  "bound": "the kitchen countertop and stove, everything on top of them, and all the surrounding walls and surfaces",
+  "base_prompt_sha256": "5fdd0e8cc8850fd6e4eefe1ec52c5459640bdcc9d692daecd10b50e344895b95",
+  "prompt_changes": [
+   "pretrained models removed from the Vision line (Bryan, 2026-12-12: no model downloads)"
+  ]
  },
  "required": [
   {

@@ -37,7 +37,7 @@
   "scene": "IMG_6996",
   "variant": "openusd",
   "baseline_round": "round2l",
-  "prompt_sha256": "c073d0483d7f5ce8d5b5a8cc59db8b6863058e1f32503b4ffa91dcc7cdf2a05b",
+  "prompt_sha256": "bb4f02b4fc20b88ca13a2bac9ade577329643b557e1df50aee96067975ab0049",
   "input": {
    "width": 720,
    "height": 1280,
@@ -45,7 +45,11 @@
    "n_frames": 575,
    "hdr_tonemapped": false
   },
-  "bound": "the red two-armed robot, the black rail it hangs from and the yellow tripod stand that carries it, everything attached to them including the cables and the green handheld controllers, everything on the floor around the stand, and all the surrounding walls and surfaces"
+  "bound": "the red two-armed robot, the black rail it hangs from and the yellow tripod stand that carries it, everything attached to them including the cables and the green handheld controllers, everything on the floor around the stand, and all the surrounding walls and surfaces",
+  "base_prompt_sha256": "c073d0483d7f5ce8d5b5a8cc59db8b6863058e1f32503b4ffa91dcc7cdf2a05b",
+  "prompt_changes": [
+   "pretrained models removed from the Vision line (Bryan, 2026-12-12: no model downloads)"
+  ]
  },
  "required": [
   {

@@ -37,7 +37,7 @@
   "scene": "IMG_6990",
   "variant": "openusd",
   "baseline_round": "round2j",
-  "prompt_sha256": "56752aa8fbceb38e704376615f804371ee9e31847ad9cabd3485693a4b8db4e9",
+  "prompt_sha256": "842a363f33ed4c7fd394455ffeaf6f84af43bf63eecad5643b78d7117a016ee5",
   "input": {
    "width": 720,
    "height": 1280,
@@ -45,7 +45,11 @@
    "n_frames": 527,
    "hdr_tonemapped": false
   },
-  "bound": "the humanoid robot and the chair it sits in, the walker, the yellow scaffold and everything hanging from it, everything on the floor around them, and all the surrounding walls and surfaces"
+  "bound": "the humanoid robot and the chair it sits in, the walker, the yellow scaffold and everything hanging from it, everything on the floor around them, and all the surrounding walls and surfaces",
+  "base_prompt_sha256": "56752aa8fbceb38e704376615f804371ee9e31847ad9cabd3485693a4b8db4e9",
+  "prompt_changes": [
+   "pretrained models removed from the Vision line (Bryan, 2026-12-12: no model downloads)"
+  ]
  },
  "required": [
   {
