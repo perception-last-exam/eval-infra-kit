@@ -1,0 +1,146 @@
+{
+ "job": "agents-codex-1201-024146",
+ "agent": "codex",
+ "model": "gpt-6-luna",
+ "effort": "low",
+ "auth": "subscription",
+ "results": [
+  {
+   "test": "single",
+   "ok": true,
+   "seconds": 58,
+   "info": {
+    "state": "scored",
+    "score": 1.0,
+    "exit": "ok",
+    "attempts": [
+     "ok"
+    ],
+    "sessions": [
+     "01a23132-45b8-7b70-8738-e924220fce20"
+    ],
+    "active_s": 56.3,
+    "gpu": "6",
+    "creds_left": [],
+    "secrets": 0,
+    "auth_note": null,
+    "tokens_out": 1951,
+    "denied_hosts": 6
+   }
+  },
+  {
+   "test": "abort_resume",
+   "ok": true,
+   "seconds": 65,
+   "info": {
+    "agent_was_working": true,
+    "leftover_after_abort": 0,
+    "state": "scored",
+    "score": 1.0,
+    "exit": "ok",
+    "attempts": [
+     "aborted",
+     "ok"
+    ],
+    "sessions": [
+     "01a23133-287b-76a3-8f70-86d81b23c01a"
+    ],
+    "active_s": 61.6,
+    "gpu": "6",
+    "creds_left": [],
+    "secrets": 0,
+    "auth_note": null,
+    "tokens_out": 2039,
+    "denied_hosts": 6
+   }
+  },
+  {
+   "test": "crash_resume",
+   "ok": true,
+   "seconds": 60,
+   "info": {
+    "agent_was_working": true,
+    "container_alive_after_crash": true,
+    "leftover_after_resume": 0,
+    "state": "scored",
+    "score": 0.9231,
+    "exit": "ok",
+    "attempts": [
+     "runner_died",
+     "ok"
+    ],
+    "sessions": [
+     "01a23134-25bd-7eb0-964b-e254d94e72f1"
+    ],
+    "active_s": 42.9,
+    "gpu": "6",
+    "creds_left": [],
+    "secrets": 0,
+    "auth_note": null,
+    "tokens_out": 1683,
+    "denied_hosts": 6
+   }
+  },
+  {
+   "test": "parallel",
+   "ok": true,
+   "seconds": 64,
+   "info": [
+    {
+     "state": "scored",
+     "score": 0.8462,
+     "exit": "ok",
+     "attempts": [
+      "ok"
+     ],
+     "sessions": [
+      "01a23135-136b-7cc3-b8a1-68bac9af85d3"
+     ],
+     "active_s": 53.3,
+     "gpu": "4",
+     "creds_left": [],
+     "secrets": 0,
+     "auth_note": null,
+     "tokens_out": 2005,
+     "denied_hosts": 6
+    },
+    {
+     "state": "scored",
+     "score": 0.9231,
+     "exit": "ok",
+     "attempts": [
+      "ok"
+     ],
+     "sessions": [
+      "01a23135-133e-78d0-989d-18f3f85b9079"
+     ],
+     "active_s": 58.5,
+     "gpu": "3",
+     "creds_left": [],
+     "secrets": 0,
+     "auth_note": null,
+     "tokens_out": 2077,
+     "denied_hosts": 6
+    },
+    {
+     "state": "scored",
+     "score": 1.0,
+     "exit": "ok",
+     "attempts": [
+      "ok"
+     ],
+     "sessions": [
+      "01a23135-1340-7e03-9953-ec836c6134fb"
+     ],
+     "active_s": 55.2,
+     "gpu": "6",
+     "creds_left": [],
+     "secrets": 0,
+     "auth_note": null,
+     "tokens_out": 1921,
+     "denied_hosts": 6
+    }
+   ]
+  }
+ ]
+}

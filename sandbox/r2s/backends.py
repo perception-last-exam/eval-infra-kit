@@ -1,6 +1,6 @@
 """Container back ends. A back end turns a ContainerSpec into a running container and can stop it.
 
-ApptainerBackend is tested. DockerBackend is a skeleton with the same contract (see DOCKER_HANDOFF.md).
+Both are tested (Apptainer 1.5.4; Docker 25.0.3) against the same suite. See DOCKER_HANDOFF.md for the differences.
 """
 import hashlib
 import os
@@ -35,6 +35,7 @@ class ContainerSpec:
     pids: int = 0
     scratch: str = ""               # host folder that is NOT mounted into the container (Docker env file)
     env_file: str = ""
+    nested_sandbox: bool = False    # the agent starts its own user-namespace sandbox (Codex's bubblewrap)
 
 
 def sha256_file(path, chunk=1 << 20):
@@ -167,19 +168,25 @@ class ApptainerBackend(Backend):
         inner["R2S_TRIAL"] = spec.name
         if spec.gpu != "":
             inner["CUDA_VISIBLE_DEVICES"] = spec.gpu
+            inner["R2S_GPU"] = spec.gpu                 # the host GPU index, same name on every back end
         for k, v in inner.items():
             env[f"APPTAINERENV_{k}"] = str(v)
         env["R2S_TRIAL"] = spec.name   # tags the launcher too
         return a, env
 
 
+SECCOMP_NESTED = Path(__file__).resolve().parent.parent / "image" / "seccomp-nested-sandbox.json"
+
+
 class DockerBackend(Backend):
-    """Skeleton, NOT run on the machine this was written on (no Docker there). Same contract as
-    ApptainerBackend. See DOCKER_HANDOFF.md for what to check."""
+    """Same contract as ApptainerBackend. Tested on Docker 25.0.3 (rootful); see DOCKER_HANDOFF.md."""
     name = "docker"
 
     def __init__(self, exe="docker"):
         self.exe = exe
+        # A loaded "r2s-nested" AppArmor profile (image/apparmor-r2s-nested, needs root to load) is
+        # docker-default plus mount; without it, nested-sandbox containers run AppArmor-unconfined.
+        self.apparmor_nested = os.environ.get("R2S_APPARMOR_NESTED", "unconfined")
 
     def available(self):
         path = shutil.which(self.exe)
@@ -217,8 +224,15 @@ class DockerBackend(Backend):
              "--user", f"{os.getuid()}:{os.getgid()}", "--workdir", spec.workdir,
              "--read-only", "--security-opt", "no-new-privileges", "--cap-drop", "ALL",
              "--network", "none" if spec.network == "none" else "bridge"]
+        if spec.nested_sandbox:
+            # Docker's default seccomp profile refuses unshare/mount without CAP_SYS_ADMIN, and its default
+            # AppArmor profile refuses mount. This profile is the default plus those calls, so bubblewrap can
+            # build a user namespace; the container itself still has no capabilities and no-new-privileges.
+            a += ["--security-opt", f"seccomp={SECCOMP_NESTED}", "--security-opt", f"apparmor={self.apparmor_nested}"]
         if spec.gpu != "":
-            a += ["--gpus", f"device={spec.gpu}"]      # enforced by the NVIDIA runtime, unlike Apptainer
+            # Enforced by the NVIDIA runtime, unlike Apptainer: the container sees only this GPU, as index 0,
+            # so CUDA_VISIBLE_DEVICES stays unset. R2S_GPU carries the host index.
+            a += ["--gpus", f"device={spec.gpu}", "-e", f"R2S_GPU={spec.gpu}"]
         if spec.memory_mb:
             a += ["--memory", f"{int(spec.memory_mb)}m", "--memory-swap", f"{int(spec.memory_mb)}m"]
         if spec.cpus:

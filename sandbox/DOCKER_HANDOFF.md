@@ -1,5 +1,50 @@
 # Docker back end: hand-off
 
+## Changes 2026-12-02 (same machine)
+
+Scripted suite on Docker: **32 of 32** (`tests/results-docker.json`). New tests are marked "new".
+
+- **Provider-side web search off in both CLIs** (new test `t_no_provider_web_search`). Claude Code already had `--disallowedTools WebSearch WebFetch`. The Codex config now sets `web_search = "disabled"`; Codex 0.172 accepts `disabled | cached | indexed | live`. That search runs through an allowed model host, so the egress log never sees it.
+- **Codex background traffic removed:** `check_for_update_on_startup = false`, plus `[features] plugins = false, remote_plugin = false`. Without these, Codex 0.172 fetches about 14 KB from `github.com` on every start. `ab.chatgpt.com` (feature flags) is still attempted, and the proxy refuses it.
+- **Token meter** (`r2s/meter.py`, README "Token meter"): API-key runs only, with no key in the container. New tests:
+  - `t_meter_unit`: 12 checks on the host against a stub;
+  - `t_meter_claude` and `t_meter_budget`: the real Claude Code binary;
+  - `t_codex_stub`, `t_codex_stub_budget` and `t_codex_stub_resume`: the real Codex binary against `tests/probes/stub_openai.py`, with its own bubblewrap sandbox on. The meter's count matches Codex's own report (60 = 60).
+- **Codex 0.172 "code mode":** its tools come in an `additional_tools` input item, and the shell is reached through a custom `exec` tool whose input is JavaScript calling `tools.exec_command({cmd})`. `stub_openai.py` answers in that form.
+- **Image pinning** (`image/Dockerfile`, built as `r2s-base:0.2`, now the default; 32/32 on it). The 2026-12-01 results above were on the unpinned `r2s-base:0.1`.
+  - base `ubuntu:24.04@sha256:562111b8…`, the digest the tested image was built from;
+  - Blender checked against its published sha256;
+  - apt from the dated snapshot `20261201T000000Z`. The snapshot server is HTTPS-only, so `ca-certificates` comes from the normal archive first. The snapshot server is slow (about 11 s per index), and builds take much longer.
+- **Test results per back end:** `run_robustness.py` writes `results.json` (Apptainer) or `results-<backend>.json`, and `run_agents.py` writes `results-agents-<agent>[-<backend>].json`. A run no longer overwrites the other back end's committed results.
+- The egress proxy already refused names that resolve to non-public addresses. The 2026-12-01 research notes that list this as missing are wrong.
+
+## Result (2026-12-01, second machine)
+
+Machine: Ubuntu 22.04, kernel 5.15, Docker 25.0.3 (rootful, NVIDIA runtime), 8 RTX A6000 (driver 545.23.08), shared with other users' jobs.
+
+- **Scripted suite: 25 of 25** with `R2S_BACKEND=docker` (`tests/results-docker.json`).
+- **Codex 0.172.0, ChatGPT login, `gpt-6-luna` low: 4 of 4** (single, abort/resume, runner crash/resume, three in parallel; `tests/results-agents-codex-docker.json`). Scores 0.85 to 1.0, about 60 s each. Codex's own bubblewrap sandbox stayed on. Hosts used: `chatgpt.com`, `ab.chatgpt.com`, `pypi.org`, `files.pythonhosted.org`; refused: `*.oaiusercontent.com` (as on Apptainer). Host login unchanged, no credentials left in trial folders.
+- **Claude Code 2.1.333 against the real service, `setup-token` login, `claude-haiku-5-5` low: 4 of 4** (same four tests; `tests/results-agents-claude-code-docker.json`). All scored 1.0 in 30 to 50 s. Hosts used: `api.anthropic.com`, `pypi.org`, `files.pythonhosted.org`; nothing refused. This is the first real-service run of Claude Code on either back end.
+  - The secret scan flagged one string per trial: `state/claude/policy-limits.json.signature.json`, a server-signed policy cache (JWS type `cc-signed-cache+jws`: plan and limits, not a credential). `count_secrets` now skips exactly that type.
+  - For API-key runs with an organisation key, `agents.py` now also reads the workspace id from `ANTHROPIC_WORKSPACE_ID`.
+
+What changed to get there:
+
+1. **Point 1, Codex's sandbox: option (a).** Docker's default seccomp profile blocks `unshare` (bwrap: "No permissions to create a new namespace"), and AppArmor `docker-default` blocks the mount calls. Containers whose agent has its own sandbox (`ContainerSpec.nested_sandbox`) now get `image/seccomp-nested-sandbox.json` (moby v25.0.3 default plus `unshare`, `clone`, `clone3`, `setns`, `mount`, `umount2`, `pivot_root` and the new mount API) and AppArmor `unconfined`. `--cap-drop ALL` and `no-new-privileges` stay. 40 of 40 starts.
+   - Tighter AppArmor: `image/apparmor-r2s-nested` is docker-default plus `mount`/`pivot_root`. Loading it needs root, so it is **not loaded or tested**: `sudo apparmor_parser -r -W image/apparmor-r2s-nested`, then `export R2S_APPARMOR_NESTED=r2s-nested` and rerun `t_codex_inner_sandbox t_isolation`.
+2. **Point 3, runner crash:** `pids_with_tag` does see the container's processes here (rootful daemon, but `--user` keeps the host uid). `Trial.run(resume=True)` now also calls `backend.reap()`, which removes the container by name.
+3. **Point 5, GPU:** with `--gpus device=N` the container sees one GPU as index 0, so `CUDA_VISIBLE_DEVICES` is left unset (the host index would break CUDA). Both back ends now export `R2S_GPU=<host index>`; the isolation and parallel tests check it, and on Docker that `nvidia-smi` lists exactly one GPU. OptiX works with the `graphics` capability.
+4. **Point 6, GPU cache:** `tests/warm_gpu_cache_docker.sh`. On the A6000 (sm_86) Blender ships prebuilt kernels, so the warm-up takes 15 s and the cache is 1 MB (OptiX only).
+5. **Points 4, 7, 9:** files in trial folders belong to the host user; `/dev/shm` over `--read-only` works; the limits probe passes. Point 2: env files are gone after start.
+6. **Not Docker-specific, found here:**
+   - The egress socket path exceeded the 108-byte unix socket limit on a deeper checkout (`OSError: AF_UNIX path too long`). `egress.py` now binds by file name from inside the folder.
+   - `t_usage_limit_claude` assumed a UTC host; it now compares in local time.
+   - `pick_gpu` skipped every GPU with over 2 GB in use, which never happens on a shared machine. `R2S_GPU_MAX_USED_MB` raises that (the runs above used 44000).
+
+**Open for Bryan:** `docker inspect` shows a container's environment to every member of the `docker` group (23 users on this machine). The env file only keeps secrets out of `ps`. Docker group membership is root-equivalent anyway, so on a shared Docker host, treat API keys passed to trials as visible to those users.
+
+---
+
 For the agent finishing this on a machine that has Docker. Read `README.md` first for what the sandbox does.
 
 ## Get the code
@@ -13,7 +58,7 @@ Everything is in `sandbox/` on the branch `eval-sandbox`. Python 3.10 or newer, 
 
 Not in the repository, by design:
 
-- **The image.** Build it: `docker build -t r2s-base:0.1 -f image/Dockerfile image/`.
+- **The image.** Build it: `docker build -t r2s-base:0.2 -f image/Dockerfile image/`.
 - **The GPU kernel cache** (`image/gpu-cache/`). Machine-specific; build it on your machine (point 6 below).
 - **The video for `tasks/real-IMG_6990`.** Put the normalized `IMG_6990.mp4` at `tasks/real-IMG_6990/input/input.mp4`; `input.sha256` checks it. Not needed for the test suite.
 - **The stored reconstruction for the replay check** (`tests/replay/IMG_6990/output/`). Any finished reconstruction of that video works. Not needed for the test suite.
@@ -37,16 +82,16 @@ Not in the repository, by design:
   - `image/Dockerfile`: same content as `image/r2s-base.def`.
 - Everything else is shared and does not know which back end runs: `r2s/trial.py`, `r2s/agents.py`, `r2s/egress.py`, `r2s/incontainer/`, the tasks and the tests.
 
-Select the back end with `--backend docker` or `R2S_BACKEND=docker`. The image defaults to `r2s-base:0.1`, or `R2S_IMAGE`.
+Select the back end with `--backend docker` or `R2S_BACKEND=docker`. The image defaults to `r2s-base:0.2`, or `R2S_IMAGE`.
 
 ## Goal
 
 The same tests pass on Docker as on Apptainer:
 
 ```bash
-docker build -t r2s-base:0.1 -f image/Dockerfile image/
-python tests/test_units.py                                            # 14 unit tests, back end independent
-R2S_BACKEND=docker python tests/run_robustness.py                     # 33 scripted tests, no model usage
+docker build -t r2s-base:0.2 -f image/Dockerfile image/
+python tests/test_units.py                                            # unit tests, back end independent
+R2S_BACKEND=docker python tests/run_robustness.py                     # scripted tests, no model usage
 R2S_BACKEND=docker python tests/run_agents.py --agent codex --model gpt-6-luna
 R2S_BACKEND=docker python tests/run_agents.py --agent claude-code --model claude-haiku-5-5
 R2S_BACKEND=docker python -m r2s judge <a finished trial> --agent codex --model gpt-6-luna
@@ -90,9 +135,8 @@ A back end gets a `ContainerSpec` and must give these guarantees. The tests chec
 
 ## Not built yet (either back end)
 
-- **A token meter.** BenchCAD puts a metering reverse proxy between the agent and the model API: one output-token budget per case, counted at the API, subagents included. Ours is an allow-list proxy that cannot read usage (the traffic is encrypted end to end). Token counts in the result row come from the agent's own report. A meter only works for API-key runs, because it has to terminate the API connection.
-- **Stub-API tests for Codex.** Claude Code has one (`tests/probes/stub_anthropic.py`, used by two tests in the suite); Codex does not.
-- **Subscription logins on the Docker machine.** Codex: `codex login` there (the runner copies `~/.codex/auth.json` into each trial and removes it afterwards). Claude Code: a token from `claude setup-token` in `CLAUDE_CODE_OAUTH_TOKEN` or `~/.config/r2s/claude_oauth_token` (mode 600). The host login file of Claude Code is deliberately never read.
+- ~~A token meter~~ and ~~stub-API tests for Codex~~: built 2026-12-02. See README "Token meter", `r2s/meter.py`, `tests/probes/stub_openai.py`.
+- **Claude Code with a subscription** needs a token from `claude setup-token` in `~/.config/r2s/claude_oauth_token` (mode 600) or `CLAUDE_CODE_OAUTH_TOKEN`. The host login file is deliberately never read.
 - **A job command** that runs many tasks × agents × repeats with a concurrency limit. Today each `python -m r2s run` is one trial; run several at once for parallelism.
 - **Plain HTTP through the proxy.** Refused today; everything agents needed so far is HTTPS.
 - **Multi-hour runs.** The longest real run is 17 minutes of agent time. One real usage limit has been hit and handled on Apptainer (Claude Code, 5-hour limit: 1 h 56 min wait, same session resumed); Codex's limit path is tested only with a scripted agent.

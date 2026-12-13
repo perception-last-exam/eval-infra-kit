@@ -61,8 +61,10 @@ A trial stopped by the time or disk limit is scored on what exists at that point
 |---|---|---|
 | Codex, ChatGPT plan | A copy of `~/.codex/auth.json` goes into the trial's `CODEX_HOME` and is removed when the trial ends. | Refused if the login is older than 7.5 days: Codex refreshes at about 8 days, and a refresh inside the container would leave the host copy stale. Run any `codex` command on the host first. If a refresh happens anyway, the new login is copied back to the host with a backup. |
 | Claude Code, Claude plan | A token from `claude setup-token`, read from `CLAUDE_CODE_OAUTH_TOKEN`, `CLAUDE_OAUTH_TOKEN` or `CLAUDE_OAuth_token` in the environment, or from `~/.config/r2s/claude_oauth_token` (mode 600). | The token is passed in the container's environment and written nowhere. The host login file (`~/.claude/.credentials.json`) is never read. |
+| Antigravity (Gemini), Google login | A copy of `~/.gemini/antigravity-cli/antigravity-oauth-token` in the trial home, removed when the trial ends. Its own proxy reaches the host allow-list proxy through `incontainer/gateway.py` (`R2S_GATEWAY=1`). | Apptainer only so far. |
 
-API keys also work (`--auth api-key`; `CODEX_API_KEY`/`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, and `ANTHROPIC_WORKSPACE_ID` for organisation keys).
+
+API keys also work (`--auth api-key`; `CODEX_API_KEY`/`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, and `ANTHROPIC_WORKSPACE_ID` for organisation keys). With an output-token budget (`limits.output_tokens`) the run is metered: the key stays on the host and the meter adds it (see "Token meter").
 
 Both CLIs keep their own permission system on: Codex in workspace-write mode with its bubblewrap sandbox, Claude Code in auto mode. Nothing is bypassed.
 
@@ -82,7 +84,7 @@ After every trial the runner checks that the exact credential values it handed o
 - Every row carries digests: image, sandbox code, task, verifier.
 - The tests include outputs that try to get a score without doing the task, a reference solution that must score full marks, and a no-op that must score 0.
 
-Not taken: the metering proxy that enforces one token budget at the model API. It needs API keys, because it has to read the API traffic; with subscription logins the traffic is encrypted end to end.
+Also taken (2026-12-02): the metering proxy that enforces one output-token budget at the model API, for API-key runs. See "Token meter".
 
 ## What is enforced, and what is not
 
@@ -97,9 +99,9 @@ Enforced (each has a test):
 
 Not enforced:
 
-- **GPU choice.** `CUDA_VISIBLE_DEVICES` is set, and Blender then sees one GPU. A process that clears the variable can use the others. Docker's `--gpus device=N` would enforce it.
-- **Codex can read its own login file.** With the `installs` network profile some public hosts are reachable. For leaderboard runs, prefer the `model` profile.
-- **Folder names leak.** `/proc/self/mountinfo` shows part of the host path of `/task`. The files next to it are not reachable. Keep ground truth outside the task folder if the name matters.
+- **GPU choice (Apptainer).** `CUDA_VISIBLE_DEVICES` is set, and Blender then sees one GPU. A process that clears the variable can use the others. The Docker back end enforces it with `--gpus device=N`.
+- **The agent can read its own login token.** A subscription CLI has to hold it. With the `installs` network profile some public hosts are reachable. For leaderboard runs, prefer the `model` profile or API keys.
+- **Folder names leak.** `/proc/self/mountinfo` shows the host path of `/task`. The files next to it are not reachable. Keep ground truth outside the task folder if the name matters.
 - **Disk is a watchdog, not a quota.** A fast writer can overshoot the cap by what it writes in one check interval (15 s by default).
 
 ## Test results (2026-12-01, this server)
@@ -129,6 +131,9 @@ Not enforced:
 - These check the plumbing on a real prompt and video. They say nothing about reconstruction quality.
 
 **The 33 scripted tests:**
+
+**Docker** (second machine, 2026-12-02): Scripted agents, no model usage (`python tests/run_robustness.py`): **25 of 25 pass**, in about 2.2 minutes. Details in `tests/results.json`. (Apptainer, 2026-12-01. The suite has 32 tests since 2026-12-02; on Docker all 32 pass, see `tests/results-docker.json`.)
+
 
 - ok agent scores 1
 - no-op agent scores 0
@@ -176,22 +181,35 @@ Not enforced:
 - **Codex's session files contain the ChatGPT account id** (not a token). Scrub them before publishing traces.
 - **The proxy is not a bottleneck:** a 906 MB download ran at 36 MB/s through it, against 27 MB/s directly on the host a minute earlier.
 
+## Token meter
+
+API-key runs (`--auth api-key`) go through a host-side meter (`r2s/meter.py`), and the agent container holds no key:
+
+- The CLI's base URL is `http://127.0.0.1:3129` inside the container. `incontainer/relay.py` pipes it to `net/sock/meter.sock`. The model hosts are taken off the egress allow-list, so the meter is the only route to the model.
+- The meter forwards only the generation, token-count and model-list paths. It drops the client's auth headers and adds the real key, which lives only in the meter's environment, never in argv or the container. It also adds the workspace header from `ANTHROPIC_WORKSPACE_ID`.
+- **Budget:** `limits.output_tokens` (task or `--cfg`) is one budget for the whole trial, subagents included. A request is admitted while (spent + reserved by requests in flight) < budget, so parallel calls overshoot by at most one reply. Then the meter answers 400 in the provider's format, and the attempt ends as `token_budget`, scored on what exists, like a timeout.
+- **Usage it cannot read** is counted as `unread` and never guessed, and the trial is recorded as `pending`. A reply the agent abandons is still read to the end and counted. WebSocket upgrades and chunked request bodies are refused; Codex is configured for HTTP Responses without WebSockets.
+- **Counters** are kept in `net/meter.json` after every request and reloaded on start, so `r2s resume` keeps the budget. The log is `net/meter.jsonl`, and the row carries `meter`.
+- **Subscription runs** (Claude `setup-token`, ChatGPT login) are not metered. A third party may not intermediate Claude.ai credentials, so their row says `meter.mode = "self"` and token counts come from the agent's own report.
+
 ## Limits
 
-- No token meter. Token counts come from the agent's own report.
-- One trial per command. No job runner for many tasks × agents × repeats yet; run several commands at once.
-- One real usage limit has been hit and handled (Claude Code, 5-hour limit, 1 h 56 min wait, same session resumed). Codex's limit path is tested only with a scripted agent that prints its limit message.
-- The longest real run so far is 17 minutes of agent time. Multi-hour runs are untested.
+- Token meter (`r2s/meter.py`): API-key runs only, tested against stub APIs; it has not metered a real provider yet. Subscription runs: token counts come from the agent's own report.
+- One trial per command. For batches on the Apptainer server, `tools/recon_lane.sh` runs videos one after another (per-video lock, continues stopped runs).
+- Real usage limits hit and handled: Claude Code's 5-hour limit (2026-12-01) and Antigravity's 5-hour quota (2026-12-11), both waited out and resumed in the same session. Weekly limits are not handled well yet: the runner retries about every 30 minutes and each retry counts as an attempt, so two Fable 5.2 runs (2026-12-12) ended at the 12-attempt cap. Codex's limit path is tested only with a scripted agent.
+- Multi-hour runs work on Apptainer: 32 batch runs since 2026-12-04, the longest 8.9 h (Fable 5.2), Gemini 4 Carbon up to 2.6 h.
 - Judge accuracy is checked only on a simple scene with exact ground truth, and for agreement between two judges on one real scene. That is a plumbing test, not a study of judge quality.
-- Docker back end: skeleton only. See `DOCKER_HANDOFF.md`.
+- Docker back end: tested 2026-12-01/02 on a second machine (scripted suite, Codex 4 of 4, Claude Code 4 of 4 against the real service). See `DOCKER_HANDOFF.md` and `ALIGNMENT.md`.
 
 ## Layout
 
 ```
-r2s/            runner: backends, trial, agents, judge, egress proxy, in-container entry and relay
-image/          r2s-base.def (Apptainer), Dockerfile (untested), build.sh, gpu-cache/
-tasks/          smoke-table (with judge questions), real-IMG_6990, hello, _probe
-tests/          test_units.py, run_robustness.py, run_agents.py, replay_all.py, probes/, results*.json
+r2s/            runner: backends, trial, agents (Codex, Claude Code, Antigravity), judge, meter, egress proxy, in-container entry, relay and gateway
+r2s/verifier/   shared scoring library, mounted read-only at /opt/r2s in the verifier container
+image/          r2s-base.def (Apptainer), Dockerfile, seccomp-nested-sandbox.json and apparmor-r2s-nested (Docker), build.sh, gpu-cache/
+tasks/          smoke-table (with judge questions), det-kitchen, real-IMG_6990, hello, _probe, agy-preflight, recon-<video>-<variant>
+tests/          test_units.py, test_deterministic_eval.py, run_robustness.py, run_agents.py, replay_all.py, probes/, replay/, results*.json
+tools/          batch lanes, status, GPU marker, disk guard, archive (Apptainer server)
 jobs/           trial folders (safe to delete)
 ```
 

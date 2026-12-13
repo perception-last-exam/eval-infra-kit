@@ -146,9 +146,13 @@ class Proxy:
 
 
 async def serve(sock_path, proxy):
+    sock_path = os.path.abspath(sock_path)
     if os.path.exists(sock_path):
         os.unlink(sock_path)
-    server = await asyncio.start_unix_server(proxy.handle, path=sock_path, limit=HEAD_LIMIT)
+    # A unix socket path is limited to 108 bytes, and trial folders can be deeper than that. Bind by file
+    # name from inside the folder; the log and every other path here are absolute.
+    os.chdir(os.path.dirname(sock_path))
+    server = await asyncio.start_unix_server(proxy.handle, path=os.path.basename(sock_path), limit=HEAD_LIMIT)
     os.chmod(sock_path, 0o600)
     stop = asyncio.Event()
     loop = asyncio.get_running_loop()

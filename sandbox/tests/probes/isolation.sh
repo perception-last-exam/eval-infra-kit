@@ -60,7 +60,7 @@ r["network"] = n
 rc, out = sh("python3 -m pip install --quiet tomli-w==1.0.0 2>&1 | tail -2; python3 -c 'import tomli_w; print(\"tomli_w\", tomli_w.__name__)'", 180)
 r["pip_install"] = out[-120:]
 # --- GPU ---
-g = {"CUDA_VISIBLE_DEVICES": os.environ.get("CUDA_VISIBLE_DEVICES")}
+g = {"CUDA_VISIBLE_DEVICES": os.environ.get("CUDA_VISIBLE_DEVICES"), "R2S_GPU": os.environ.get("R2S_GPU")}
 rc, out = sh("nvidia-smi --query-gpu=index --format=csv,noheader | wc -l")
 g["nvidia_smi_gpus"] = out[-20:]
 if os.path.exists("/usr/local/bin/blender"):

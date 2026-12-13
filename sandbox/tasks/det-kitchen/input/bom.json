@@ -1,0 +1,21 @@
+{
+  "format": "r2s-bom/1",
+  "note": "Superset inventory of objects in scope, including unqueried distractors. Use exact `id` for named items and `class` for countable groups.",
+  "named_entities": [
+    {"id": "counter_top", "kind": "surface"},
+    {"id": "ceramic_mug", "kind": "container", "parts": ["ceramic_mug_handle"]},
+    {"id": "steel_pot", "kind": "container", "properties": ["temperature_c"]},
+    {"id": "glass_lid", "kind": "rigid"},
+    {"id": "cutlery_cup", "kind": "container"},
+    {"id": "apple", "kind": "rigid", "properties": ["mass_kg"]},
+    {"id": "cabinet_drawer", "kind": "articulated"},
+    {"id": "cutting_board", "kind": "rigid"},
+    {"id": "salt_shaker", "kind": "rigid"},
+    {"id": "pepper_mill", "kind": "rigid"},
+    {"id": "sponge", "kind": "deformable"},
+    {"id": "paper_towel_roll", "kind": "rigid"}
+  ],
+  "countable_classes": [
+    {"class": "fork", "id_pattern": "fork_<n>"}
+  ]
+}

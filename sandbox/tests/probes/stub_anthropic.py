@@ -8,13 +8,14 @@ It lets the real Claude Code binary run a full turn with a dummy key and no mode
 Every request is logged to /work/stub_requests.jsonl (path, model, stream flag, tool count).
 """
 import json
+import os
 import sys
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import os
 
-LOG = "/work/stub_requests.jsonl"
+LOG = os.environ.get("STUB_LOG", "/work/stub_requests.jsonl")   # tests on the host point it elsewhere
 COMMAND = os.environ.get("STUB_COMMAND", "mkdir -p /work/output && echo ok > /work/output/done && echo stub-tool-ran")
 COMMAND_RESUME = os.environ.get("STUB_COMMAND_RESUME", COMMAND)     # used when the conversation already has assistant turns
 
@@ -63,7 +64,10 @@ class H(BaseHTTPRequestHandler):
             body = {}
         with open(LOG, "a") as f:
             f.write(json.dumps({"t": time.time(), "path": self.path, "model": body.get("model"), "stream": bool(body.get("stream")),
-                                "tools": len(body.get("tools", [])), "messages": len(body.get("messages", []))}) + "\n")
+                                "tools": len(body.get("tools", [])), "messages": len(body.get("messages", [])),
+                                # which key arrived (a hash, never the key): tests check the meter swapped it in
+                                "key_sha": __import__("hashlib").sha256((self.headers.get("x-api-key") or "").encode()).hexdigest()[:16],
+                                "authorization": bool(self.headers.get("authorization"))}) + "\n")
         if "count_tokens" in self.path:
             return self._json(200, {"input_tokens": 100})
         if "/v1/messages" not in self.path:

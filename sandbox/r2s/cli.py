@@ -224,7 +224,7 @@ def cmd_run(a):
     jobs = Path(a.jobs).resolve()
     trial_id = a.trial or f"{task_dir.name}__{a.agent}__{time.strftime('%m%d-%H%M%S')}-{os.getpid() % 10000}"
     if a.backend == "docker":
-        image = a.image or os.environ.get("R2S_IMAGE", "r2s-base:0.1")
+        image = a.image or os.environ.get("R2S_IMAGE", "r2s-base:0.2")
     else:
         image = a.image or os.environ.get("R2S_IMAGE") or str(ROOT / "image" / ("r2s-base.dir" if (ROOT / "image" / "r2s-base.dir").is_dir() else "r2s-base.sif"))
     agent_cfg = {"model": a.model, "effort": a.effort, "auth": a.auth}
