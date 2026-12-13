@@ -241,7 +241,7 @@ def wait_for_gpu(jobs_dir, seconds):
 
 def default_image(backend, given=""):
     if backend == "docker":
-        return given or os.environ.get("R2S_IMAGE", "r2s-base:0.2")
+        return given or os.environ.get("R2S_IMAGE", "r2s-base:0.3.1")
     return given or os.environ.get("R2S_IMAGE") or str(ROOT / "image" / ("r2s-base.dir" if (ROOT / "image" / "r2s-base.dir").is_dir() else "r2s-base.sif"))
 
 
