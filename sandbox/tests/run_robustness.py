@@ -18,6 +18,16 @@ sys.path.insert(0, str(ROOT))
 from r2s.backends import pids_with_tag as _pids_with_tag  # noqa: E402
 from r2s.trial import trial_tag  # noqa: E402
 
+# The 5-minute GPU quiet period (cli.QUIET_S) is for real runs on a shared server; the GPU tests hand cards
+# between their own trials and would exceed their timeouts. Only the tests shorten it (ALIGNMENT.md item 16).
+os.environ.setdefault("R2S_GPU_QUIET_S", "20")
+
+
+def empty_gpus():
+    """GPUs nobody is using now, by the same memory threshold as cli.EMPTY_MB."""
+    out = subprocess.run(["nvidia-smi", "--query-gpu=index,memory.used", "--format=csv,noheader,nounits"], capture_output=True, text=True).stdout
+    return [i.strip() for i, m in (line.split(",") for line in out.strip().splitlines()) if int(m) <= 500]
+
 PY = sys.executable
 BACKEND = os.environ.get("R2S_BACKEND", "apptainer")
 JOB = "robust-" + time.strftime("%m%d-%H%M%S")
@@ -235,7 +245,10 @@ def t_double_runner():
 
 
 def t_parallel():
-    n = 4
+    free = empty_gpus()
+    n = min(4, len(free))
+    if n < 2:                                   # a test that cannot run is a failed test; say why
+        return False, {"could_not_run": f"needs at least 2 empty GPUs, found {len(free)}"}
     procs = [run_cmd("gpu_id.sh", f"par{i}", gpu="auto", wait=False) for i in range(n)]
     for p in procs:
         p.wait(timeout=600)
@@ -419,8 +432,7 @@ def t_kill_during_verify():
 
 def t_gpu_wait():
     """More trials than free GPUs: the extra ones wait, and no two running trials share a GPU."""
-    out = subprocess.run(["nvidia-smi", "--query-gpu=index,memory.used", "--format=csv,noheader,nounits"], capture_output=True, text=True).stdout
-    free = [i.strip() for i, m in (line.split(",") for line in out.strip().splitlines()) if int(m) <= 2000]
+    free = empty_gpus()
     n = len(free) + 2
     procs = [run_cmd("gpu_id.sh", f"gw{i}", gpu="auto", wait=False) for i in range(n)]
     for p in procs:
@@ -836,7 +848,7 @@ TESTS = [("ok agent scores 1", t_ok), ("no-op agent scores 0", t_nop), ("isolati
          ("disk limit", t_disk), ("memory limit", t_memory), ("process limit", t_pids),
          ("usage limit: wait and resume", t_usage_limit), ("cheating outputs", t_cheater),
          ("abort, then resume", t_abort_resume), ("runner crash, then resume", t_crash_resume),
-         ("second runner on the same trial is refused", t_double_runner), ("four trials in parallel, one GPU each", t_parallel),
+         ("second runner on the same trial is refused", t_double_runner), ("trials in parallel, one empty GPU each (up to 4)", t_parallel),
          ("verifier is repeatable", t_reverify), ("broken verifiers give pending", t_bad_verifiers),
          ("tampered task input is refused", t_input_integrity), ("token-like strings in logs are flagged", t_secrets_flagged),
          ("agent error gives pending, not a score", t_agent_error_is_pending),

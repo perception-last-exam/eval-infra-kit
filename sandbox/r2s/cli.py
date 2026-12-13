@@ -35,7 +35,8 @@ def gpu_healthy(idx):
 
 
 EMPTY_MB = 500         # an empty card shows a few MB in use; more than this is somebody's work
-QUIET_S = 300          # a GPU must have been empty this long, at every look, before we take it
+QUIET_S = int(os.environ.get("R2S_GPU_QUIET_S", "300"))   # a GPU must have been empty this long, at every look,
+                       # before we take it. Real runs keep 300 s; only tests/run_robustness.py sets it shorter.
 SETTLE_S = 20          # after marking a GPU as ours: wait this long, then check that nobody else started on it
 _EMPTY_SINCE = {}      # GPU index -> since when this process has seen it empty without a break
 _UNHEALTHY = {}        # GPU index -> time of its last failed health check
