@@ -48,6 +48,13 @@ LABEL org.real2sim.version=0.3.1 \
       org.real2sim.lock.py312=${LOCK_PY312} \
       org.real2sim.lock.blender_py311=${LOCK_BLENDER_PY311}
 
+# EGL on the GPU: the NVIDIA container toolkit (1.14.5 here) mounts libEGL_nvidia but not its glvnd vendor file,
+# so EGL fell back to Mesa's software renderer (llvmpipe). With this file glvnd tries NVIDIA first; in a container
+# without a GPU that library is absent and glvnd falls back to Mesa as before.
+RUN mkdir -p /usr/share/glvnd/egl_vendor.d \
+ && printf '{\n    "file_format_version" : "1.0.0",\n    "ICD" : {\n        "library_path" : "libEGL_nvidia.so.0"\n    }\n}\n' \
+      > /usr/share/glvnd/egl_vendor.d/10_nvidia.json
+
 # Mount points used by the runner (agent and verifier containers).
 RUN mkdir -p /work /task /opt/state /opt/agents /opt/r2s /opt/probes /run/r2s /home/agent /gt /submission /verifier /out
 

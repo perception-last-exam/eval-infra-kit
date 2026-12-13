@@ -1,8 +1,8 @@
 {
- "job": "det-eval-1213-012355",
+ "job": "det-eval-1213-023012",
  "backend": "docker",
- "image": "r2s-base:0.3",
- "elapsed_s": 131.6,
+ "image": "r2s-base:0.3.1",
+ "elapsed_s": 113.9,
  "checks": {
   "oracle_hybrid_100pct": true,
   "oracle_id_100pct": true,
@@ -1809,7 +1809,7 @@
   },
   "1b. oracle (id only)": {
    "state": "scored",
-   "seconds": 3.8,
+   "seconds": 3.5,
    "rc": 0,
    "binding_mode": "id",
    "shape_gate_enabled": true,
@@ -2532,7 +2532,7 @@
   },
   "2b. renamed_ids (projection mode)": {
    "state": "scored",
-   "seconds": 3.9,
+   "seconds": 3.4,
    "rc": 0,
    "binding_mode": "projection",
    "shape_gate_enabled": true,
@@ -3549,7 +3549,7 @@
   },
   "4b. flat_blob_hack (WITH shape gate)": {
    "state": "scored",
-   "seconds": 3.3,
+   "seconds": 3.2,
    "rc": 0,
    "binding_mode": "hybrid",
    "shape_gate_enabled": true,
@@ -4642,7 +4642,7 @@
   },
   "7. drift 1deg_1cm (unaligned gate)": {
    "state": "scored",
-   "seconds": 6.7,
+   "seconds": 3.5,
    "rc": 0,
    "binding_mode": "hybrid",
    "shape_gate_enabled": true,
@@ -4936,7 +4936,7 @@
   },
   "7. drift 1deg_1cm (aligned gate)": {
    "state": "scored",
-   "seconds": 5.2,
+   "seconds": 3.6,
    "rc": 0,
    "binding_mode": "hybrid",
    "shape_gate_enabled": true,
@@ -5221,7 +5221,7 @@
   },
   "7. drift 1deg_1cm (projection)": {
    "state": "scored",
-   "seconds": 3.7,
+   "seconds": 3.4,
    "rc": 0,
    "binding_mode": "projection",
    "shape_gate_enabled": true,
@@ -5737,7 +5737,7 @@
   },
   "7. drift 3deg_3cm (unaligned gate)": {
    "state": "scored",
-   "seconds": 6.5,
+   "seconds": 3.6,
    "rc": 0,
    "binding_mode": "hybrid",
    "shape_gate_enabled": true,
@@ -6057,7 +6057,7 @@
   },
   "7. drift 3deg_3cm (aligned gate)": {
    "state": "scored",
-   "seconds": 7.0,
+   "seconds": 11.7,
    "rc": 0,
    "binding_mode": "hybrid",
    "shape_gate_enabled": true,
@@ -6342,7 +6342,7 @@
   },
   "7. drift 3deg_3cm (projection)": {
    "state": "scored",
-   "seconds": 4.1,
+   "seconds": 3.5,
    "rc": 0,
    "binding_mode": "projection",
    "shape_gate_enabled": true,
@@ -6815,7 +6815,7 @@
   },
   "7. drift 8deg_8cm (unaligned gate)": {
    "state": "scored",
-   "seconds": 4.4,
+   "seconds": 3.5,
    "rc": 0,
    "binding_mode": "hybrid",
    "shape_gate_enabled": true,
@@ -7386,7 +7386,7 @@
   },
   "7. drift 8deg_8cm (projection)": {
    "state": "scored",
-   "seconds": 3.7,
+   "seconds": 3.4,
    "rc": 0,
    "binding_mode": "projection",
    "shape_gate_enabled": true,
