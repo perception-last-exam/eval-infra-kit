@@ -74,17 +74,25 @@ def one(job):
     return rec
 
 
-jobs = []
+jobs, skipped = [], []
 for rnd in ROUNDS:
     for out in sorted((RUNS / rnd).glob("*/*/solver/output")):
         scene, variant = out.parts[-4], out.parts[-3]
-        if (RUNS / rnd / "_checks" / f"{scene}-{variant}.json").is_file() and (RUNS / "_videos" / f"{scene}.mp4").is_file():
+        missing = [what for what, p in (("host check", RUNS / rnd / "_checks" / f"{scene}-{variant}.json"),
+                                        ("video", RUNS / "_videos" / f"{scene}.mp4")) if not p.is_file()]
+        if missing:
+            skipped.append({"round": rnd, "scene": scene, "variant": variant, "missing": missing})
+        else:
             jobs.append((rnd, scene, variant, out))
+if skipped:                       # said up front, so a smaller "N of N" is never silent
+    print(f"skipped {len(skipped)} outputs: " + "; ".join(f"{s['round']}/{s['scene']}/{s['variant']} (no {', no '.join(s['missing'])})"
+                                                        for s in skipped), flush=True)
 TASKS.mkdir(parents=True, exist_ok=True)
 for j in jobs:
     task_for(j[1])
 with ThreadPoolExecutor(3) as ex:
     recs = list(ex.map(one, jobs))
 match = sum(1 for r in recs if r.get("same_info") and r.get("same_errors") and r.get("same_warnings"))
-(ROOT / "tests" / "results-replay.json").write_text(json.dumps({"job": JOB, "results": recs}, indent=1))
-print(f"{match} of {len(recs)} replays give the same checker report in the sandbox as on the host")
+(ROOT / "tests" / "results-replay.json").write_text(json.dumps({"job": JOB, "results": recs, "skipped": skipped}, indent=1))
+print(f"{match} of {len(recs)} replays give the same checker report in the sandbox as on the host"
+      + (f"; {len(skipped)} outputs skipped (listed above)" if skipped else ""))
