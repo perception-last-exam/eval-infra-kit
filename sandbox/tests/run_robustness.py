@@ -304,6 +304,18 @@ def t_agent_error_is_pending():
     return r["state"] == "pending" and r["provisional"] is not None and r["exit_reason"] == "error", {"state": r["state"], "provisional": r["provisional"], "exit_reason": r["exit_reason"]}
 
 
+def t_usage_limit_weekly():
+    """A weekly limit names the day it resets; 13 limit hits in a row (more than max_attempts) are waits, not attempts."""
+    run_cmd("limit_weekly.sh", "limit-weekly", cfg={"limit_wait_override_s": 1}, agent_cfg={"limit_style": "claude"})
+    r = row("limit-weekly")
+    st = [a["status"] for a in r["attempts"]] if r else []
+    reset = r["attempts"][0].get("reset", "") if r else ""
+    ahead = (time.mktime(time.strptime(reset[:16], "%Y-%m-%dT%H:%M")) - time.time()) / 86400 if reset else 0
+    ok = r and st == ["usage_limit"] * 13 + ["ok"] and r["score"] == 1.0 and r["exit_reason"] == "ok" and 2 < ahead < 4
+    return bool(ok), {"attempts": len(st), "limit_waits": st.count("usage_limit"), "last": st[-1:] , "exit": r and r["exit_reason"],
+                      "reset_parsed": reset, "days_ahead": round(ahead, 2)}
+
+
 def t_usage_limit_claude():
     run_cmd("limit_claude.sh", "limit-claude", cfg={"limit_wait_override_s": 3}, agent_cfg={"limit_style": "claude"})
     r = row("limit-claude")
@@ -827,6 +839,7 @@ TESTS = [("ok agent scores 1", t_ok), ("no-op agent scores 0", t_nop), ("isolati
          ("a credential printed by the agent is flagged with the file name", t_credential_leak_detected),
          ("same trial name in two jobs at once: neither kills the other", t_same_name_two_jobs),
 
+         ("weekly usage limit: waits until the named day, and waits do not use attempts", t_usage_limit_weekly),
          ("provider-side web search is off in both CLIs", t_no_provider_web_search),
          ("model meter: key swap, budget, abandoned replies, restart", t_meter_unit),
          ("Claude Code metered: no key in the container, counts match", t_meter_claude),

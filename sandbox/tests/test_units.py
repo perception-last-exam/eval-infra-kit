@@ -179,6 +179,13 @@ def _():
     assert claude_reset("Claude AI usage limit reached|1796200000", n) == datetime.fromtimestamp(1796200000)
     assert claude_reset("You've hit your session limit · resets 6am", n) == datetime(2026, 12, 1, 6, 0)
     assert claude_reset("weekly limit reached, resets at 11:30 pm", n) == datetime(2026, 12, 1, 23, 30)
+    # weekly limits name the day (the exact Fable 5.2 message of 2026-12-12); the zone is the host's here
+    import time as _t
+    la = _t.strftime("%Z") in ("PST", "PDT")
+    w = claude_reset("You've hit your Fable limit · resets Dec 15, 2am (America/Los_Angeles). Switch to another model to continue.", n)
+    assert w == datetime(2026, 12, 15, 2, 0) if la else w.date() in (datetime(2026, 12, 14).date(), datetime(2026, 12, 15).date())
+    assert claude_reset("resets Jan 2, 9:30am", datetime(2026, 12, 30, 8, 0)) == datetime(2027, 1, 2, 9, 30)   # next year
+    assert claude_reset("resets Dec 3 at 4pm", n) == datetime(2026, 12, 3, 16, 0)
 
 
 # ---------------- allow-list and secret scan ----------------

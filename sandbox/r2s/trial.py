@@ -39,7 +39,10 @@ PROFILES = {
                  "huggingface.co", ".huggingface.co", ".hf.co", "download.pytorch.org", "download.blender.org"],
 }
 DEFAULT_LIMITS = {"wall_clock_s": 3600, "disk_mb": 20000, "memory_mb": 32000, "cpus": 8, "pids": 4096,
-                  "max_attempts": 12, "max_limit_wait_s": 6 * 3600, "flake_retries": 2,
+                  # max_attempts counts attempts in which the agent worked; an attempt that ended on a usage limit
+                  # is a wait and counts toward max_limit_waits instead. One wait may last up to max_limit_wait_s,
+                  # long enough for a weekly limit (Claude Code names the day it resets).
+                  "max_attempts": 12, "max_limit_waits": 48, "max_limit_wait_s": 8 * 86400, "flake_retries": 2,
                   "host_free_mb": 3000}      # stop the agent before a shared disk runs completely full
 BASE_PATH = "/home/agent/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
@@ -368,7 +371,12 @@ class Trial:
         try:
             while True:
                 n = len(self.status["attempts"]) + 1
-                if n > self.limits["max_attempts"]:
+                waits = sum(1 for a in self.status["attempts"] if a.get("status") == "usage_limit")
+                if n - 1 - waits >= self.limits["max_attempts"]:
+                    final = "attempt_limit"
+                    break
+                if waits >= self.limits.get("max_limit_waits", 48):
+                    self.log(f"{waits} usage-limit waits; giving up")
                     final = "attempt_limit"
                     break
                 resume = n > 1 and (self.agent.session is not None or self.cfg["agent"] == "fake")

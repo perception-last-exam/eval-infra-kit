@@ -55,15 +55,42 @@ def codex_reset(text, now=None):
     return now + timedelta(minutes=30)
 
 
+def _to_local(dt, zone):
+    """A wall-clock time in the named zone, as naive local time (what datetime.now() returns)."""
+    try:
+        from zoneinfo import ZoneInfo
+        return dt.replace(tzinfo=ZoneInfo(zone)).astimezone().replace(tzinfo=None)
+    except Exception:            # unknown zone name or no tz database: read it as local time
+        return dt
+
+
 def claude_reset(text, now=None):
     now = now or datetime.now()
     m = re.search(r"limit reached\|(\d{10})", text)
     if m:
         return datetime.fromtimestamp(int(m.group(1)))
-    m = re.search(r"resets (?:at )?(\d{1,2}(?::\d{2})?\s?[ap]m)", text, re.I)
+    # Weekly limits name the day: "resets Dec 15, 2am (America/Los_Angeles)". Without this the reset fell back
+    # to 30 minutes, and every half-hour retry used one of the run's attempts (two runs ended so, 2026-12-12).
+    m = re.search(r"resets (?:at |on )?([A-Z][a-z]{2}) (\d{1,2}),? (?:at )?(\d{1,2}(?::\d{2})?\s?[ap]m)(?: \(([^)]+)\))?", text, re.I)
     if m:
         try:
-            return _bare_time(m.group(1), now)
+            t = m.group(3).lower().replace(" ", "")
+            when = datetime.strptime(f"{m.group(1).title()} {int(m.group(2))} {now.year} {t}",
+                                     "%b %d %Y %I:%M%p" if ":" in t else "%b %d %Y %I%p")
+            if m.group(4):
+                when = _to_local(when, m.group(4))
+            if when < now - timedelta(days=1):           # "Jan 2" seen in late December
+                when = when.replace(year=when.year + 1)
+            return when
+        except ValueError:
+            pass
+    m = re.search(r"resets (?:at )?(\d{1,2}(?::\d{2})?\s?[ap]m)(?: \(([^)]+)\))?", text, re.I)
+    if m:
+        try:
+            when = _bare_time(m.group(1), now)
+            if m.group(2):
+                when = _to_local(when, m.group(2))
+            return when
         except ValueError:
             pass
     return now + timedelta(minutes=30)
@@ -684,7 +711,7 @@ class Fake(Agent):
 
     def outcome(self, rc, stdout_path, stderr_path):
         text = _tail(stdout_path) + _tail(stderr_path)
-        if re.search(r"usage limit|limit reached", text, re.I) and rc != 0:
+        if re.search(r"usage limit|limit reached|hit your .*limit", text, re.I) and rc != 0:     # same forms as ClaudeCode
             return {"status": "usage_limit", "reset": self.limit_reset(text)}
         return {"status": "ok" if rc == 0 else "error"}
 
