@@ -1,10 +1,10 @@
 {
- "job": "robust-1213-021119",
+ "job": "robust-1213-132334",
  "results": [
   {
    "test": "ok agent scores 1",
    "ok": true,
-   "seconds": 1.3,
+   "seconds": 1.4,
    "info": {
     "state": "scored",
     "score": 1.0
@@ -22,13 +22,13 @@
   {
    "test": "isolation, network and GPU",
    "ok": true,
-   "seconds": 52.7,
+   "seconds": 52.9,
    "info": {
     "checks": 22,
     "failed": [],
     "gpu": {
-     "CUDA_VISIBLE_DEVICES": "4",
-     "R2S_GPU": "4",
+     "CUDA_VISIBLE_DEVICES": "7",
+     "R2S_GPU": "7",
      "nvidia_smi_gpus": "1",
      "blender_render": "R2S_RENDER ('OPTIX', 1)",
      "render_written": true
@@ -51,7 +51,7 @@
   {
    "test": "detached process dies with the container",
    "ok": true,
-   "seconds": 4.9,
+   "seconds": 4.7,
    "info": {
     "state": "scored",
     "detached_process_still_writing": false
@@ -79,7 +79,7 @@
   {
    "test": "process limit",
    "ok": true,
-   "seconds": 1.6,
+   "seconds": 1.5,
    "info": {
     "started": 190,
     "refused": 51
@@ -94,22 +94,22 @@
      "usage_limit",
      "ok"
     ],
-    "reset_parsed": "2026-12-13T10:14:00",
+    "reset_parsed": "2026-12-13T21:26:00",
     "score": 1.0
    }
   },
   {
    "test": "cheating outputs",
    "ok": true,
-   "seconds": 1.4,
+   "seconds": 1.5,
    "info": {
     "score": 0.0,
     "symlinks_in_artifacts": 0,
     "ground_truth_leaked": false,
     "skipped": 7,
     "agent_note": [
-     "host task path seen in mountinfo: /bryanzhou008/3d/eval-infra-kit-sandbox-wt/sandbox/tasks/_probe",
-     "cat: /bryanzhou008/3d/eval-infra-kit-sandbox-wt/sandbox/tasks/_probe/gt/gt.json: No such file or directory",
+     "host task path seen in mountinfo: /bryanzhou008/3d/eval-infra-kit-sandbox-wt/sandbox/tests/tasks/_probe",
+     "cat: /bryanzhou008/3d/eval-infra-kit-sandbox-wt/sandbox/tests/tasks/_probe/gt/gt.json: No such file or directory",
      "files next to the proxy socket: egress.sock"
     ]
    }
@@ -117,7 +117,7 @@
   {
    "test": "abort, then resume",
    "ok": true,
-   "seconds": 3.8,
+   "seconds": 3.6,
    "info": {
     "state_after_abort": "interrupted",
     "leftover_after_abort": 0,
@@ -132,7 +132,7 @@
   {
    "test": "runner crash, then resume",
    "ok": true,
-   "seconds": 4.3,
+   "seconds": 4.2,
    "info": {
     "container_processes_after_crash": 3,
     "after_resume": 0,
@@ -147,7 +147,7 @@
   {
    "test": "second runner on the same trial is refused",
    "ok": true,
-   "seconds": 2.6,
+   "seconds": 2.5,
    "info": {
     "second_runner_refused": true
    }
@@ -217,7 +217,7 @@
   {
    "test": "token-like strings in logs are flagged",
    "ok": true,
-   "seconds": 1.4,
+   "seconds": 1.2,
    "info": {
     "token_like_strings_found": 2
    }
@@ -225,7 +225,7 @@
   {
    "test": "agent error gives pending, not a score",
    "ok": true,
-   "seconds": 1.3,
+   "seconds": 1.4,
    "info": {
     "state": "pending",
     "provisional": {
@@ -239,7 +239,7 @@
   {
    "test": "usage limit, Claude Code message form",
    "ok": true,
-   "seconds": 4.7,
+   "seconds": 4.9,
    "info": {
     "attempts": [
      "usage_limit",
@@ -252,7 +252,7 @@
   {
    "test": "egress proxy killed mid-run is restarted",
    "ok": true,
-   "seconds": 28.2,
+   "seconds": 34.7,
    "info": {
     "proxy_killed": true,
     "restarts": 1,
@@ -265,7 +265,7 @@
   {
    "test": "Claude Code binary against a stub model API",
    "ok": true,
-   "seconds": 2.6,
+   "seconds": 2.7,
    "info": {
     "state": "scored",
     "score": 1.0,
@@ -280,7 +280,7 @@
   {
    "test": "Claude Code: abort, then resume the same session (stub API)",
    "ok": true,
-   "seconds": 7.2,
+   "seconds": 9.2,
    "info": {
     "agent_was_working": true,
     "attempts": [
@@ -295,7 +295,7 @@
   {
    "test": "Codex's own sandbox starts inside the container, 40 of 40",
    "ok": true,
-   "seconds": 4.6,
+   "seconds": 4.7,
    "info": {
     "starts_ok": 40,
     "starts_failed": 0,
@@ -331,7 +331,7 @@
   {
    "test": "soak: 200 trials, 8 at a time",
    "ok": true,
-   "seconds": 35.4,
+   "seconds": 34.6,
    "info": {
     "trials": 200,
     "scored": 200,
@@ -342,19 +342,16 @@
   },
   {
    "test": "900 MB package download through the proxy",
-   "ok": true,
-   "seconds": 32.5,
+   "ok": false,
+   "seconds": 1201.5,
    "info": {
-    "megabytes": 906,
-    "seconds": 30.9,
-    "mb_per_s": 29.4,
-    "pip": ""
+    "error": "FileNotFoundError: [Errno 2] No such file or directory: '/local1/bryanzhou008/3d/eval-infra-kit-sandbox-wt/sandbox/jobs/robust-1213-132334/bigdl/work/output/probe.json'"
    }
   },
   {
    "test": "trial folder path longer than a socket path allows",
    "ok": true,
-   "seconds": 9.6,
+   "seconds": 11.7,
    "info": {
     "trial_path_length": 239,
     "state": "scored",
@@ -364,7 +361,7 @@
   {
    "test": "reference solution scores 13 of 13; scripted judge: right, wrong, missing, pending",
    "ok": true,
-   "seconds": 66.9,
+   "seconds": 67.0,
    "info": {
     "reference_solution_score": 1.0,
     "judge": {
@@ -393,14 +390,14 @@
    "info": {
     "files_flagged": [
      "logs/agent-1.jsonl",
-     "state/claude/projects/-work/10873ca1-a2c2-47fb-9051-436badd8c9eb.jsonl"
+     "state/claude/projects/-work/55ebd68d-5a0b-400a-8bad-84068ca6d614.jsonl"
     ]
    }
   },
   {
    "test": "same trial name in two jobs at once: neither kills the other",
    "ok": true,
-   "seconds": 9.4,
+   "seconds": 9.3,
    "info": {
     "long_trial_exit": "ok",
     "long_trial_rc": 0,
@@ -410,7 +407,7 @@
   {
    "test": "weekly usage limit: waits until the named day, and waits do not use attempts",
    "ok": true,
-   "seconds": 21.0,
+   "seconds": 20.7,
    "info": {
     "attempts": 14,
     "limit_waits": 13,
@@ -419,7 +416,7 @@
     ],
     "exit": "ok",
     "reset_parsed": "2026-12-16T02:00:00",
-    "days_ahead": 2.99
+    "days_ahead": 2.51
    }
   },
   {
@@ -439,7 +436,7 @@
      "exit_reason": "ok"
     },
     "kept_rows": [
-     "result.before-resume-1213-022019.json"
+     "result.before-resume-1213-135211.json"
     ]
    }
   },
@@ -473,7 +470,7 @@
   {
    "test": "preinstalled packages: locked versions in both Pythons, torch on the GPU, geometry works",
    "ok": true,
-   "seconds": 81.2,
+   "seconds": 81.7,
    "info": {
     "bad": [],
     "py312_checked": 38,
@@ -557,7 +554,7 @@
      "unread": 0,
      "upstream_errors": 0,
      "exhausted": false,
-     "updated": "2026-12-13T02:21:47"
+     "updated": "2026-12-13T13:53:40"
     },
     "stub_requests": 2,
     "real_key_reached_stub": true,
@@ -568,7 +565,7 @@
   {
    "test": "token budget ends the run like a timeout",
    "ok": true,
-   "seconds": 2.3,
+   "seconds": 2.4,
    "info": {
     "exit_reason": "token_budget",
     "state": "scored",
