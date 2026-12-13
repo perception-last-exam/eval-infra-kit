@@ -38,8 +38,13 @@ UNITS = {
 DEFAULT_LIMITS = {"wall_clock_s": 1200, "disk_mb": 4000, "memory_mb": 16000, "cpus": 4, "pids": 2048}
 
 
+def _unit_key(unit):
+    """The UNITS key of a unit as written ("cm", " PX ", None): one rule everywhere a unit is looked up."""
+    return str(unit or "").strip().lower()
+
+
 def convert(value, unit, counting=False):
-    u = UNITS.get(str(unit or "").strip().lower())
+    u = UNITS.get(_unit_key(unit))
     if u is None:
         if counting:                       # "2 objects", "8 chopsticks": any unknown word is a count of things
             return "count", float(value)
@@ -77,10 +82,10 @@ def compare(query, result):
     if bound == "exact":
         ok = round(got) == round(exp) and abs(got - round(got)) < 1e-6
     elif bound.startswith("abs:"):
-        ok = abs(got - exp) <= float(bound[4:]) * UNITS[str(query.get("unit") or "").lower()][1]
+        ok = abs(got - exp) <= float(bound[4:]) * UNITS[_unit_key(query.get("unit"))][1]
     else:
         ok = exp != 0 and abs(got - exp) / abs(exp) <= float(bound.rstrip("%")) / 100
-    out.update(ok=bool(ok), got_in_expected_unit=round(got / UNITS[str(query.get("unit") or "").lower()][1], 6))
+    out.update(ok=bool(ok), got_in_expected_unit=round(got / UNITS[_unit_key(query.get("unit"))][1], 6))
     return out
 
 

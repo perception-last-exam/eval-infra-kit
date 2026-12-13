@@ -104,7 +104,8 @@ def judge_queries(scene, prompts):
         if not ERROR_BOUND.fullmatch(bound):
             raise SystemExit(f"query {qid}: error_bound {bound!r} is not 'N%', 'exact' or 'abs:X'")
         out.append({"id": qid, "group": q.get("metric_domain"), "what_to_measure": what,
-                    "expected": q.get("gt_value"), "unit": q.get("gt_unit"), "error_bound": bound})
+                    "expected": q.get("gt_value"), "unit": (str(q["gt_unit"]).strip() if q.get("gt_unit") is not None else None),
+                    "error_bound": bound})
     return out
 
 

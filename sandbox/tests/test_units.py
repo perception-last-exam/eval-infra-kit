@@ -342,6 +342,8 @@ def _():
     assert ok(21.5, "degC", 21.0, "°C")["ok"] is True and ok(21.5, "degC", 30.0, "degC")["ok"] is False
     assert ok(40, "percent", 42, "%")["ok"] is True
     assert "mismatch" in ok(612.4, "px", 600.0, "mm")["why"]                      # pixels are not a length
+    assert ok(612.4, "px ", 600.0, " PX", "abs:20")["ok"] is True                  # stray spaces and case: same unit, no crash
+    assert ok(612.4, " px", 600.0, "px")["ok"] is True
     for u in ("mm", "cm", "m", "mL", "g", "kg", "degC", "deg", "px", "percent"):   # docs/data-format.md gt_unit list
         assert "unknown unit" not in str(ok(1.0, u, 1.0, u).get("why")), u
 
