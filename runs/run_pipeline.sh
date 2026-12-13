@@ -5,7 +5,7 @@
 set -u
 KIT=$(cd "$(dirname "$0")/.." && pwd)
 R=${R2S_RUNS:-$KIT/../round2-runs}
-K=$KIT/prompts/round2
+K=$KIT/prompts
 EXAMPLES=${R2S_EXAMPLES:-$KIT/../registry-demo/_examples}
 SCENE=$1; V=$2; GPU=$3
 SJ=$(ls $EXAMPLES/*/$SCENE/scene.json)

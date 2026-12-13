@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build and fill the round-2 prompts.
+"""Build and fill the solver and judge prompts.
 
   python prompts.py build
       Regenerate the readable prompt files from the two templates:

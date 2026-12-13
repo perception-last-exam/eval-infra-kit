@@ -6,12 +6,12 @@ Runs live outside the repo, in a runs folder (default `../round2-runs` next to t
 
 ```
 <runs>/
-  _videos/<scene_id>.mp4          normalized input videos (prompts/round2/normalize_video.py)
+  _videos/<scene_id>.mp4          normalized input videos (prompts/normalize_video.py)
   _bin/ffmpeg                     static ffmpeg, put first on PATH for the agents
   <scene_id>/<variant>/           round 1: Codex only; variant = blender | openusd | any
   <scene_id>/<agent>-<variant>/   later rounds: agent = codex | claude
       solver/input.mp4            the only file the solver starts with
-      solver/output/              what the solver wrote (check with prompts/round2/check_output.py)
+      solver/output/              what the solver wrote (check with prompts/check_output.py)
       judge/<query_id>[.strict]/  one fresh judge session per query, with a copy of output/ as submission/
       logs/                       prompts, JSONL event streams, exits, start/end times
 ```
@@ -41,7 +41,7 @@ Scene lists, variants and GPU assignments are constants at the top of each drive
 
 ## How the agents are run
 
-The solver and judge prompts come from `prompts/round2/prompts.py`; the reconstruction bound is the scene's `scope`.
+The solver and judge prompts come from `prompts/prompts.py`; the reconstruction bound is the scene's `scope`.
 
 ```
 # Codex: sandboxed to its own folder, with network on for package installs

@@ -19,7 +19,7 @@ from pathlib import Path
 
 KIT = Path(__file__).resolve().parents[1]  # the eval-infra-kit checkout
 R = Path(os.environ.get("R2S_RUNS", KIT.parent / "round2-runs"))  # run folders, _videos/, _bin/ (ffmpeg)
-K = KIT / "prompts" / "round2"
+K = KIT / "prompts"
 EXAMPLES = Path(os.environ.get("R2S_EXAMPLES", KIT.parent / "registry-demo" / "_examples"))  # <person>/<scene_id>/scene.json
 SCENES = ("demo-yuzhou-s01", "demo-diwu-s01")
 VARIANTS = ("blender", "openusd", "any")

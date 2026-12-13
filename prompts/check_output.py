@@ -120,7 +120,7 @@ def resolve_scene(out, man, rep):
             sp, op = Path(td) / "c.py", Path(td) / "o.json"
             sp.write_text(BLENDER_SCRIPT)
             f0 = int(man.get("video_frame_0_scene_frame", 1))
-            subprocess.run([exe, "--background", "--factory-startup", str(scene), "--python", str(sp), "--",
+            subprocess.run([exe, "--background", "--factory-startup", "--disable-autoexec", str(scene), "--python", str(sp), "--",
                             str(op), str(f0)], capture_output=True, timeout=900)
             if not op.exists():
                 rep.err(".blend could not be opened by blender")

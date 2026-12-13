@@ -1,6 +1,6 @@
-# Round 2 inference prompts
+# Prompts
 
-Two kinds of prompt:
+What the AI models are told. Two kinds:
 - **Solver:** the model rebuilds the scene from the video.
 - **Judge:** a coding agent reads one number off that rebuilt scene for one query.
 
@@ -15,15 +15,39 @@ value vs gt_value ──► relative error ≤ 10 % = correct
 
 ## Files
 
-| File | What it is |
-|---|---|
-| `solver-blender.md`, `solver-openusd.md`, `solver-any.md` | The three solver prompts. They differ only in the scene format and the details tied to it. |
-| `judge.md`, `judge-som.md` | The judge prompt without and with a set-of-mark image. Both are lenient about parts that were not modelled |
-| `alternatives/` | The strict versions of both judges, for the one decision still open (see "Decisions" below) |
-| `solver.template.md`, `judge.template.md` | Sources. Edit these, then run `python prompts.py build` |
-| `prompts.py` | `build` regenerates the files above; `solver` and `judge` print a prompt filled in for one scene or query |
-| `normalize_video.py` | Turns the phone video into the `input.mp4` everyone uses |
-| `check_output.py` | Checks a solver's `output/` against the format, not its accuracy: files, manifest, camera frames, the render's frame count, and whether each `scene_path` resolves with a matching bbox |
+| File | What it is | Used by |
+|---|---|---|
+| `solver.template.md` | Source of the three solver prompts. **Edit this one.** | `prompts.py build` |
+| `solver-blender.md`, `solver-openusd.md`, `solver-any.md` | The solver prompts, built from the template. They differ only in the scene format and the details tied to it. | **Planned for the final benchmark: `solver-any.md`** (Bryan, 2026-12-13, not final). The current sandbox tasks use `blender` and `openusd`. |
+| `judge.template.md` | Source of the two judge prompts. **Edit this one.** | `prompts.py build` |
+| `judge.md`, `judge-som.md` | The judge without and with a set-of-mark image (`som.png`). Both are lenient about parts that were not modelled. | **Planned for the final benchmark: `judge.md`, without SoM** (Bryan, 2026-12-13, not final). Run with `r2s judge`. `judge-som.md` stays for tests. |
+| `alternatives/` | The strict versions of both judges, for the one judge decision still open (see "Decisions"). | Judge tests |
+| `prompts.py` | `build` regenerates the built files. `solver` and `judge` print a prompt filled in for one scene or query. The template syntax is in its docstring. | You |
+| `check_output.py` | Checks a solver's `output/` against the format, not its accuracy: files, manifest, camera frames, the render's frame count, and whether each `scene_path` resolves with a matching bbox. | Every sandbox task's `verifier/` has a copy of it. |
+| `normalize_video.py` | Turns the phone video into the `input.mp4` everyone uses. | Preparing each new video |
+| `archive/` | No longer used, kept for the record. | Nothing |
+
+## Changing a prompt
+
+1. Edit `solver.template.md` (or `judge.template.md`).
+2. Run `python prompts.py build`.
+3. Update the task copies. A sandbox run does not read this folder: each task has its own filled-in copy, `sandbox/tasks/<task>/instruction.md`.
+   - **20 plain copies** (`recon-<video>-blender`, `recon-<video>-openusd`): the built prompt with `{RECONSTRUCTION_BOUND}` filled in from the scene's scope, nothing else.
+   - **9 experiment variants** with their own wording: `recon-<video>-n2x` (object name list, 4), `recon-<video>-blender-neutralB` and `-neutralC` (prompt neutrality test, 4), `real-IMG_6990`.
+
+Example, line 1 of `solver-blender.md`:
+
+```
+Based on the video `input.mp4` in this folder, recreate {RECONSTRUCTION_BOUND} as a 3D scene in Blender. Model every object individually and place it in exactly the right location.
+```
+
+The same line in `sandbox/tasks/recon-IMG_2007-blender/instruction.md`:
+
+```
+Based on the video `input.mp4` in this folder, recreate the kitchen countertop and sink, everything on top of the countertop and inside the sink, and all the surrounding walls and surfaces as a 3D scene in Blender. Model every object individually and place it in exactly the right location.
+```
+
+If the prompt names a new preinstalled package, the image must get it too (`sandbox/image/requirements/`), and that means a new image build.
 
 ## Variables
 
@@ -88,35 +112,6 @@ Fixed choices, not offered as options:
 - **Where numbers come from:** the judge measures geometry. It reads declared values only for mass, density, material, composition and temperature.
 - **Judge isolation:** the judge never sees the video or the GT.
 
-## Running it (no sandbox this round)
+## Running
 
-1. **Make `input.mp4`.**
-   - Run `python normalize_video.py IMG_1234.MOV input.mp4`.
-   - It applies the rotation flag, sets a constant frame rate, tone-maps HDR to SDR, and drops audio, GPS and all other metadata.
-   - Pick every query's `frame_index` on this file, not on the MOV.
-   - It needs ffmpeg 5.1 or newer, built with zscale; static builds and Homebrew both have it.
-2. **Make one fresh folder per attempt**, containing only `input.mp4`. Keep `scene.json` and the GT anywhere the agent won't look.
-3. **Run the solver from inside that folder.**
-   - Codex:
-     ```
-     codex exec --json --skip-git-repo-check -s workspace-write -c sandbox_workspace_write.network_access=true \
-       -m gpt-6.1-sol -c model_reasoning_effort=max -o ../solver.last.md "$(cat ../prompt.md)" > ../solver.jsonl
-     ```
-     The workspace-write sandbox only lets it write inside the folder, and turning network on allows `pip install`.
-   - Claude Code:
-     ```
-     claude -p "$(cat ../prompt.md)" --model claude-opus-5-5 --effort max --disallowedTools WebSearch WebFetch \
-       --permission-mode bypassPermissions --output-format stream-json --verbose > ../solver.jsonl
-     ```
-     `bypassPermissions` runs every command without asking. Use it only on a machine or account with nothing you would mind it touching.
-   - Keep the `.jsonl` trajectory next to the attempt.
-   - Check the format with `python check_output.py output --video input.mp4`. This needs `blender` for `.blend` and `usd-core` for USD.
-4. **Run the judge for each query.**
-   - Make a fresh folder containing only `submission/` (a copy of the solver's `output/`). Run `judge.md` from there with the same commands.
-   - For the SoM version, also put the image in that folder as `som.png`, run `judge-som.md`, and add `-i som.png` for Codex.
-   - It writes `result.json` and ends with `VALUE: <number> <unit>`.
-   - Running the judge 3 times and taking the median is safer. If the three runs disagree by more than 2.5 %, the query's wording is ambiguous: reword it.
-5. **Score.**
-   - Relative error is `|value − gt_value| / |gt_value|`. It is correct if ≤ 0.10; 5 % and 20 % can also be reported.
-   - A result marked `missing` or `invalid` counts as wrong.
-   - Record each result in the scene's `results` list with `prompt_version` set to e.g. `r2-blender-v1`.
+Runs go through the evaluation sandbox: see `sandbox/README.md`. How round 2 was run by hand, before the sandbox existed, is in `archive/round2-manual-runs.md`.

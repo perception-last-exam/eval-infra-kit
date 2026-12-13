@@ -11,7 +11,7 @@ from pathlib import Path
 
 KIT = Path(__file__).resolve().parents[1]  # the eval-infra-kit checkout
 R = Path(os.environ.get("R2S_RUNS", KIT.parent / "round2-runs"))  # run folders, _videos/, _bin/ (ffmpeg)
-K = KIT / "prompts" / "round2"
+K = KIT / "prompts"
 EXAMPLES = Path(os.environ.get("R2S_EXAMPLES", KIT.parent / "registry-demo" / "_examples"))  # <person>/<scene_id>/scene.json
 PY = os.environ.get("R2S_CHECK_PYTHON", sys.executable)  # a Python with what check_output.py needs
 FRAG = R / "runs-fragment.html"  # HTML table of the runs, for embedding in a review page

@@ -150,7 +150,7 @@ search and fetch are disabled in both CLIs, and tool commands have no network. T
 - A cheap post-run validator: required files exist, `scene.blend` opens, the camera covers frames 1..N, USD loads
   in `pxr`, names are unique, closed meshes are actually closed.
 
-**Prompt v1 (proposed; superseded for round 2 by `prompts/round2/`: three solver variants, a judge prompt, no sandbox).** Short and scene-specific. Everything format-related lives in a fixed, versioned
+**Prompt v1 (proposed; superseded for round 2 by `prompts/`: three solver variants, a judge prompt, no sandbox).** Short and scene-specific. Everything format-related lives in a fixed, versioned
 `OUTPUT_SPEC.md` that is identical for every scene. This follows the "minimal prompt" rule while still making the
 output machine-checkable.
 
