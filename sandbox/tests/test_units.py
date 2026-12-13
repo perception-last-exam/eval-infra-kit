@@ -189,6 +189,12 @@ def _():
     assert claude_reset("resets Jan 2, 2am", datetime(2026, 12, 31, 23, 0)) == datetime(2027, 1, 2, 2, 0)      # seen on Dec 31
     # a stated reset that has just passed (under a day ago) stays in the past, so the wait is short, not a year
     assert claude_reset("resets Dec 15, 2am", datetime(2026, 12, 15, 3, 0)) == datetime(2026, 12, 15, 2, 0)
+    # a bare time with a zone: the day is chosen in that zone (on any host zone). At 16:00 Tokyo, "3pm" is tomorrow there.
+    from zoneinfo import ZoneInfo
+    tokyo = ZoneInfo("Asia/Tokyo")
+    local = lambda y, mo, d, h: datetime(y, mo, d, h, 0, tzinfo=tokyo).astimezone().replace(tzinfo=None)   # noqa: E731
+    assert claude_reset("resets 3pm (Asia/Tokyo)", local(2026, 12, 2, 16)) == local(2026, 12, 3, 15)
+    assert claude_reset("resets 5pm (Asia/Tokyo)", local(2026, 12, 2, 16)) == local(2026, 12, 2, 17)
 
 
 # ---------------- allow-list and secret scan ----------------
@@ -499,6 +505,25 @@ def _():
                 cli.time.sleep = keep_sleep
             assert t.cfg["gpu"] == "3" and t._abort == "aborted" and cli._GPU_LOCKS == []
     _with_fake_gpus([(3, 30000, 1)], nothing_empty)
+
+
+@case("GPU during a long limit wait: given back before it, an empty one chosen again after it")
+def _():
+    from types import SimpleNamespace
+
+    def body(pick, cli, m):
+        assert pick() == "3" and len(cli._GPU_LOCKS) == 1 and len(cli._GPU_HOLDERS) == 1
+        with tempfile.TemporaryDirectory() as d:
+            t = SimpleNamespace(cfg={"gpu": "3"}, dir=Path(d) / "job" / "t1", _abort=None, lines=[], cfg_path=Path(d) / "trial.json")
+            t.log = t.lines.append
+            cli.release_gpu_for_wait(t)
+            assert t.cfg["gpu"] == "" and t.cfg["gpu_released"] == "3" and cli._GPU_LOCKS == [] and cli._GPU_HOLDERS == []
+            assert json.loads(t.cfg_path.read_text())["gpu"] == ""
+            m.join(3)                              # someone took GPU 3 during the wait; GPU 5 is empty
+            cli.keep_gpu_empty(t)
+            assert t.cfg["gpu"] == "5" and "gpu_released" not in t.cfg and len(cli._GPU_LOCKS) == 1 and len(cli._GPU_HOLDERS) == 1
+            assert json.loads(t.cfg_path.read_text())["gpu"] == "5"
+    _with_fake_gpus([(3, 1, 0), (5, 2, 0)], body)
 
 
 @case("GPU guard: a run is stopped, with a note, when someone else lands on its GPU; not on one odd reading")

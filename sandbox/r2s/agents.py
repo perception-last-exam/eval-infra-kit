@@ -64,6 +64,18 @@ def _to_local(dt, zone):
         return dt
 
 
+def _bare_time_in(s, zone, now):
+    """The next h[:mm]am/pm in the named zone (today or tomorrow there), as naive local time. Choosing the day in
+    host time first and converting after can be a day off when the two zones are on different dates."""
+    try:
+        from zoneinfo import ZoneInfo
+        z = ZoneInfo(zone)
+    except Exception:
+        return _bare_time(s, now)
+    znow = now.astimezone(z).replace(tzinfo=None)          # a naive `now` is read as local time
+    return _bare_time(s, znow).replace(tzinfo=z).astimezone().replace(tzinfo=None)
+
+
 def claude_reset(text, now=None):
     now = now or datetime.now()
     m = re.search(r"limit reached\|(\d{10})", text)
@@ -87,10 +99,7 @@ def claude_reset(text, now=None):
     m = re.search(r"resets (?:at )?(\d{1,2}(?::\d{2})?\s?[ap]m)(?: \(([^)]+)\))?", text, re.I)
     if m:
         try:
-            when = _bare_time(m.group(1), now)
-            if m.group(2):
-                when = _to_local(when, m.group(2))
-            return when
+            return _bare_time_in(m.group(1), m.group(2), now) if m.group(2) else _bare_time(m.group(1), now)
         except ValueError:
             pass
     return now + timedelta(minutes=30)
