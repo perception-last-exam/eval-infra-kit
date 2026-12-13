@@ -29,7 +29,7 @@ RUN curl -fsSL "https://download.blender.org/release/Blender4.5/blender-${BLENDE
 # Python packages from the shared lock files (same as r2s-base.def; ALIGNMENT.md item 18). Exact versions with hashes,
 # nothing resolved at build time. The labels name the lock digests; a stale copy fails the build here.
 ARG LOCK_PY312=25f6b77195b0dc765ad36c3a9839784a649f1980d23d5fa0462323ae2ae4cdcf
-ARG LOCK_BLENDER_PY311=463038716740a04229b18fdba0d47118151f5215e1b2c2a6b6d7696f2c1358a4
+ARG LOCK_BLENDER_PY311=ef1ec6924eab307f2f3f5bd986a35594bd7d36e71f3c4131612bae30632a461d
 COPY requirements/py312.lock requirements/blender-py311.lock requirements/py312.in requirements/blender-py311.in /opt/r2s-pkgs/requirements/
 RUN printf '%s  %s\n' "${LOCK_PY312}" /opt/r2s-pkgs/requirements/py312.lock "${LOCK_BLENDER_PY311}" /opt/r2s-pkgs/requirements/blender-py311.lock \
       | sha256sum -c - \
