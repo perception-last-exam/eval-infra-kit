@@ -12,7 +12,7 @@ From: ubuntu@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e0792
     org.real2sim.blender_sha256 975c58fcb244273838534bba771e64ad87739216b0f9b39a888531a49a72d845
     org.real2sim.apt_snapshot 20261201T000000Z
     org.real2sim.lock.py312 25f6b77195b0dc765ad36c3a9839784a649f1980d23d5fa0462323ae2ae4cdcf
-    org.real2sim.lock.blender_py311 463038716740a04229b18fdba0d47118151f5215e1b2c2a6b6d7696f2c1358a4
+    org.real2sim.lock.blender_py311 ef1ec6924eab307f2f3f5bd986a35594bd7d36e71f3c4131612bae30632a461d
 
 %files
     requirements/py312.lock /opt/r2s-pkgs/requirements/py312.lock
@@ -33,7 +33,7 @@ From: ubuntu@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e0792
     # The lock files must be the ones the labels name (a stale copy fails the build here, not at run time).
     printf '%s  %s\n%s  %s\n' \
         25f6b77195b0dc765ad36c3a9839784a649f1980d23d5fa0462323ae2ae4cdcf /opt/r2s-pkgs/requirements/py312.lock \
-        463038716740a04229b18fdba0d47118151f5215e1b2c2a6b6d7696f2c1358a4 /opt/r2s-pkgs/requirements/blender-py311.lock \
+        ef1ec6924eab307f2f3f5bd986a35594bd7d36e71f3c4131612bae30632a461d /opt/r2s-pkgs/requirements/blender-py311.lock \
         | sha256sum -c -
     # apt from a dated Ubuntu snapshot, so a rebuild installs the same package versions. The snapshot server is
     # HTTPS-only and the base image has no CA certificates, so ca-certificates comes from the normal archive first.

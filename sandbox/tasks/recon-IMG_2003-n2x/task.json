@@ -37,7 +37,7 @@
   "scene": "IMG_2003",
   "variant": "blender",
   "baseline_round": "round2i",
-  "prompt_sha256": "8cc2d48772dfa86d121e606f139b016e8b5be281dfd5def8597510366977b9e1",
+  "prompt_sha256": "0fb14962556488c066625176631da9efb2dd00cef80d3efc743498c24e688810",
   "input": {
    "width": 1080,
    "height": 1920,

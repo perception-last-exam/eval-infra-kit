@@ -10,4 +10,5 @@ manifold3d
 shapely
 mapbox-earcut
 cadquery
-build123d
+# build123d is not here: the newest one that resolves with numpy 1.26.4 (0.7.0) fails at import with the OpenCascade
+# build those pins allow (cadquery-ocp 7.7.2: "No module named 'OCP.collections'"). It is in the system Python.

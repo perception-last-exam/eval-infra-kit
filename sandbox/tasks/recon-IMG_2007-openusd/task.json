@@ -37,7 +37,7 @@
   "scene": "IMG_2007",
   "variant": "openusd",
   "baseline_round": "round2i",
-  "prompt_sha256": "07451ccc0b15e7576cb1c831ddcba162d594763ebf6be37a60099977e3bf76fa",
+  "prompt_sha256": "dd2125ff466ba258398d8cddb7ebc4f5dd3ebd7673e6d643ec7d350566387185",
   "input": {
    "width": 1080,
    "height": 1920,

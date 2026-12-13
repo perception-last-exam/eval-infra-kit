@@ -44,6 +44,27 @@ def lock(f):
             for m in re.finditer(r"^([A-Za-z0-9][\w.-]*)==(\S+)", open(f"{REQ}/{f}").read(), re.M)}
 r = {"py312": {}, "bad": [], "geometry": {}}
 L = lock("py312.lock")
+def threads():
+    return int(next(l.split()[1] for l in open("/proc/self/status") if l.startswith("Threads:")))
+# Blender first, before this process loads torch, open3d etc.: their thread pools are sized to the machine's cores
+# and count against the container's process limit, which the Blender child shares.
+r["threads_before_blender"] = threads()
+t0 = time.time()
+try:
+    p = subprocess.run(["blender", "-b", "--factory-startup", "--python-exit-code", "1", "--python", "/tmp/bl.py"],
+                       capture_output=True, text=True, timeout=600)
+    out = p.stdout + p.stderr
+except subprocess.TimeoutExpired as e:
+    out = "TIMEOUT after 600 s: " + str((e.stdout or b"")[-300:]) + str((e.stderr or b"")[-300:])
+r["blender_seconds"] = round(time.time() - t0, 1)
+try:
+    r["blender"] = json.load(open("/work/output/blender.json"))
+    if r["blender"]["numpy"] != "1.26.4":
+        r["bad"].append("blender numpy is " + r["blender"]["numpy"])
+    r["bad"] += ["blender " + b for b in r["blender"]["bad"]]
+except Exception:
+    r["blender"] = {"error": out[-600:]}
+    r["bad"].append("blender probe did not run: " + out[-200:])
 for n in names("py312.in"):
     try:
         importlib.import_module(MOD.get(n, n.replace("-", "_")))
@@ -98,16 +119,7 @@ def o3d():
 for label, fn in (("manifold3d cube minus sphere", m3d), ("trimesh box volume", tri), ("cadquery box to STEP and back", cq),
                   ("build123d box volume", b3d), ("open3d box volume", o3d)):
     geom(label, fn)
-p = subprocess.run(["blender", "-b", "--factory-startup", "--python-exit-code", "1", "--python", "/tmp/bl.py"],
-                   capture_output=True, text=True, timeout=600)
-try:
-    r["blender"] = json.load(open("/work/output/blender.json"))
-    if r["blender"]["numpy"] != "1.26.4":
-        r["bad"].append("blender numpy is " + r["blender"]["numpy"])
-    r["bad"] += ["blender " + b for b in r["blender"]["bad"]]
-except Exception:
-    r["blender"] = {"error": (p.stdout + p.stderr)[-400:]}
-    r["bad"].append("blender probe did not run")
+r["threads_after_imports"] = threads()
 json.dump(r, open("/work/output/probe.json", "w"), indent=1)
 open("/work/output/done", "w").write("ok")
 PY
