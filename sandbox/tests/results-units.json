@@ -60,6 +60,11 @@
   "why": ""
  },
  {
+  "test": "image locks: read out of the image once per image digest, copied into every trial, never failing a trial",
+  "ok": true,
+  "why": ""
+ },
+ {
   "test": "usage-limit reset times are parsed (Codex and Claude Code forms)",
   "ok": true,
   "why": ""

@@ -195,17 +195,41 @@ class Trial:
                              network="none", gpu=gpu, memory_mb=self.limits["memory_mb"], cpus=self.limits["cpus"],
                              pids=self.limits["pids"], nested_sandbox=self.agent.own_sandbox)
 
+    LOCK_NAMES = ("py312.lock", "blender-py311.lock")
+
     def _image_locks(self):
-        """Copy the package locks out of the image this trial runs on (once), so its package record compares with
-        what the image really holds, not with whatever the repo has later (ALIGNMENT.md item 18)."""
+        """Copy the package locks of the image this trial runs on into <trial>/image-locks/, so its package record
+        compares with what the image really holds, not with whatever the repo has later (ALIGNMENT.md item 18).
+        They are read out of the image once per image digest into a cache shared by the job tree
+        (<jobs>/.image-locks/<digest>/, under a file lock), not once per trial: 8 parallel trials each starting
+        two containers just to read two files overloaded the Docker daemon (Docker side, 2026-12-13). Never fails
+        the trial; without locks the record simply has no overrides."""
         dst = self.dir / "image-locks"
         if dst.is_dir():
             return
-        dst.mkdir()
-        for name in ("py312.lock", "blender-py311.lock"):
-            data = self.backend.read_file(self.cfg["image"], f"/opt/r2s-pkgs/requirements/{name}")
-            if data:
-                (dst / name).write_bytes(data)
+        try:
+            digest = self.backend.image_digest(self.cfg["image"])
+            safe = "".join(c if c.isalnum() else "_" for c in digest)[:80] or "unknown"
+            root = self.dir.parent.parent / ".image-locks"
+            cache = root / safe
+            cache.mkdir(parents=True, exist_ok=True)
+            with open(root / f"{safe}.flock", "w") as lf:
+                fcntl.flock(lf, fcntl.LOCK_EX)
+                if not (cache / ".done").exists():
+                    for name in self.LOCK_NAMES:
+                        data = self.backend.read_file(self.cfg["image"], f"/opt/r2s-pkgs/requirements/{name}")
+                        if data:
+                            (cache / name).write_bytes(data)
+                    (cache / ".done").write_text(now() + "\n")
+            tmp = self.dir / "image-locks.part"
+            shutil.rmtree(tmp, ignore_errors=True)
+            tmp.mkdir()
+            for name in self.LOCK_NAMES:
+                if (cache / name).is_file():
+                    shutil.copyfile(cache / name, tmp / name)
+            os.replace(tmp, dst)
+        except Exception as e:                             # noqa: BLE001
+            self.log(f"could not copy the image's package locks: {type(e).__name__}: {e}")
 
     def _meter_mode(self):
         """"api": model calls go through the host meter (r2s/meter.py) and the container holds no key. Used

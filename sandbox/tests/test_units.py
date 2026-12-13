@@ -243,6 +243,35 @@ def _():
     assert thread_env(0)["OMP_NUM_THREADS"] == "1" and thread_env(None)["OMP_NUM_THREADS"] == "1"
 
 
+@case("image locks: read out of the image once per image digest, copied into every trial, never failing a trial")
+def _():
+    from types import SimpleNamespace
+    from r2s.trial import Trial
+    calls = []
+    class B:
+        def image_digest(self, image): return "sha256:abc"
+        def read_file(self, image, path):
+            calls.append(path)
+            return b"numpy==2.5.5\n" if path.endswith("py312.lock") else None
+    with tempfile.TemporaryDirectory() as d:
+        logs = []
+        for i in range(3):
+            t = SimpleNamespace(dir=Path(d) / "jobs" / "job" / f"t{i}", cfg={"image": "img"}, backend=B(), log=logs.append,
+                                LOCK_NAMES=Trial.LOCK_NAMES)
+            t.dir.mkdir(parents=True)
+            Trial._image_locks(t)
+            assert (t.dir / "image-locks" / "py312.lock").read_text() == "numpy==2.5.5\n"
+            assert not (t.dir / "image-locks" / "blender-py311.lock").exists()
+        assert len(calls) == 2, calls                       # two files, read once for all three trials
+        class Bad(B):
+            def image_digest(self, image): raise RuntimeError("daemon busy")
+        t = SimpleNamespace(dir=Path(d) / "jobs" / "job" / "bad", cfg={"image": "img"}, backend=Bad(), log=logs.append,
+                            LOCK_NAMES=Trial.LOCK_NAMES)
+        t.dir.mkdir(parents=True)
+        Trial._image_locks(t)                               # must not raise
+        assert any("daemon busy" in x for x in logs) and not (t.dir / "image-locks").exists()
+
+
 # ---------------- usage-limit messages ----------------
 
 @case("usage-limit reset times are parsed (Codex and Claude Code forms)")
