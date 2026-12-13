@@ -186,6 +186,9 @@ def _():
     assert w == datetime(2026, 12, 15, 2, 0) if la else w.date() in (datetime(2026, 12, 14).date(), datetime(2026, 12, 15).date())
     assert claude_reset("resets Jan 2, 9:30am", datetime(2026, 12, 30, 8, 0)) == datetime(2027, 1, 2, 9, 30)   # next year
     assert claude_reset("resets Dec 3 at 4pm", n) == datetime(2026, 12, 3, 16, 0)
+    assert claude_reset("resets Jan 2, 2am", datetime(2026, 12, 31, 23, 0)) == datetime(2027, 1, 2, 2, 0)      # seen on Dec 31
+    # a stated reset that has just passed (under a day ago) stays in the past, so the wait is short, not a year
+    assert claude_reset("resets Dec 15, 2am", datetime(2026, 12, 15, 3, 0)) == datetime(2026, 12, 15, 2, 0)
 
 
 # ---------------- allow-list and secret scan ----------------
