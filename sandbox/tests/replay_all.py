@@ -2,8 +2,10 @@
 """Replay stored reconstructions through the sandbox verifier and compare with the checks made on the host.
 No model usage: a scripted agent copies each stored output into /work/output.
 
-Run: python tests/replay_all.py <runs-root>     (e.g. ../round2-runs; expects <round>/<IMG>/<agent-variant>/solver/output,
-                                                 <round>/_checks/<IMG>-<agent-variant>.json and _videos/<IMG>.mp4)
+Run: python tests/replay_all.py <runs folder> [<round> ...]
+The runs folder holds <round>/<scene>/<agent-variant>/solver/output (a stored reconstruction), the host's check of
+it in <round>/_checks/<scene>-<agent-variant>.json, and the scene's normalised video in _videos/<scene>.mp4. Without
+round names, every round folder that has a _checks/ folder is replayed. Outputs without a host check are skipped.
 """
 import json
 import os
@@ -16,7 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 RUNS = Path(sys.argv[1]).resolve()
-ROUNDS = sys.argv[2:] or ["round2i", "round2j", "round2l"]
+ROUNDS = sys.argv[2:] or sorted(p.name for p in RUNS.iterdir() if (p / "_checks").is_dir())
 JOB = "replay-" + time.strftime("%m%d-%H%M%S")
 JDIR = ROOT / "jobs" / JOB
 TASKS = JDIR / "_tasks"
@@ -74,8 +76,10 @@ def one(job):
 
 jobs = []
 for rnd in ROUNDS:
-    for out in sorted((RUNS / rnd).glob("IMG_*/*/solver/output")):
-        jobs.append((rnd, out.parts[-4], out.parts[-3], out))
+    for out in sorted((RUNS / rnd).glob("*/*/solver/output")):
+        scene, variant = out.parts[-4], out.parts[-3]
+        if (RUNS / rnd / "_checks" / f"{scene}-{variant}.json").is_file() and (RUNS / "_videos" / f"{scene}.mp4").is_file():
+            jobs.append((rnd, scene, variant, out))
 TASKS.mkdir(parents=True, exist_ok=True)
 for j in jobs:
     task_for(j[1])
