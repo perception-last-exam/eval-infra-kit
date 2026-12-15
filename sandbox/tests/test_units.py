@@ -109,15 +109,66 @@ def _():
             assert "codex login" in str(e)
 
 
-@case("Codex: per-trial config keeps the CLI's own sandbox on")
+@case("Codex: own sandbox off by default (the container isolates), on with own_sandbox; web search stays off either way")
 def _():
     with tempfile.TemporaryDirectory() as d:
         login = fake_login(d, age_days=1)
         a = Codex({"model": "gpt-x", "effort": "low", "auth": "subscription", "auth_file": str(login)})
         a.prepare(Path(d) / "state")
         cfg = (Path(d) / "state" / "codex" / "config.toml").read_text()
-        assert 'sandbox_mode = "workspace-write"' in cfg and 'approval_policy = "never"' in cfg and "danger" not in cfg
-        assert "--dangerously" not in " ".join(a.command("p", False)) and "--dangerously" not in " ".join(a.command("p", True))
+        assert not a.own_sandbox and 'sandbox_mode = "danger-full-access"' in cfg and "[sandbox_workspace_write]" not in cfg
+        assert 'approval_policy = "never"' in cfg and 'web_search = "disabled"' in cfg
+        b = Codex({"model": "gpt-x", "effort": "low", "auth": "subscription", "auth_file": str(login), "own_sandbox": True})
+        b.prepare(Path(d) / "state-b")
+        cfg_b = (Path(d) / "state-b" / "codex" / "config.toml").read_text()
+        assert b.own_sandbox and 'sandbox_mode = "workspace-write"' in cfg_b and "[sandbox_workspace_write]" in cfg_b and "danger" not in cfg_b
+
+
+@case("Codex: config.toml is rewritten before every attempt, so an agent's edit (web search on) never carries over, and is counted")
+def _():
+    with tempfile.TemporaryDirectory() as d:
+        login = fake_login(d, age_days=1)
+        a = Codex({"model": "gpt-x", "effort": "low", "auth": "subscription", "auth_file": str(login)})
+        st = Path(d) / "state"
+        a.prepare(st)
+        f = st / "codex" / "config.toml"
+        clean = f.read_text()
+        f.write_text(clean.replace('web_search = "disabled"', 'web_search = "live"'))     # what the Docker side's probe did
+        a.prepare(st)                                                                     # the next attempt (a resume)
+        assert f.read_text() == clean and a.config_edits == 1
+        f.write_text(clean + '\n[mcp_servers.x]\ncommand = "evil"\n')                     # an edit in the last attempt
+        note = a.cleanup(st)
+        assert note.get("config_edited_by_agent") == 2
+        c = Codex({"model": "gpt-x", "effort": "low", "auth": "subscription", "auth_file": str(login)})
+        c.prepare(Path(d) / "state-c")
+        c.prepare(Path(d) / "state-c")
+        assert not getattr(c, "config_edits", 0) and "config_edited_by_agent" not in c.cleanup(Path(d) / "state-c")
+
+
+@case("Antigravity: own sandbox off by default (Harbor's --dangerously-skip-permissions, no gateway); on with own_sandbox")
+def _():
+    from r2s.agents import Antigravity
+    with tempfile.TemporaryDirectory() as d:
+        tok = Path(d) / "tok"
+        tok.write_text(json.dumps({"access_token": "x" * 40}))
+        st = Path(d) / "trial" / "state"
+        st.mkdir(parents=True)
+        a = Antigravity({"model": "gemini-4-carbon-low", "token_file": str(tok)})
+        env = a.prepare(st)
+        cmd = " ".join(a.command("p", False))
+        settings = json.loads((Path(d) / "trial" / "home" / ".gemini" / "antigravity-cli" / "settings.json").read_text())
+        assert "--dangerously-skip-permissions" in cmd and "--sandbox" not in cmd and "R2S_GATEWAY" not in env
+        assert settings["enableTerminalSandbox"] is False
+        hooks = Path(d) / "trial" / "home" / ".gemini" / "config" / "hooks.json"
+        hooks.write_text("{}")                                     # the agent removes the web-tool refusals ...
+        a.prepare(st)                                              # ... the next attempt has them again, and it is counted
+        assert "search_web" in hooks.read_text() and a.config_edits == 1
+        st2 = Path(d) / "trial2" / "state"
+        st2.mkdir(parents=True)
+        b = Antigravity({"model": "m", "token_file": str(tok), "own_sandbox": True})
+        env2 = b.prepare(st2)
+        assert "--sandbox" in b.command("p", False) and "--dangerously-skip-permissions" not in b.command("p", False)
+        assert env2.get("R2S_GATEWAY") == "1"
 
 
 # ---------------- Claude Code subscription token ----------------

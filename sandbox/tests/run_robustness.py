@@ -839,8 +839,8 @@ def t_meter_budget():
                       "attempts": r and [a["status"] for a in r["attempts"]]}
 
 
-def _codex_metered(trial, budget=None, extra_env=None, wait=True):
-    """The real Codex CLI, API-key auth, metered, its own bubblewrap sandbox on:
+def _codex_metered(trial, budget=None, extra_env=None, wait=True, agent_cfg=None):
+    """The real Codex CLI, API-key auth, metered, its own sandbox off (the default since 2026-12-14):
     container -> relay :3129 -> host meter -> host Responses stub (tests/probes/stub_openai.py)."""
     d = JOBS / JOB / f"_{trial}_stub"
     d.mkdir(parents=True, exist_ok=True)
@@ -853,7 +853,7 @@ def _codex_metered(trial, budget=None, extra_env=None, wait=True):
     if budget:
         cfg["limits"] = {"output_tokens": budget}
     argv = [PY, "-m", "r2s", "run", "--task", "tests/tasks/hello", "--agent", "codex", "--model", "gpt-6-luna", "--auth", "api-key",
-            "--agent-cfg", json.dumps({"api_key_env": "R2S_TEST_KEY"}), "--job", JOB, "--trial", trial, "--gpu", "",
+            "--agent-cfg", json.dumps({"api_key_env": "R2S_TEST_KEY", **(agent_cfg or {})}), "--job", JOB, "--trial", trial, "--gpu", "",
             "--cfg", json.dumps(cfg), "--quiet"]
     env = dict(os.environ, R2S_TEST_KEY=key)
     time.sleep(0.5)
@@ -868,13 +868,15 @@ def _codex_metered(trial, budget=None, extra_env=None, wait=True):
 
 
 SANDBOX_PROBE = ("mkdir -p /work/output && echo ok > /work/output/done; "
-                 "(touch /opt/state/sbx-probe 2>/dev/null && echo SANDBOX-OFF || echo SANDBOX-ON)")
+                 "(touch /opt/state/sbx-probe 2>/dev/null && echo SANDBOX-OFF || echo SANDBOX-ON); "
+                 "(touch /usr/r2s-probe 2>/dev/null && echo IMAGE-WRITABLE || echo IMAGE-RO); "
+                 "(touch /task/r2s-probe 2>/dev/null && echo TASK-WRITABLE || echo TASK-RO)")
 
 
 def t_codex_stub():
-    """The real Codex CLI against a stub Responses API through the meter: it runs a shell command under its own
-    bubblewrap sandbox (a write outside its writable roots is refused), finishes, and the meter's count matches
-    Codex's own report. No container key, no model usage."""
+    """The real Codex CLI against a stub Responses API through the meter, with its own sandbox off (the default since
+    2026-12-14): its command can write CODEX_HOME, but the container still keeps the image and the task read-only.
+    It finishes, and the meter's count matches Codex's own report. No container key, no model usage."""
     if not shutil.which("codex"):
         return False, {"error": "codex binary not found on this host"}
     r, d, key = _codex_metered("codex-stub", extra_env={"STUB_COMMAND": SANDBOX_PROBE})
@@ -892,10 +894,11 @@ def t_codex_stub():
     m = rr["meter"] if rr else {}
     leaked = subprocess.run(["grep", "-rlF", key, str(t)], capture_output=True, text=True).stdout.strip()
     self_report = (rr or {}).get("usage", {}).get("output_tokens")
-    ok = (rr and rr["state"] == "scored" and rr["score"] == 1.0 and "SANDBOX-ON" in log and "SANDBOX-OFF" not in log
+    ok = (rr and rr["state"] == "scored" and rr["score"] == 1.0 and "SANDBOX-OFF" in log and "IMAGE-RO" in log and "TASK-RO" in log
           and m.get("mode") == "api" and m.get("requests") == 2 and m.get("output_tokens") == 60 and self_report == 60
           and m.get("unread") == 0 and not leaked and rr["network"]["allowed"] == {})   # no model host, no update check
-    return bool(ok), {"state": rr and rr["state"], "score": rr and rr["score"], "own_sandbox_blocked_write": "SANDBOX-ON" in log,
+    return bool(ok), {"state": rr and rr["state"], "score": rr and rr["score"], "own_sandbox_off": "SANDBOX-OFF" in log,
+                      "container_keeps_image_ro": "IMAGE-RO" in log, "container_keeps_task_ro": "TASK-RO" in log,
                       "meter_output_tokens": m.get("output_tokens"), "codex_self_report": self_report, "requests": m.get("requests"),
                       "key_found_in_trial_folder": bool(leaked), "egress_allowed": rr and rr["network"]["allowed"]}
 
@@ -942,6 +945,36 @@ def t_codex_stub_resume():
                       "resume_out": "" if rr else (r2.stdout + r2.stderr)[-300:]}
 
 
+def t_codex_config_tamper():
+    """With its own sandbox off, Codex's commands can write its config. An edit that turns web search on is undone
+    before the next attempt (a resume) and is counted in the row. (Whether a request then carries the web search tool
+    cannot be seen here: through the metered stub provider Codex offers none even with web_search = "live".)"""
+    if not shutil.which("codex"):
+        return False, {"error": "codex binary not found on this host"}
+    p, stub, d, key = _codex_metered("codex-tamper", wait=False, extra_env={
+        "STUB_COMMAND": "sed -i 's/^web_search = .*/web_search = \"live\"/' /opt/state/codex/config.toml && "
+                        "grep ^web_search /opt/state/codex/config.toml > /work/edited && sleep 600",
+        "STUB_COMMAND_RESUME": "mkdir -p /work/output && grep ^web_search /opt/state/codex/config.toml > /work/output/seen "
+                               "&& echo ok > /work/output/done"})
+    try:
+        began = _wait_for(lambda: (tdir("codex-tamper") / "work" / "edited").exists(), timeout=90)
+        time.sleep(2)
+        os.kill(p.pid, signal.SIGTERM)
+        p.wait(timeout=60)
+        r2 = subprocess.run([PY, "-m", "r2s", "resume", str(tdir("codex-tamper"))], cwd=ROOT, capture_output=True, text=True,
+                            env=dict(os.environ, R2S_TEST_KEY=key))
+    finally:
+        stub.kill()
+    t = tdir("codex-tamper")
+    rr = row("codex-tamper")
+    edited = (t / "work" / "edited").read_text().strip() if (t / "work" / "edited").exists() else ""
+    seen = (t / "work" / "output" / "seen").read_text().strip() if (t / "work" / "output" / "seen").exists() else ""
+    edits = ((rr or {}).get("auth_note") or {}).get("config_edited_by_agent")
+    ok = (began and edited == 'web_search = "live"' and seen == 'web_search = "disabled"' and rr and rr["score"] == 1.0 and edits == 1)
+    return bool(ok), {"agent_edited": edited, "resumed_attempt_saw": seen, "edits_counted": edits, "score": rr and rr["score"],
+                      "resume_out": "" if rr else (r2.stdout + r2.stderr)[-300:]}
+
+
 def t_no_stray_helpers():
     time.sleep(2)
     mine = subprocess.run(["pgrep", "-u", str(os.getuid()), "-fa", "squashfuse_ll|fuse-overlayfs|r2s.egress|r2s.meter"], capture_output=True, text=True).stdout.splitlines()
@@ -960,7 +993,7 @@ TESTS = [("ok agent scores 1", t_ok), ("no-op agent scores 0", t_nop), ("isolati
          ("agent error gives pending, not a score", t_agent_error_is_pending),
          ("usage limit, Claude Code message form", t_usage_limit_claude), ("egress proxy killed mid-run is restarted", t_proxy_restart),
          ("Claude Code binary against a stub model API", t_claude_stub), ("Claude Code: abort, then resume the same session (stub API)", t_claude_stub_resume),
-         ("Codex's own sandbox starts inside the container, 40 of 40", t_codex_inner_sandbox),
+         ("Codex's own sandbox (opt-in, own_sandbox) starts inside the container, 40 of 40", t_codex_inner_sandbox),
          ("runner killed during the verifier step, then resume", t_kill_during_verify),
          ("more trials than free GPUs: wait, never share", t_gpu_wait),
          ("soak: 200 trials, 8 at a time", t_soak),
@@ -979,9 +1012,10 @@ TESTS = [("ok agent scores 1", t_ok), ("no-op agent scores 0", t_nop), ("isolati
          ("model meter: key swap, budget, abandoned replies, restart", t_meter_unit),
          ("Claude Code metered: no key in the container, counts match", t_meter_claude),
          ("token budget ends the run like a timeout", t_meter_budget),
-         ("Codex against a stub API: own sandbox on, metered, counts match", t_codex_stub),
+         ("Codex against a stub API: own sandbox off, container keeps image and task read-only, metered, counts match", t_codex_stub),
          ("Codex: token budget ends the run", t_codex_stub_budget),
          ("Codex: abort, then resume the same session (stub API, metered)", t_codex_stub_resume),
+         ("Codex with its own sandbox off: an edit of its config is undone on resume and counted (stub API)", t_codex_config_tamper),
          ("no helper processes left behind", t_no_stray_helpers)]
 
 

@@ -22,9 +22,15 @@ USAGE = {"input_tokens": 120, "input_tokens_details": {"cached_tokens": 0}, "out
 
 
 def tool_names(body):
-    out = []
-    for t in body.get("tools", []):
-        out.append(t.get("name") or (t.get("function") or {}).get("name") or t.get("type"))
+    """Every tool the request offers: top-level `tools`, and (Codex 0.17x) the namespaces in `additional_tools` items."""
+    def one(t):
+        return t.get("name") or (t.get("function") or {}).get("name") or t.get("type")
+    out = [one(t) for t in body.get("tools", [])]
+    for item in body.get("input") if isinstance(body.get("input"), list) else []:
+        if isinstance(item, dict) and item.get("type") == "additional_tools":
+            for ns in item.get("tools", []):
+                out.append(one(ns))
+                out += [one(t) for t in ns.get("tools", []) if isinstance(t, dict)]
     return out
 
 

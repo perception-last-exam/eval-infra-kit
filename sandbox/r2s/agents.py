@@ -1,7 +1,12 @@
 """Agent adapters: how each agent CLI is mounted, authenticated, launched, resumed and read.
 
-The CLIs are run as shipped, with their own permission system on (Codex workspace-write, Claude Code
-auto mode). Nothing here bypasses an agent's sandbox or approvals.
+The container is the isolation boundary (Bryan, 2026-12-14, as in Harbor and inspect_swe): the CLIs' own
+command sandboxes are off by default (Codex danger-full-access, Antigravity without its terminal sandbox).
+Keeping them on needs user namespaces and mounts inside the container, which stock Docker, Kubernetes and
+Harbor do not allow. cfg own_sandbox=true brings one back where the back end lets it nest. Claude Code keeps
+its auto permission mode (cfg permission_mode). Files that set an agent's rules (Codex's config.toml,
+Antigravity's settings and hooks) are written by the runner before every attempt, so an edit the agent's
+commands make never reaches the next attempt, and each such edit is counted in the row's auth_note.
 """
 import json
 import os
@@ -224,9 +229,38 @@ class Agent:
 
 class Codex(Agent):
     name = "codex"
-    own_sandbox = True          # runs its commands under bubblewrap; the back end must let that nest
     limit_reset = staticmethod(codex_reset)
     HOME = "/opt/state/codex"
+
+    @property
+    def own_sandbox(self):
+        """Codex's bubblewrap sandbox: off unless cfg own_sandbox is true (then the back end must let it nest)."""
+        return bool(self.cfg.get("own_sandbox", False))
+
+    def _config_text(self):
+        return (f'model = "{self.cfg["model"]}"\n'
+                f'model_reasoning_effort = "{self.cfg.get("effort", "low")}"\n'
+                'approval_policy = "never"\n'
+                + ('sandbox_mode = "workspace-write"\n' if self.own_sandbox else 'sandbox_mode = "danger-full-access"\n')
+                # Provider-side web search runs on OpenAI's servers through an allowed host, so the egress
+                # proxy would never see it. Off unless a task explicitly asks for it.
+                + f'web_search = "{self.cfg.get("web_search", "disabled")}"\n'
+                'check_for_update_on_startup = false\n'   # no background call to github.com; versions are pinned by mount
+                # metered runs: model calls go to the in-container relay and on to the host meter (top-level key)
+                + ('model_provider = "r2s"\n' if self.metered else '')
+                + ('\n[sandbox_workspace_write]\nnetwork_access = true\nwritable_roots = ["/home/agent"]\n' if self.own_sandbox else '')
+                # plugins sync from github.com in the background; an eval run has no use for them
+                + '\n[features]\nplugins = false\nremote_plugin = false\n'
+                + (f'\n[model_providers.r2s]\nname = "r2s meter"\nbase_url = "{METER_URL}/v1"\nenv_key = "R2S_MODEL_KEY"\n'
+                   'wire_api = "responses"\nsupports_websockets = false\n' if self.metered else ''))
+
+    def _count_config_edit(self, path):
+        """With its own sandbox off, the agent's commands can write CODEX_HOME. Count an edit of the runner's config."""
+        try:
+            if path.read_text() != self._config_text():
+                self.config_edits = getattr(self, "config_edits", 0) + 1
+        except FileNotFoundError:
+            pass
 
     def _release(self):
         exe = Path(self.cfg.get("binary") or shutil.which("codex") or "").resolve()
@@ -258,25 +292,12 @@ class Codex(Agent):
     def prepare(self, state_dir):
         home = Path(state_dir) / "codex"
         home.mkdir(parents=True, exist_ok=True)
-        if not (home / "config.toml").exists():
-            (home / "config.toml").write_text(
-                f'model = "{self.cfg["model"]}"\n'
-                f'model_reasoning_effort = "{self.cfg.get("effort", "low")}"\n'
-                'approval_policy = "never"\n'
-                'sandbox_mode = "workspace-write"\n'
-                # Provider-side web search runs on OpenAI's servers through an allowed host, so the egress
-                # proxy would never see it. Off unless a task explicitly asks for it.
-                f'web_search = "{self.cfg.get("web_search", "disabled")}"\n'
-                'check_for_update_on_startup = false\n'   # no background call to github.com; versions are pinned by mount
-                # metered runs: model calls go to the in-container relay and on to the host meter (top-level key)
-                + ('model_provider = "r2s"\n' if self.metered else '')
-                + '\n[sandbox_workspace_write]\n'
-                'network_access = true\n'
-                'writable_roots = ["/home/agent"]\n'
-                # plugins sync from github.com in the background; an eval run has no use for them
-                + '\n[features]\nplugins = false\nremote_plugin = false\n'
-                + (f'\n[model_providers.r2s]\nname = "r2s meter"\nbase_url = "{METER_URL}/v1"\nenv_key = "R2S_MODEL_KEY"\n'
-                   'wire_api = "responses"\nsupports_websockets = false\n' if self.metered else ''))
+        # Runner-owned, written before every attempt (resumes included): an edit the agent's commands made, such as
+        # turning web search back on, never reaches the next attempt. Earlier it was written only once, and such an
+        # edit survived a resume (Docker side's test, 2026-12-14).
+        cfg_file = home / "config.toml"
+        self._count_config_edit(cfg_file)
+        cfg_file.write_text(self._config_text())
         env = {"CODEX_HOME": self.HOME, "PATH_PREPEND": "/opt/agents/codex/bin:/opt/agents/codex/codex-path"}
         if self.cfg.get("auth", "subscription") == "subscription":
             src = Path(self.cfg.get("auth_file") or Path.home() / ".codex" / "auth.json")
@@ -321,6 +342,9 @@ class Codex(Agent):
                     note["login_refreshed"] = "copied back to the host"
                 else:
                     note["login_refreshed"] = "CONFLICT: host login also changed; host copy kept"
+        self._count_config_edit(Path(state_dir) / "codex" / "config.toml")      # an edit in the last attempt
+        if getattr(self, "config_edits", 0):
+            note["config_edited_by_agent"] = self.config_edits
         for leftover in (dst,):
             try:
                 leftover.unlink()
@@ -507,12 +531,14 @@ class Antigravity(Agent):
     """Google Antigravity's command-line agent (`agy`), on the signed-in subscription.
 
     Login: a per-trial copy of the host's `antigravity-oauth-token`, removed afterwards. The CLI keeps its state
-    under $HOME/.gemini, so the copy lives in the trial's home folder. The CLI's own sandbox hides that folder
-    from the commands the agent runs.
-    Permissions: the CLI's terminal sandbox is on (kernel namespaces, so it must be able to nest in the
-    container). In headless mode it runs sandboxed commands and workspace edits itself and refuses whatever
-    would need a person to approve, such as a command outside its sandbox. Nothing is skipped or bypassed.
-    Network: commands inside its sandbox reach the outside only through the CLI's own proxy, which connects
+    under $HOME/.gemini, so the copy lives in the trial's home folder.
+    Permissions (Bryan, 2026-12-14): the CLI's terminal sandbox is off by default and the container isolates, as in
+    Harbor (`--dangerously-skip-permissions`). Headless agy without its sandbox would refuse every command that needs
+    a person's approval, so its approvals are skipped too. The agent's commands can then read its login file and
+    write ~/.gemini (as with Codex); the runner rewrites settings.json and the hooks before every attempt and counts
+    edits. cfg own_sandbox=true brings back the earlier setup: the terminal sandbox (kernel namespaces, so the back
+    end must let it nest), which hides ~/.gemini from commands, and the in-container gateway below.
+    Network, with its sandbox on: commands inside it reach the outside only through the CLI's own proxy, which connects
     out directly and ignores HTTPS_PROXY. The in-container gateway (incontainer/gateway.py) catches those
     connections and passes them to the host's allow-list proxy, so the same allow-list covers them. Its own
     proxy also keeps a domain list (`read_url` rules, cfg sandbox_urls). The CLI's model traffic uses HTTPS_PROXY.
@@ -524,7 +550,23 @@ class Antigravity(Agent):
     binary, token_file, hosts, sandbox_urls, sandbox_read, sandbox_write, allow, deny, settings,
     deny_tools (tool-name regexes refused by the hooks; [] turns the hooks off)."""
     name = "antigravity"
-    own_sandbox = True          # the terminal sandbox must be able to nest inside the container
+
+    @property
+    def own_sandbox(self):
+        """The CLI's terminal sandbox: off unless cfg own_sandbox is true (then the back end must let it nest)."""
+        return bool(self.cfg.get("own_sandbox", False))
+
+    def _count_rule_edits(self, state_dir):
+        """Count an edit of the runner's hooks file, which refuses the web tools (possible with the CLI's sandbox off).
+        settings.json is rewritten too but not checked: the CLI may write it itself."""
+        for f in [self._home(state_dir).parent / "config" / "hooks.json"]:
+            want = getattr(self, "_written", {}).get(str(f))
+            try:
+                if want is not None and f.read_text() != want:
+                    self.config_edits = getattr(self, "config_edits", 0) + 1
+            except FileNotFoundError:
+                if want is not None:
+                    self.config_edits = getattr(self, "config_edits", 0) + 1
     STATE = ".gemini/antigravity-cli"
     TOKEN = "antigravity-oauth-token"
     # Tool-name regexes the PreToolUse hooks refuse (names from the CLI's tool list, e.g. agy 1.5.28-1.5.30).
@@ -555,6 +597,7 @@ class Antigravity(Agent):
     def prepare(self, state_dir):
         home = self._home(state_dir)
         home.mkdir(parents=True, exist_ok=True)
+        self._count_rule_edits(state_dir)          # before writing them again for this attempt
         urls = self.cfg.get("sandbox_urls")
         if urls is None:
             # same hosts as the "installs" profile in trial.py (no model downloads, 2026-12-12); keep the two in step
@@ -569,7 +612,7 @@ class Antigravity(Agent):
             if p.startswith("/home/agent/"):
                 (Path(state_dir).parent / "home" / p[len("/home/agent/"):]).mkdir(parents=True, exist_ok=True)
         settings = {
-            "enableTerminalSandbox": True,
+            "enableTerminalSandbox": self.own_sandbox,
             "trustedWorkspaces": ["/work"],
             "permissions": {
                 "allow": [f"read_url({u})" for u in urls] + [f"read_file({p})" for p in ro] + [f"write_file({p})" for p in rw]
@@ -581,6 +624,7 @@ class Antigravity(Agent):
             settings["agentMode"] = self.cfg["mode"]
         settings.update(self.cfg.get("settings", {}))
         (home / "settings.json").write_text(json.dumps(settings, indent=1))
+        self._written = {}
         hooks = home.parent / "config" / "hooks.json"          # ~/.gemini/config/hooks.json, the user-level file
         deny_tools = self.cfg.get("deny_tools", self.DENY_TOOLS)
         if deny_tools:
@@ -589,6 +633,7 @@ class Antigravity(Agent):
             cmd = "cat >/dev/null; printf '%s' '" + out.replace("'", "") + "'"   # read the payload, then refuse
             group = lambda m: {"matcher": m, "hooks": [{"type": "command", "command": cmd, "timeout": 10}]}   # noqa: E731
             hooks.write_text(json.dumps({"r2s-no-web-tools": {"PreToolUse": [group(m) for m in deny_tools]}}, indent=1))
+            self._written[str(hooks)] = hooks.read_text()
         src = Path(self.cfg.get("token_file") or Path.home() / self.STATE / self.TOKEN)
         if not src.exists():
             raise RuntimeError("no Antigravity login found; run `agy` on the host once and sign in")
@@ -601,8 +646,9 @@ class Antigravity(Agent):
         except (OSError, ValueError):
             self.secrets = []
         env = {"PATH_PREPEND": "/opt/agents/agy"}
-        if self.cfg.get("gateway", True):
+        if self.own_sandbox and self.cfg.get("gateway", True):
             env["R2S_GATEWAY"] = "1"          # see incontainer/entry.sh: lets its sandbox proxy reach the allow-list
+        # Without its sandbox the CLI's commands use HTTPS_PROXY like every other agent's: no gateway needed.
         return env
 
     def cleanup(self, state_dir):
@@ -613,6 +659,9 @@ class Antigravity(Agent):
             # The CLI renewed its access token inside the container. The host keeps its own copy: the long-lived
             # part does not change, and the host CLI renews for itself.
             note["login_refreshed"] = "inside the container only; host copy untouched"
+        self._count_rule_edits(state_dir)            # an edit in the last attempt
+        if getattr(self, "config_edits", 0):
+            note["config_edited_by_agent"] = self.config_edits
         try:
             dst.unlink()
         except FileNotFoundError:
@@ -620,7 +669,7 @@ class Antigravity(Agent):
         return note
 
     def command(self, prompt, resume, message=None):
-        base = ["/opt/agents/agy/agy", "--model", self.cfg["model"], "--sandbox",
+        base = ["/opt/agents/agy/agy", "--model", self.cfg["model"], "--sandbox" if self.own_sandbox else "--dangerously-skip-permissions",
                 "--output-format", "stream-json", "--print-timeout", "0s", *self.cfg.get("extra_args", [])]
         if self.cfg.get("mode"):
             base += ["--mode", self.cfg["mode"]]
