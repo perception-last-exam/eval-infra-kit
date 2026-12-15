@@ -534,6 +534,60 @@ def t_smoke_oracle_and_judge():
                       "groups": s["summary"].get("groups"), "judge_could_write_submission": wrote, "err": j.stderr[-200:] if not by else ""}
 
 
+def t_judge_image_pin():
+    """One pinned judge image (ALIGNMENT item 23): the ID lands in scores.json, a wrong pin is refused before any
+    judge starts, and one label folder never mixes answers from two images. Scripted judge, no GPU."""
+    from r2s.backends import get_backend
+    from r2s.cli import default_image
+    from r2s.judge import same_id
+
+    def edit(t, dst):
+        t["gpu"] = False
+        t["judge"] = {"prompt": "judge.md", "queries": "gt/queries.json", "gpu": False, "network": {"profile": "model"},
+                      "limits": {"wall_clock_s": 300, "disk_mb": 1000, "memory_mb": 2000, "cpus": 2, "pids": 512}}
+        (dst / "judge.md").write_text("Measure: {WHAT_TO_MEASURE}\nWrite /work/result.json.\n")
+        (dst / "gt" / "queries.json").write_text(json.dumps([
+            {"id": f"q{i}", "group": "g", "what_to_measure": "The number of done files.", "expected": 1, "unit": "count", "error_bound": "exact"}
+            for i in (1, 2)]))
+    task = variant_task("judge-pin", edit)
+    run_cmd("ok.sh", "jpin", task=task)
+    image = default_image(BACKEND)
+    digest = get_backend(BACKEND).image_digest(image)
+    jcfg = json.dumps({"script": "judge_const.sh", "probes_dir": str(ROOT / "tests" / "probes")})
+
+    def judge(label, *extra):
+        return subprocess.run([PY, "-m", "r2s", "judge", str(tdir("jpin")), "--agent", "fake", "--label", label, "--parallel", "2",
+                               "--agent-cfg", jcfg, *extra], cwd=ROOT, capture_output=True, text=True)
+
+    def scores(label):
+        p = tdir("jpin") / "judge" / label / "scores.json"
+        return json.loads(p.read_text()) if p.exists() else None
+    a = judge("pin-ok", "--image", image, "--image-id", digest)
+    s = scores("pin-ok") or {"judge": {}, "measurements": []}
+    started = json.loads((tdir("jpin") / "judge" / "pin-ok" / "q1" / "trial.json").read_text()).get("image")
+    pinned_ok = (a.returncode == 0 and same_id(s["judge"].get("image_id"), digest) and s["judge"].get("image_pinned") is True
+                 and len(s["measurements"]) == 2 and all(m["ok"] is True and same_id(m["judge"]["image_id"], digest) for m in s["measurements"])
+                 and started == (digest if BACKEND == "docker" else image))
+    b = judge("pin-bad", "--image-id", "0" * 64)
+    wrong_refused = b.returncode != 0 and "refusing" in b.stderr and not (tdir("jpin") / "judge" / "pin-bad").exists()
+    c = judge("pin-short", "--image-id", digest.split(":")[-1][:12])
+    short_refused = c.returncode != 0 and "full image ID" in c.stderr
+    # an answer from another image in the same label folder: refused, then --force judges again
+    rp = tdir("jpin") / "judge" / "pin-ok" / "q1" / "result.json"
+    r = json.loads(rp.read_text())
+    r["pins"]["image"] = "f" * 64
+    rp.write_text(json.dumps(r))
+    d = judge("pin-ok")
+    mix_refused = d.returncode != 0 and str(tdir("jpin") / "judge" / "pin-ok") in d.stderr and "f" * 64 in d.stderr and digest in d.stderr
+    e = judge("pin-ok", "--force")
+    s2 = scores("pin-ok") or {"measurements": []}
+    forced_ok = e.returncode == 0 and all(m["ok"] is True and same_id(m["judge"]["image_id"], digest) for m in s2["measurements"])
+    ok = pinned_ok and wrong_refused and short_refused and mix_refused and forced_ok
+    return ok, {"image_id": digest, "pinned_run_scored_and_recorded": pinned_ok, "judges_started_from": started, "wrong_pin_refused": wrong_refused,
+                "short_pin_refused": short_refused, "mixed_label_refused": mix_refused, "force_rejudged": forced_ok,
+                "err": (a.stderr + b.stderr + d.stderr)[-300:] if not ok else ""}
+
+
 def t_credential_leak_detected():
     """If an agent prints the credential it was given, the record must name the file. Uses a dummy key and the stub API."""
     if not shutil.which("claude"):
@@ -913,6 +967,7 @@ TESTS = [("ok agent scores 1", t_ok), ("no-op agent scores 0", t_nop), ("isolati
          ("900 MB package download through the proxy", t_big_download),
          ("trial folder path longer than a socket path allows", t_long_path),
          ("reference solution scores 13 of 13; scripted judge: right, wrong, missing, pending", t_smoke_oracle_and_judge),
+         ("judge image pinned: ID in scores.json, wrong pin refused, one image per label folder", t_judge_image_pin),
          ("a credential printed by the agent is flagged with the file name", t_credential_leak_detected),
          ("same trial name in two jobs at once: neither kills the other", t_same_name_two_jobs),
 

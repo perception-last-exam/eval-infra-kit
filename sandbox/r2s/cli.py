@@ -340,8 +340,11 @@ def cmd_judge(a):
     from .judge import run_judges
     agent_cfg = {"model": a.model, "effort": a.effort, "auth": a.auth}
     agent_cfg.update(json.loads(a.agent_cfg) if a.agent_cfg else {})
-    out = run_judges(a.trial_dir, a.agent, agent_cfg, parallel=a.parallel, only=a.only.split(",") if a.only else None,
-                     label=a.label or None, force=a.force)
+    try:
+        out = run_judges(a.trial_dir, a.agent, agent_cfg, parallel=a.parallel, only=a.only.split(",") if a.only else None,
+                         label=a.label or None, force=a.force, image=a.image or None, image_id=a.image_id or None)
+    except RuntimeError as e:
+        sys.exit(f"r2s judge: {e}")
     print(json.dumps({"trial": out["trial"], "judge": out["judge"], "seconds": out["seconds"], **out["summary"]}))
     for m in out["measurements"]:
         mark = "pending" if m.get("pending") else ("ok " if m["ok"] else ("--" if m["ok"] is None else "BAD"))
@@ -407,13 +410,18 @@ def main():
     j.add_argument("trial_dir")
     j.add_argument("--agent", required=True, choices=["codex", "claude-code", "antigravity", "fake"])
     j.add_argument("--model", default="")
-    j.add_argument("--effort", default="medium")
+    j.add_argument("--effort", default="high", help="reasoning effort (default high; Bryan, 2026-12-14). The model is not fixed")
     j.add_argument("--auth", default="subscription", choices=["subscription", "api-key"])
     j.add_argument("--agent-cfg", default="")
     j.add_argument("--parallel", type=int, default=2)
     j.add_argument("--only", default="", help="comma-separated question ids")
     j.add_argument("--label", default="", help="folder name under <trial>/judge/ (default: agent-model)")
     j.add_argument("--force", action="store_true", help="judge again even where an answer exists")
+    j.add_argument("--image", default=os.environ.get("R2S_JUDGE_IMAGE", ""),
+                   help="image every judge starts in (default: R2S_JUDGE_IMAGE, else the solver's image); recorded in scores.json")
+    j.add_argument("--image-id", default=os.environ.get("R2S_JUDGE_IMAGE_ID", ""),
+                   help="pin: refuse to judge unless the image's ID is exactly this (64 hex characters, 'sha256:' optional; "
+                        "default R2S_JUDGE_IMAGE_ID). Apptainer: sha256 of the .sif. Docker: `docker image inspect --format {{.Id}}`")
     j.set_defaults(fn=cmd_judge)
     a = ap.parse_args()
     a.fn(a)

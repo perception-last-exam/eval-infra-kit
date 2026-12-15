@@ -426,6 +426,56 @@ def _():
     assert s["measurements_correct"] == 2 and s["groups"] == {"a": False, "b": True} and s["scene_pass"] is False
 
 
+@case("judge image pin: full IDs only, an unreadable ID is refused, a stale .sif hash is caught, Docker starts from the ID")
+def _():
+    import hashlib
+    from r2s.backends import ApptainerBackend
+    from r2s.judge import judge_image, norm_id, same_id
+    h = "ab" * 32
+    assert norm_id(h) == h and norm_id("sha256:" + h.upper()) == h and norm_id(" sha256:" + h + "\n") == h
+    assert norm_id(h[:12]) is None and norm_id("unknown") is None and norm_id("unpacked-unknown") is None and norm_id(None) is None
+    assert same_id(h, "sha256:" + h) and not same_id("unknown", "unknown") and not same_id(None, None) and not same_id(h, "cd" * 32)
+
+    def refused(*a):
+        try:
+            judge_image(*a)
+        except RuntimeError as e:
+            return str(e)
+        return None
+    with tempfile.TemporaryDirectory() as d:
+        sif = Path(d) / "judge.sif"
+        sif.write_bytes(b"image A")
+        real, old = hashlib.sha256(b"image A").hexdigest(), hashlib.sha256(b"image before").hexdigest()
+        side = Path(str(sif) + ".sha256")
+        side.write_text(old + "\n")                    # a stale cached hash, newer than the file (as after `cp -p`)
+        ap = ApptainerBackend()
+        assert ap.image_digest(str(sif)) == old        # the cache alone would report the old image
+        assert judge_image(ap, "apptainer", str(sif), None) == (str(sif), old)
+        assert refused(ap, "apptainer", str(sif), old)           # the pin is checked against a fresh hash ...
+        assert judge_image(ap, "apptainer", str(sif), "sha256:" + real) == (str(sif), real)
+        assert side.read_text().strip() == real                  # ... and the stale cache is put right
+        assert "full image ID" in refused(ap, "apptainer", str(sif), real[:12])
+        assert refused(ap, "apptainer", d, real)                 # an unpacked folder cannot be pinned
+        # unpinned, but the ID cannot be read (a folder with no .sif.sha256): refused at the start, not "all pending"
+        assert "cannot read the ID" in refused(ap, "apptainer", d, None)
+        Path(d + ".sif.sha256").write_text(real + "\n")         # its .sif's hash next to it: usable unpinned
+        try:
+            assert judge_image(ap, "apptainer", d, None) == (d, real)
+        finally:
+            Path(d + ".sif.sha256").unlink()
+
+    class FakeDocker:
+        def __init__(self, digest):
+            self.digest = digest
+
+        def image_digest(self, image):
+            return self.digest
+    assert judge_image(FakeDocker("sha256:" + h), "docker", "r2s-base:0.3.1", None) == ("sha256:" + h, "sha256:" + h)
+    assert judge_image(FakeDocker("sha256:" + h), "docker", "r2s-base:0.3.1", h) == ("sha256:" + h, "sha256:" + h)
+    assert "cannot read the ID" in refused(FakeDocker("unknown"), "docker", "r2s-base:0.3.1", None)
+    assert refused(FakeDocker("unknown"), "docker", "r2s-base:0.3.1", h) and refused(FakeDocker("sha256:" + "cd" * 32), "docker", "x", h)
+
+
 @case("leak check looks for token values only, not account identifiers")
 def _():
     from r2s.agents import _token_values, find_values

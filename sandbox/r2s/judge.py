@@ -11,14 +11,20 @@ Queries file (private, e.g. gt/queries.json): a list of
   {"id": "...", "group": "...", "what_to_measure": "...", "expected": 0.75, "unit": "m", "error_bound": "5%"}
 error_bound is "N%" (relative), "exact", or "abs:X" (absolute, in the expected unit). expected may be null: the
 judge's value is then recorded but not scored.
+
+Judge image (ALIGNMENT item 23): every judge of one run starts in one image, by default the solver's. For final
+scoring, name one image with --image and pin its ID with --image-id; scores.json records the image and its ID, and
+one label folder never mixes answers made in different images.
 """
 import json
+import re
 import subprocess
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from .backends import sha256_file
 from .trial import ROOT, Trial
 
 # unit -> (kind, factor to the base unit)
@@ -89,6 +95,55 @@ def compare(query, result):
     return out
 
 
+def norm_id(s):
+    """An image ID as 64 lowercase hex characters ("sha256:" dropped), or None if it is not a full ID
+    ("unknown", "unpacked-unknown", a short prefix, None)."""
+    s = str(s or "").strip().lower()
+    s = s[7:] if s.startswith("sha256:") else s
+    return s if re.fullmatch(r"[0-9a-f]{64}", s) else None
+
+
+def same_id(a, b):
+    """True only for two known, equal IDs: an unknown ID never matches anything, itself included."""
+    return norm_id(a) is not None and norm_id(a) == norm_id(b)
+
+
+def judge_image(backend, backend_name, image, pin=None):
+    """Return (image to start the judges with, its ID). With a pin, refuse unless the ID is exactly the pin.
+
+    - Apptainer: with a pin the .sif is hashed now; the cached <sif>.sha256 could be stale (a file replaced with
+      `cp -p` keeps an old mtime) and is rewritten when it is. An unpacked sandbox folder cannot be pinned.
+    - Docker: the judges start from the image ID itself, so a tag moved after this check changes nothing.
+    """
+    docker = backend_name == "docker"
+    if pin:
+        want = norm_id(pin)
+        if want is None:
+            raise RuntimeError(f"--image-id must be a full image ID (64 hex characters, 'sha256:' optional), not {pin!r}")
+        if docker:
+            got = backend.image_digest(image)
+        else:
+            p = Path(image)
+            if not p.is_file():
+                raise RuntimeError(f"a pinned judge image must be a .sif file; {image} is not one")
+            got = sha256_file(p)
+            side = Path(str(p) + ".sha256")
+            try:
+                if not side.exists() or side.read_text().strip() != got:
+                    side.write_text(got + "\n")
+            except OSError:
+                pass
+        if norm_id(got) != want:
+            raise RuntimeError(f"judge image {image} has ID {got}, not the pinned {pin}: refusing to judge")
+    else:
+        got = backend.image_digest(image)
+        if norm_id(got) is None:
+            # Without a readable ID no answer could be matched to its image: refuse now rather than score nothing.
+            raise RuntimeError(f"cannot read the ID of judge image {image} (got {got!r}): use a .sif file, or put its .sha256 next to "
+                               f"the unpacked folder" + (", and check that Docker has this image" if docker else ""))
+    return (got if docker else image), got
+
+
 def summarise(rows):
     """Three levels: single measurements, groups (all of a group's measurements correct), the whole scene."""
     scored = [r for r in rows if r["ok"] is not None and not r.get("pending")]
@@ -104,7 +159,7 @@ def summarise(rows):
             "scene_pass": (None if pending else all(r["ok"] for r in scored)) if scored else None, "pending": pending}
 
 
-def run_judges(trial_dir, agent, agent_cfg, parallel=2, only=None, label=None, force=False, quiet=True):
+def run_judges(trial_dir, agent, agent_cfg, parallel=2, only=None, label=None, force=False, quiet=True, image=None, image_id=None):
     parent = Trial(trial_dir)
     jcfg = parent.task.get("judge")
     if not jcfg:
@@ -117,6 +172,27 @@ def run_judges(trial_dir, agent, agent_cfg, parallel=2, only=None, label=None, f
     label = label or f"{agent}-{agent_cfg.get('model') or 'default'}".replace("/", "_")
     jroot = parent.dir / "judge"
     limits = {**DEFAULT_LIMITS, **jcfg.get("limits", {})}
+    backend_name = parent.cfg.get("backend", "apptainer")
+    image = image or parent.cfg["image"]
+    run_image, image_digest = judge_image(parent.backend, backend_name, image, image_id)
+    if not force:
+        # One label folder, one image: answers kept from an earlier run must come from this same image.
+        clash = []
+        for q in queries:
+            sub = jroot / label / q["id"]
+            try:
+                if (sub / "result.json").exists():
+                    had = (json.loads((sub / "result.json").read_text()).get("pins") or {}).get("image")
+                    if not same_id(had, image_digest):
+                        clash.append(f"{q['id']} (made with {had})")
+                elif sub.exists() and json.loads((sub / "trial.json").read_text()).get("image") != run_image:
+                    clash.append(f"{q['id']} (unfinished, started with {json.loads((sub / 'trial.json').read_text()).get('image')})")
+            except (OSError, ValueError):
+                clash.append(f"{q['id']} (unreadable record)")
+        if clash:
+            raise RuntimeError(f"{jroot / label} holds answers from another image, or one whose ID is unknown: {'; '.join(clash)}. "
+                               f"This run's image is {image}, ID {image_digest}. Judge again with --force (or remove those folders), "
+                               f"or use a new --label.")
 
     def one(q):
         sub = jroot / label / q["id"]
@@ -138,9 +214,9 @@ def run_judges(trial_dir, agent, agent_cfg, parallel=2, only=None, label=None, f
                 cfg = dict(agent_cfg)
                 cfg["extra_mounts"] = list(cfg.get("extra_mounts", [])) + [[str(sub_root), "/work/submission", True]]
                 cmd = [sys.executable, "-m", "r2s", "run", "--task", str(tdir), "--agent", agent, "--model", agent_cfg.get("model", ""),
-                       "--effort", agent_cfg.get("effort", "medium"), "--auth", agent_cfg.get("auth", "subscription"),
+                       "--effort", agent_cfg.get("effort") or "high", "--auth", agent_cfg.get("auth", "subscription"),
                        "--agent-cfg", json.dumps(cfg), "--jobs", str(jroot), "--job", label, "--trial", q["id"],
-                       "--image", parent.cfg["image"], "--backend", parent.cfg.get("backend", "apptainer"),
+                       "--image", run_image, "--backend", backend_name,
                        "--gpu", "auto" if jcfg.get("gpu") else ""] + (["--quiet"] if quiet else [])
             proc = subprocess.run(cmd, cwd=str(ROOT), capture_output=True, text=True)
             start_error = (proc.stderr or "").strip().splitlines()[-1][:300] if proc.returncode not in (0, 3) and proc.stderr else None
@@ -171,18 +247,38 @@ def run_judges(trial_dir, agent, agent_cfg, parallel=2, only=None, label=None, f
         if result is None:
             c.update(ok=None if q.get("expected") is None else False, pending=True,
                      why=f"judge did not finish: {(row and row.get('exit_reason')) or start_error or 'no record'}")
+        used = ((row or {}).get("pins") or {}).get("image")
         c["judge"] = {"exit_reason": row and row.get("exit_reason"), "active_s": row and row.get("active_s"),
                       "usage": row and row.get("usage"), "method": (result or {}).get("method"), "notes": (result or {}).get("notes"),
-                      "entities": (result or {}).get("entities")}
+                      "entities": (result or {}).get("entities"), "image_id": used}
+        if result is not None and not same_id(used, image_digest):
+            # The image changed under this run (or its ID is unknown): the answer does not count for this image.
+            c.update(ok=None if q.get("expected") is None else False, pending=True,
+                     why=f"judged in image {used}, not this run's {image_digest}")
         return c
 
+    try:
+        solver_image_id = (json.loads((parent.dir / "result.json").read_text()).get("pins") or {}).get("image")
+    except (OSError, ValueError):
+        solver_image_id = None
     t0 = time.time()
     if not sub_root.is_dir():
         raise RuntimeError("the trial has no collected output to judge (artifacts/output is missing)")
     with ThreadPoolExecutor(max(1, parallel)) as ex:
         rows = list(ex.map(one, queries))
+    if image_id and backend_name != "docker":
+        # A pinned .sif replaced during the run while keeping an old mtime would fool the cached hash each judge
+        # records: hash it again now, and count nothing if it is no longer the pinned image.
+        after = sha256_file(Path(image)) if Path(image).is_file() else None
+        if not same_id(after, image_digest):
+            for c in rows:
+                if not c.get("pending"):
+                    c.update(ok=None if c.get("expected") is None else False, pending=True,
+                             why=f"the judge image changed during the run (now {after}, pinned {image_digest})")
     out = {"trial": parent.name, "task": parent.task["id"], "judge": {"agent": agent, "model": agent_cfg.get("model"),
-           "effort": agent_cfg.get("effort"), "auth": agent_cfg.get("auth", "subscription")}, "seconds": round(time.time() - t0),
+           "effort": agent_cfg.get("effort"), "auth": agent_cfg.get("auth", "subscription"), "image": image, "image_id": image_digest,
+           "image_pinned": bool(image_id), "solver_image_id": solver_image_id},
+           "seconds": round(time.time() - t0),
            "summary": summarise(rows), "measurements": rows}
     (jroot / label).mkdir(parents=True, exist_ok=True)
     (jroot / label / "scores.json").write_text(json.dumps(out, indent=1, default=str))
