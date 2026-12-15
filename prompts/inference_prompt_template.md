@@ -277,12 +277,7 @@ Preinstalled, at versions fixed for this benchmark, in the system Python 3.12 un
 ## Rules
 
 - **One source of information.** `input.mp4` is your only source of information about this scene. Work inside this folder, and do not read files elsewhere on this machine except installed software and its documentation.
-::: web=off
 - **Internet.** Use it only to install software and read documentation. Never look up the objects in this scene, their products or their specifications. Do not download pretrained models or model weights.
-:::
-::: web=lookup
-- **Internet.** Use it freely, including to identify products in the scene and look up their specifications. Do not download pretrained models or model weights.
-:::
 - **Work alone.** Nobody will answer questions, so make reasonable assumptions, write them in NOTES.md, and keep going until you are done.
 - **Before finishing:**
   - compare renders of your scene against video frames from across the whole video, and fix what disagrees, allowing for the deliberate exclusion of real people and human body parts;

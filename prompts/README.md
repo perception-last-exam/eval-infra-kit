@@ -38,7 +38,6 @@ value vs ground truth ──► relative error ≤ 10 % = correct
 | `generated/inference_prompt_blender.md`, `generated/inference_prompt_openusd.md` | The same prompt with the delivery format fixed to Blender or OpenUSD. |
 | `generated/judge_prompt.md` | The judge, given one measurement phrase. **The default** (`r2s prepare`), and **the scoring method of the final evaluation**: the agent judge without marked images (Bryan, 2026-12-13). |
 | `generated/judge_prompt_with_marks.md` | The same judge plus a set-of-mark image (`som.png`) that the phrase may refer to ("the gap between marks 1 and 2"). |
-| `generated/judge_prompt_strict_parts.md`, `generated/judge_prompt_with_marks_strict_parts.md` | Strict versions for the one judge decision still open (see "Decisions"). |
 | `archive/` | No longer used, kept for the record: how round 2 was run by hand before the sandbox. |
 
 Two helpers that go with the prompts are in `tools/` at the repo root: `normalize_video.py` makes the `input.mp4`
@@ -94,14 +93,18 @@ A query with a `som_image` field gets the SoM version automatically.
 - **Tools:** open. Any software is allowed, including SfM, but no pretrained models or model weights (Bryan, 2026-12-12; downloads of them are also blocked in the sandbox). The Software section names exactly what the r2s-base image preinstalls (Bryan, 2026-12-13); anything else can be installed from PyPI.
 - **Internet:** only for installs and docs, never for looking up the scene's products.
 
-The other versions stay switchable for later tracks, for example `--option up=vector`, `--option tools=graphics` and `--option web=lookup`.
+The other versions stay switchable for later tracks, for example `--option up=vector` and `--option tools=graphics`. There is no lookup track (Bryan, 2026-12-14: "no, for now"): a readable brand can replace perception, and opening the web reopens model-weight downloads. Its prompt wording was removed; it is in git history.
 
-**Still open, and being tested both ways: what the judge does when a named part was not modelled.**
+**Decided on 2026-12-14: a named part that was not modelled is located on the object (`parts=locate`).**
+This is the intended way of measuring, not a lenient one (Bryan: "this is actually the intended way of measuring,
+where we ask the model to parse the result"). The judge reads the submission as it is and finds the named part or
+point on the object's geometry, for example the end of a tape measure for its hook tip, and reports `approximate`.
+Earlier notes called this version "lenient".
 
-| Version | File | A named part (hook, lid, plug) that was not modelled as its own entity |
-|---|---|---|
-| Lenient (default) | `judge_prompt.md`, `judge_prompt_with_marks.md` | Located on the object's geometry; status `approximate` |
-| Strict | `judge_prompt_strict_parts.md`, `judge_prompt_with_marks_strict_parts.md` | Reported as `missing`, which counts as wrong |
+| Version | A named part (hook, lid, plug) that was not modelled as its own entity |
+|---|---|
+| `parts=locate` (the rule; `judge_prompt.md`, `judge_prompt_with_marks.md`) | Located on the object's geometry; status `approximate` |
+| `parts=strict` (not used; `--option parts=strict`) | Reported as `missing`, which counts as wrong |
 
 In both versions:
 - An object the reconstruction does not contain at all is `missing`, and that counts as wrong.

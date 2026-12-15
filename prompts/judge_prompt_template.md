@@ -117,7 +117,7 @@ An entity's geometry is its scene object (Blender object, USD prim or glTF node)
 - **Do not repair the reconstruction.** Measure it as it is: do not move, rescale or remodel anything.
 - **Missing things.**
   - If the object the measurement refers to is not in the reconstruction, report `missing` with value null.
-::: parts=lenient
+::: parts=locate
   - If the object is there but the named part or point was not modelled separately, find the matching location on the object's geometry and report `approximate`. For example, the end of a tape measure with no hook modelled stands in for the hook tip.
 :::
 ::: parts=strict
@@ -151,7 +151,7 @@ An entity's geometry is its scene object (Blender object, USD prim or glTF node)
 - **`candidates`:** every entity you considered for each thing the description names, including the ones you rejected, each with `used` and a one-line reason. List all plausible matches (every liquid when the description names a liquid, every jar when it counts jars), not only the one you chose.
 - **`status`:** one of
   - `ok`;
-::: parts=lenient
+::: parts=locate
   - `approximate`: a part or point was located on coarser geometry;
 :::
 ::: parts=strict

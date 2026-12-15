@@ -8,7 +8,6 @@ is what the judge agent gets for one measurement.
       Regenerate the readable prompts in generated/ from the two templates in this folder:
         inference_prompt_any.md, inference_prompt_blender.md, inference_prompt_openusd.md
         judge_prompt.md, judge_prompt_with_marks.md                        (default choices)
-        judge_prompt_strict_parts.md, judge_prompt_with_marks_strict_parts.md   (the one decision still open)
 
   python build_prompts.py inference --variant any --scene path/to/scene.json [--bound "..."] [--option up=vector ...]
       Print the solver prompt for one scene. {RECONSTRUCTION_BOUND} is filled from the scene's
@@ -39,17 +38,18 @@ VARIANTS = ("blender", "openusd", "any")
 OPTIONS = {
     "up": ("axis", "vector"),        # decided 2026-11-03: axis (one world axis points up; origin/orientation free)
     "tools": ("open", "graphics"),   # decided 2026-11-03: open (any software incl. SfM); since 2026-12-12 no pretrained models
-    "web": ("off", "lookup"),        # decided 2026-11-03: off (internet for installs and docs only)
-    "parts": ("lenient", "strict"),  # OPEN, tested both ways: unmodelled part -> locate on object | -> missing
+    "parts": ("locate", "strict"),   # decided 2026-12-14: locate, the intended way of measuring (the judge finds an
+                                     # unmodelled named part on the object's geometry); strict (-> missing) stays switchable
     "som": ("no", "yes"),            # two judge versions, both kept: without / with a set-of-mark image
 }
-SOLVER_OPTIONS = ("up", "tools", "web")
+SOLVER_OPTIONS = ("up", "tools")
+# The web=lookup wording was removed on 2026-12-14 (Bryan: no lookup track for now); it is in git history before that date.
 JUDGE_OPTIONS = ("parts",)
 JUDGE_VERSIONS = {"judge_prompt": {"som": "no"}, "judge_prompt_with_marks": {"som": "yes"}}
 GENERATED = HERE / "generated"
 # File-name suffix for the alternative of a decision still open.
 ALT_NAME = {"parts": "strict_parts"}
-OPEN_DECISIONS = ("parts",)
+OPEN_DECISIONS = ()                  # none open since 2026-12-14
 DEFAULTS = {k: v[0] for k, v in OPTIONS.items()}
 INLINE = re.compile(r"\{\{(.+?)\}\}", re.S)
 
