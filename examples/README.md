@@ -15,7 +15,7 @@ at `collected-scene/demo-yuzhou-s01/input/IMG_1568.MOV`, and make the task yours
 cd sandbox
 python -m r2s prepare ../examples/collected-scene/demo-yuzhou-s01        # -> tasks/demo-yuzhou-s01-any/
 python -m r2s run --task tasks/demo-yuzhou-s01-any --agent codex --model gpt-6.3-astra --effort high
-python -m r2s judge jobs/adhoc/<trial folder> --agent codex --model gpt-6-luna --effort medium
+python -m r2s judge jobs/adhoc/<trial folder> --agent codex --model gpt-6-luna
 ```
 
 One measurement as the collector recorded it (`scene.json`):

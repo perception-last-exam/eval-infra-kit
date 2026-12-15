@@ -25,7 +25,17 @@
   "why": ""
  },
  {
-  "test": "Codex: per-trial config keeps the CLI's own sandbox on",
+  "test": "Codex: own sandbox off by default (the container isolates), on with own_sandbox; web search stays off either way",
+  "ok": true,
+  "why": ""
+ },
+ {
+  "test": "Codex: config.toml is rewritten before every attempt, so an agent's edit (web search on) never carries over, and is counted",
+  "ok": true,
+  "why": ""
+ },
+ {
+  "test": "Antigravity: own sandbox off by default (Harbor's --dangerously-skip-permissions, no gateway); on with own_sandbox",
   "ok": true,
   "why": ""
  },
@@ -40,7 +50,7 @@
   "why": ""
  },
  {
-  "test": "Claude Code: launch command keeps auto permission mode and puts the prompt after '--'",
+  "test": "Claude Code: bypassPermissions by default (as in Harbor and TB 4.1), web tools still denied, prompt after '--'",
   "ok": true,
   "why": ""
  },
@@ -91,6 +101,11 @@
  },
  {
   "test": "judge scoring: unit conversion, bounds, counts, missing, wrong kind, no expected value",
+  "ok": true,
+  "why": ""
+ },
+ {
+  "test": "judge image pin: full IDs only, an unreadable ID is refused, a stale .sif hash is caught, Docker starts from the ID",
   "ok": true,
   "why": ""
  },

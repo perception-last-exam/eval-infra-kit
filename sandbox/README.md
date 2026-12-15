@@ -18,7 +18,7 @@ python -m r2s prepare ../examples/collected-scene/demo-yuzhou-s01
 python -m r2s run --task tasks/demo-yuzhou-s01-any --agent codex --model gpt-6.3-astra --effort high
 
 # 3. Measure the result with the judge and score it against the ground truth.
-python -m r2s judge jobs/adhoc/<trial folder> --agent codex --model gpt-6-luna --effort medium
+python -m r2s judge jobs/adhoc/<trial folder> --agent codex --model gpt-6-luna
 ```
 
 To check a new machine in a few minutes, run the small test task: `python -m r2s run --task tests/tasks/smoke-table
@@ -66,8 +66,8 @@ changes the limits (default 6 h, 16 CPUs, 64 GB, 40 GB disk, one GPU). The model
 **Agent judge.** For measurements that need a model to find the right object. It runs on a subscription login like the solver:
 
 ```
-python -m r2s judge <trial folder> --agent codex --model gpt-6-luna --effort medium --parallel 4
-python -m r2s judge <trial folder> --agent claude-code --model claude-haiku-5-5 --effort medium --parallel 4
+python -m r2s judge <trial folder> --agent codex --model gpt-6-luna --parallel 4
+python -m r2s judge <trial folder> --agent claude-code --model claude-haiku-5-5 --parallel 4
 ```
 
 - One judge run answers one question, in its own container.
@@ -78,6 +78,18 @@ python -m r2s judge <trial folder> --agent claude-code --model claude-haiku-5-5 
 - Scores are reported at three levels: single measurements, groups (every measurement of a group correct), and the whole scene.
 - "Object missing from the reconstruction" counts as wrong. A judge that crashes or leaves no answer is **pending**, to be judged again; it never counts against the reconstruction.
 - Results go to `<trial>/judge/<agent>-<model>/scores.json`, so several judges can score the same trial side by side.
+- **Model and effort:** the model is not fixed; `--effort` defaults to `high` (Bryan, 2026-12-14).
+- **One pinned judge image for final scoring** (Bryan, 2026-12-14). By default each judge starts in the solver's image. For final scores, choose one image, record its ID once, and pass that fixed ID on every call:
+  ```
+  # record once. Apptainer: the sha256 of the .sif. Docker: the local image ID (our images are never pushed, so there is no registry digest)
+  sha256sum image/<judge image>.sif
+  docker image inspect --format '{{.Id}}' r2s-base:0.3.1
+
+  export R2S_JUDGE_IMAGE=image/<judge image>.sif            # Docker: r2s-base:0.3.1
+  export R2S_JUDGE_IMAGE_ID=<the 64-hex ID recorded above>
+  python -m r2s judge <trial folder> --agent codex --model <model>
+  ```
+  `--image` and `--image-id` do the same for one call. With a pin, the judge refuses to start unless the image's ID is exactly the pin (the full 64 hex characters; a `.sif` is hashed fresh, and Docker judges start from the ID, so a moved tag changes nothing). `scores.json` records `judge.image`, `judge.image_id`, `judge.image_pinned` and the solver's image ID, and every measurement records the image its judge ran in. A label folder never mixes images: answers kept from another image are refused until you judge again with `--force` or use a new `--label`.
 
 The judge prompt is `prompts/generated/judge_prompt.md` (repo root), copied into the task folder by `r2s prepare`.
 
@@ -102,12 +114,24 @@ A trial stopped by the time or disk limit is scored on what exists at that point
 
 API keys also work (`--auth api-key`; `CODEX_API_KEY`/`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, and `ANTHROPIC_WORKSPACE_ID` for organisation keys). With an output-token budget (`limits.output_tokens`) the run is metered: the key stays on the host and the meter adds it (see "Token meter").
 
-Both CLIs keep their own permission system on: Codex in workspace-write mode with its bubblewrap sandbox, Claude Code in auto mode. Nothing is bypassed.
+**The container is the isolation boundary** (Bryan, 2026-12-14), as in Harbor and inspect_swe. The agents' own command sandboxes are off by default:
+- Codex runs with `sandbox_mode = "danger-full-access"` (approvals were already `never`).
+- Antigravity runs with `--dangerously-skip-permissions` instead of `--sandbox`, so no in-container gateway is needed.
+- Claude Code runs with `--permission-mode bypassPermissions` and `IS_SANDBOX=1`, as Harbor and Terminal-Bench 4.1 run it (`permission_mode` in `--agent-cfg` picks another mode, e.g. `auto`). Its web tools stay denied: deny rules apply in that mode too.
+
+Keeping an agent's own sandbox on needs user namespaces and mounts inside the container. Stock Docker, Kubernetes ("baseline" Pod Security) and Harbor do not allow them, so most labs could not reproduce it. `--agent-cfg '{"own_sandbox": true}'` still brings it back where the back end lets it nest (test `t_codex_inner_sandbox`).
+
+Checked with real agents (2026-12-14): Antigravity (Gemini 4 Carbon, Low) without its sandbox: web search refused by our hook, PyPI reached, example.com refused. The Claude Code and Codex stub tests run in the new modes.
+
+With its sandbox off, an agent's commands can write its own state folder. The runner therefore writes the files that set the agent's rules before every attempt, resumes included: Codex's `config.toml`, and Antigravity's settings and web-tool hooks. An edit never carries over and is counted in the row (`auth_note.config_edited_by_agent`; test `t_codex_config_tamper`).
+
+The container still keeps the image and `/task` read-only (test `t_codex_stub`), and the network still goes only through the allow-list proxy.
 
 What each agent's own commands can see of its login, checked inside the sandbox:
 
 - **Claude Code** does not pass the subscription token to the commands it runs. (An API key is passed on, so prefer the token.)
 - **Codex** needs its login as a file, and its commands can read that file.
+- **Antigravity**, with its sandbox off (the default), lets its commands read its login file too; its sandbox used to hide it.
 
 After every trial the runner checks that the exact credential values it handed over appear in no kept file (`credential_leaks` in the row), and counts token-shaped strings in logs and outputs (`secrets_in_logs`).
 
@@ -142,7 +166,7 @@ Not enforced:
 
 ## Things found while building it
 
-- **Codex's own sandbox does not start inside Apptainer by default.** Apptainer marks the container root "unbindable" and leaves out `/dev/full`. Fixed in `incontainer/entry.sh` and the back end; after that it started every time (80 of 80 by hand, 40 of 40 in the suite). On the bare host the same sandbox failed at random in 27 of 72 sessions (cheap-judge experiment, November).
+- **Codex's own sandbox (now opt-in) does not start inside Apptainer by default.** Apptainer marks the container root "unbindable" and leaves out `/dev/full`. Fixed in `incontainer/entry.sh` and the back end; after that it started every time (80 of 80 by hand, 40 of 40 in the suite). On the bare host the same sandbox failed at random in 27 of 72 sessions (cheap-judge experiment, November).
 - **Blender's first CUDA render takes about 4.5 minutes in a fresh container** (kernel compilation, cached in the home folder). The runner copies a pre-built cache (`image/gpu-cache/`, 50 MB) into each trial. Rebuild it per GPU model and driver with `tests/warm_gpu_cache.sh`.
 - **Codex with a ChatGPT login talks to `chatgpt.com`,** not `api.openai.com`. It also tries `*.oaiusercontent.com`, which is refused and not needed.
 - **A trial folder nested too deep broke the proxy.** A unix socket path is limited to about 107 characters. The socket now lives under a short path (`$XDG_RUNTIME_DIR` or `/tmp`).
