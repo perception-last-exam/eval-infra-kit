@@ -206,12 +206,13 @@ def _():
         assert not any(p.is_file() for p in (Path(d) / "state").rglob("*"))        # nothing with the token is written to the trial
 
 
-@case("Claude Code: launch command keeps auto permission mode and puts the prompt after '--'")
+@case("Claude Code: bypassPermissions by default (as in Harbor and TB 4.1), web tools still denied, prompt after '--'")
 def _():
     a = ClaudeCode({"model": "m", "auth": "subscription"})
     c = a.command("do the task", False)
-    assert c[c.index("--permission-mode") + 1] == "auto" and c[-2:] == ["--", "do the task"]
-    assert "--dangerously-skip-permissions" not in c and "bypassPermissions" not in c
+    assert c[c.index("--permission-mode") + 1] == "bypassPermissions" and c[-2:] == ["--", "do the task"]
+    assert {"WebSearch", "WebFetch"} <= set(c[c.index("--disallowedTools") + 1:c.index("--output-format")])
+    assert ClaudeCode({"model": "m", "permission_mode": "auto"}).command("p", False).count("auto") == 1
     a.session = "abc"
     r = a.command("x", True)
     assert r[r.index("--resume") + 1] == "abc" and r[-2] == "--"

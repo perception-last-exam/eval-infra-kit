@@ -365,7 +365,7 @@ def t_proxy_restart():
                 "first": codes[0], "last": codes[-1]}
 
 
-STUB_CFG = {"api_key_env": "R2S_DUMMY_KEY", "permission_mode": "acceptEdits", "extra_args": ["--allowedTools", "Bash"],
+STUB_CFG = {"api_key_env": "R2S_DUMMY_KEY",           # the default permission mode, bypassPermissions (2026-12-14)
             "base_url": "http://127.0.0.1:8089", "extra_mounts": [[str(ROOT / "tests" / "probes"), "/opt/probes", True]]}
 
 
@@ -795,7 +795,7 @@ def _claude_metered(trial, budget=None):
     cfg = {"watch_interval_s": 2, "meter_upstream": f"http://127.0.0.1:{port}"}
     if budget:
         cfg["limits"] = {"output_tokens": budget}
-    acfg = {"api_key_env": "R2S_TEST_KEY", "permission_mode": "acceptEdits", "extra_args": ["--allowedTools", "Bash"]}
+    acfg = {"api_key_env": "R2S_TEST_KEY"}                # the default permission mode, bypassPermissions (2026-12-14)
     argv = [PY, "-m", "r2s", "run", "--task", "tests/tasks/hello", "--agent", "claude-code", "--model", "claude-haiku-5-5", "--auth", "api-key",
             "--agent-cfg", json.dumps(acfg), "--job", JOB, "--trial", trial, "--gpu", "", "--cfg", json.dumps(cfg), "--quiet"]
     try:

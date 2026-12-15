@@ -1,10 +1,12 @@
 """Agent adapters: how each agent CLI is mounted, authenticated, launched, resumed and read.
 
 The container is the isolation boundary (Bryan, 2026-12-14, as in Harbor and inspect_swe): the CLIs' own
-command sandboxes are off by default (Codex danger-full-access, Antigravity without its terminal sandbox).
-Keeping them on needs user namespaces and mounts inside the container, which stock Docker, Kubernetes and
-Harbor do not allow. cfg own_sandbox=true brings one back where the back end lets it nest. Claude Code keeps
-its auto permission mode (cfg permission_mode). Files that set an agent's rules (Codex's config.toml,
+command sandboxes and approvals are off by default, run the way Harbor and Terminal-Bench 4.1 run them:
+Codex danger-full-access, Antigravity --dangerously-skip-permissions, Claude Code bypassPermissions (with
+IS_SANDBOX=1, which Claude Code needs to allow that as root). Keeping a sandbox on needs user namespaces and
+mounts inside the container, which stock Docker, Kubernetes and Harbor do not allow. cfg own_sandbox=true
+brings Codex's or Antigravity's back where the back end lets it nest; cfg permission_mode picks another Claude
+Code mode (e.g. "auto"). Files that set an agent's rules (Codex's config.toml,
 Antigravity's settings and hooks) are written by the runner before every attempt, so an edit the agent's
 commands make never reaches the next attempt, and each such edit is counted in the row's auth_note.
 """
@@ -465,11 +467,14 @@ class ClaudeCode(Agent):
                 env["ANTHROPIC_CUSTOM_HEADERS"] = f"anthropic-workspace-id: {wid}"
         if self.cfg.get("base_url"):
             env["ANTHROPIC_BASE_URL"] = self.cfg["base_url"]
+        env["IS_SANDBOX"] = "1"       # Claude Code refuses bypassPermissions as root without it (Harbor sets it too)
         return env
 
     def command(self, prompt, resume, message=None):
         base = ["/opt/agents/claude/claude", "-p", "--model", self.cfg["model"], "--effort", self.cfg.get("effort", "low"),
-                "--permission-mode", self.cfg.get("permission_mode", "auto"), "--strict-mcp-config",
+                # bypassPermissions as in Harbor and Terminal-Bench 4.1 (Bryan, 2026-12-14); the container isolates.
+                # Deny rules still apply in that mode, so the web tools stay off.
+                "--permission-mode", self.cfg.get("permission_mode", "bypassPermissions"), "--strict-mcp-config",
                 "--disallowedTools", "WebSearch", "WebFetch", "--output-format", "stream-json", "--verbose",
                 *self.cfg.get("extra_args", [])]
         # "--" keeps the prompt from being read as a value of a multi-value flag such as --allowedTools
