@@ -5,7 +5,8 @@
 
 Checks: required files; manifest fields, unique ids, parent/relation targets; camera.json has one valid
 entry per video frame; render.mp4 matches the video's frame count, size and rate; particle arrays;
-and that every manifest scene_path resolves in the scene file (USD via pxr, .blend via `blender`, .glb via trimesh)
+and that every manifest scene_path resolves in the scene file (USD via pxr, .blend via `blender`, .glb via trimesh;
+a glTF node may also be named by its path, "/parent/node", when the path agrees with the node hierarchy)
 with a bbox close to the declared bbox_m. Exit code 1 if any error.
 """
 import argparse
@@ -144,11 +145,28 @@ def resolve_scene(out, man, rep):
         sc = trimesh.load(str(scene), force="scene")
         children = getattr(sc.graph.transforms, "children", {}) or {}
         geom_nodes = set(sc.graph.nodes_geometry)
+        nodes = set(sc.graph.nodes)
+        parent_of = {c: p for p, cs in children.items() for c in cs}
+        by_path = 0
         for e in ents:
             sp = e.get("scene_path")
-            if sp not in sc.graph.nodes:
+            if not isinstance(sp, str):
                 got[e.get("id")] = "missing"
                 continue
+            if sp not in nodes:
+                # A path such as "/sink/sink_drain_flange" names the node whose name is its last part (the prompt allows
+                # "object name, prim path or glTF node name"). Its earlier parts must be that node's ancestors, in
+                # order; the root and in-between nodes may be left out. A path that contradicts the hierarchy fails.
+                parts = [x for x in sp.split("/") if x]
+                anc, a = [], parent_of.get(parts[-1]) if parts else None
+                while a is not None and len(anc) <= len(nodes):
+                    anc.append(a)
+                    a = parent_of.get(a)
+                up = iter(reversed(anc))
+                if not parts or parts[-1] not in nodes or not all(x in up for x in parts[:-1]):
+                    got[e.get("id")] = "missing"
+                    continue
+                sp, by_path = parts[-1], by_path + 1
             todo, sub = [sp], []
             while todo:
                 n = todo.pop()
@@ -164,6 +182,8 @@ def resolve_scene(out, man, rep):
                 got[e.get("id")] = [v.min(0).tolist(), v.max(0).tolist()]
             else:
                 got[e.get("id")] = None
+        if by_path:
+            rep.info["gltf_nodes_named_by_path"] = by_path
     else:
         rep.err(f"scene_file extension {ext} is not OpenUSD, .blend or .glb")
         return

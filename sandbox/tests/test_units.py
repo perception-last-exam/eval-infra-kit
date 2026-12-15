@@ -873,6 +873,43 @@ def _():
     _with_fake_gpus([(3, 1, 0)], smi_down)
 
 
+# ---------------- output-format check: glTF nodes named by path ----------------
+
+try:
+    import trimesh  # noqa: F401
+except ImportError:
+    trimesh = None
+    print("SKIP output check glTF path tests: trimesh not installed")
+
+if trimesh is not None:
+    @case("Output check: a glTF node may be named by a path that agrees with the hierarchy; a contradicting path fails")
+    def _():
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("check_output", ROOT.parent / "tools" / "check_output.py")
+        co = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(co)
+        with tempfile.TemporaryDirectory() as d:
+            s = trimesh.Scene()
+            s.add_geometry(trimesh.creation.box((0.5, 0.5, 0.2)), node_name="sink", geom_name="g_sink")
+            s.add_geometry(trimesh.creation.box((0.1, 0.1, 0.05)), node_name="sink_drain_flange", geom_name="g_flange",
+                           parent_node_name="sink")
+            s.add_geometry(trimesh.creation.box((1.0, 1.0, 1.0)), node_name="table", geom_name="g_table")
+            (Path(d) / "scene.glb").write_bytes(s.export(file_type="glb"))
+
+            def run(paths):
+                rep = co.Report()
+                ents = [{"id": f"e{i}", "scene_path": p} for i, p in enumerate(paths)]
+                co.resolve_scene(Path(d), {"scene_file": "scene.glb", "entities": ents}, rep)
+                return rep
+            good = run(["table", "sink_drain_flange", "/table", "/sink", "/sink/sink_drain_flange",
+                        "sink/sink_drain_flange", "/world/sink/sink_drain_flange"])
+            assert not good.errors, good.errors
+            assert good.info["entities_resolved"] == 7 and good.info["gltf_nodes_named_by_path"] == 5, good.info
+            for bad in ("/table/sink_drain_flange", "/sink/nope", "/", "", "/sink_drain_flange/sink", ["sink"], None):
+                rep = run(["table", bad])
+                assert rep.errors and "1 scene_path(s) do not resolve" in rep.errors[0], (bad, rep.errors)
+
+
 ok = sum(1 for _, good, _ in results if good)
 for name, good, why in results:
     print(("PASS " if good else "FAIL ") + name + ("" if good else f"   [{why}]"))
