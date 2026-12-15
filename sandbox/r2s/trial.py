@@ -25,19 +25,39 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from .agents import CONTINUE_LIMIT, CONTINUE_STOP, count_secrets, get_agent
+from .agents import CONTINUE_LIMIT, CONTINUE_STOP, count_secrets, find_values, get_agent
+
+INCOMPLETE = ("You ended your turn before the task was complete: {missing} is not in output/ yet. Continue from where "
+              "you stopped and complete everything the original instructions ask for in output/.")
 from .backends import ContainerSpec, Mount, get_backend, pids_with_tag, sha256_file
 
 ROOT = Path(__file__).resolve().parent.parent
 PROFILES = {
     "none": [],
     "model": [],     # only the agent's own model hosts
-    "installs": ["pypi.org", "files.pythonhosted.org", "github.com", "codeload.github.com", ".githubusercontent.com",
-                 "huggingface.co", ".huggingface.co", ".hf.co", "download.pytorch.org", "download.blender.org"],
+    # No model downloads (Bryan, 2026-12-12): no Hugging Face; GitHub for source only (git, archives, raw files),
+    # so release files and LFS objects are refused; no download.pytorch.org (it also serves torch-hub weights;
+    # PyTorch itself installs from PyPI). PyPI can still carry weights inside a package: see tools/weight_audit.py.
+    "installs": ["pypi.org", "files.pythonhosted.org", "github.com", "codeload.github.com", "raw.githubusercontent.com",
+                 "download.blender.org"],
 }
 DEFAULT_LIMITS = {"wall_clock_s": 3600, "disk_mb": 20000, "memory_mb": 32000, "cpus": 8, "pids": 4096,
-                  "max_attempts": 12, "max_limit_wait_s": 6 * 3600, "flake_retries": 2}
+                  # max_attempts counts attempts in which the agent worked; an attempt that ended on a usage limit
+                  # is a wait and counts toward max_limit_waits instead. One wait may last up to max_limit_wait_s,
+                  # long enough for a weekly limit (Claude Code names the day it resets).
+                  "max_attempts": 12, "max_limit_waits": 48, "max_limit_wait_s": 8 * 86400, "flake_retries": 2,
+                  "host_free_mb": 3000}      # stop the agent before a shared disk runs completely full
 BASE_PATH = "/home/agent/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+
+
+def thread_env(cpus):
+    """Size the common thread pools to the container's CPU limit. Without this, NumPy/BLAS, PyTorch and friends
+    start one thread per core of the HOST (192 here), the threads count against the container's process limit, and
+    a child process (e.g. Blender started from a Python that already imported torch) can no longer start threads
+    (ALIGNMENT.md item 19). An agent can still set them itself."""
+    n = str(max(1, int(cpus or 1)))
+    return {k: n for k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_MAX_THREADS",
+                           "NUMEXPR_NUM_THREADS", "VECLIB_MAXIMUM_THREADS", "RAYON_NUM_THREADS")}
 
 
 def now():
@@ -64,6 +84,13 @@ def dir_mb(paths):
         return -1
 
 
+def trial_tag(trial_dir):
+    """Name of a trial's container and of everything it starts. Unique per trial folder: two jobs may both
+    have a trial called "table-height", and cleaning up one must never touch the other."""
+    d = Path(trial_dir).resolve()
+    return f"{d.name}-{hashlib.sha256(str(d).encode()).hexdigest()[:10]}"
+
+
 def _alive(pid):
     try:
         os.kill(pid, 0)
@@ -72,7 +99,19 @@ def _alive(pid):
         return False
 
 
+class TaskInvalid(RuntimeError):
+    """The task itself is broken (an input that does not match input.sha256, a staged input or the instruction
+    missing). Not an infrastructure failure: it fails the same way every time, so the row is "invalid" and
+    resume does not retry it."""
+
+
+RESUMABLE_EXITS = ("setup_error", "runner_error")
+
+
 class Trial:
+    gpu_recheck = None        # set by the command line: called after a long pause, before the GPU is used again
+    gpu_release = None        # set by the command line: called before a usage-limit wait longer than release_gpu_after_s
+
     def __init__(self, trial_dir, config=None):
         self.dir = Path(trial_dir).resolve()
         self.cfg_path = self.dir / "trial.json"
@@ -89,6 +128,7 @@ class Trial:
         self.agent = get_agent(self.cfg["agent"], self.cfg.get("agent_cfg", {}))
         self.agent.metered = self._meter_mode() == "api"
         self.name = self.cfg["trial_id"]
+        self.tag = trial_tag(self.dir)
         self.status = self._load_status()
         self._abort = None
         self._log_lock = threading.Lock()
@@ -129,10 +169,13 @@ class Trial:
         d = self.dir
         mounts = [Mount(str(d / "work"), "/work"), Mount(str(d / "tmp"), "/tmp"), Mount(str(d / "tmp" / "shm"), "/dev/shm"),
                   Mount(str(d / "state"), "/opt/state"), Mount(str(self.task_dir / self.task.get("input_dir", "input")), "/task", ro=True),
-                  Mount(str(d / "net" / "sock"), "/run/r2s"), Mount(str(ROOT / "r2s" / "incontainer"), "/opt/r2s", ro=True)]
+                  Mount(str(self.sock_dir), "/run/r2s"), Mount(str(ROOT / "r2s" / "incontainer"), "/opt/r2s", ro=True)]
         mounts += self.agent.mounts()
         acfg = self.cfg.get("agent_cfg", {})
-        mounts += [Mount(str(Path(m[0]).resolve()), m[1], ro=bool(m[2]) if len(m) > 2 else True) for m in acfg.get("extra_mounts", [])]
+        for m in acfg.get("extra_mounts", []):
+            mounts.append(Mount(str(Path(m[0]).resolve()), m[1], ro=bool(m[2]) if len(m) > 2 else True))
+            if m[1].startswith("/work/"):                       # a mount inside /work needs its folder to exist there
+                (d / "work" / m[1][len("/work/"):]).mkdir(parents=True, exist_ok=True)
         env = dict(env)
         env.update(acfg.get("extra_env", {}))
         path = BASE_PATH
@@ -143,16 +186,59 @@ class Trial:
                     "HTTPS_PROXY": proxy, "HTTP_PROXY": proxy, "https_proxy": proxy, "http_proxy": proxy, "ALL_PROXY": proxy,
                     "NO_PROXY": "127.0.0.1,localhost", "no_proxy": "127.0.0.1,localhost",
                     "PIP_USER": "1", "PIP_BREAK_SYSTEM_PACKAGES": "1", "PYTHONUSERBASE": "/home/agent/.local",
+                    "PIP_NO_CACHE_DIR": "1",       # pip's cache is a second copy of every package, counted against the disk limit
                     "CUDA_CACHE_PATH": "/home/agent/.nv/ComputeCache", "CUDA_CACHE_MAXSIZE": "2147483648",
                     "OPTIX_CACHE_PATH": "/home/agent/.cache/optix",
                     "R2S_TASK": self.task["id"]})
+        for k, v in thread_env(self.limits.get("cpus")).items():
+            env.setdefault(k, v)                            # agent cfg extra_env may choose its own
         gpu = str(self.cfg.get("gpu", "")) if self.task.get("gpu") else ""
+        if gpu != "":
+            # nvidia-smi inside the container lists only this trial's GPU (see incontainer/nvidia-smi).
+            env["R2S_GPU"] = gpu
+            mounts.append(Mount(str(ROOT / "r2s" / "incontainer" / "nvidia-smi"), "/usr/local/bin/nvidia-smi", ro=True))
         if self.agent.own_sandbox and self.backend.root_unbindable:
             env["R2S_PRIVATE_MOUNTS"] = "1"
-        return ContainerSpec(name=self.name, scratch=str(d / ".runner"), image=self.cfg["image"], cmd=["bash", "/opt/r2s/entry.sh", *cmd], mounts=mounts,
+        return ContainerSpec(name=self.tag, scratch=str(d / ".runner"), image=self.cfg["image"], cmd=["bash", "/opt/r2s/entry.sh", *cmd], mounts=mounts,
                              env=env, workdir="/work", home=Mount(str(d / "home"), "/home/agent"),
                              network="none", gpu=gpu, memory_mb=self.limits["memory_mb"], cpus=self.limits["cpus"],
                              pids=self.limits["pids"], nested_sandbox=self.agent.own_sandbox)
+
+    LOCK_NAMES = ("py312.lock", "blender-py311.lock")
+
+    def _image_locks(self):
+        """Copy the package locks of the image this trial runs on into <trial>/image-locks/, so its package record
+        compares with what the image really holds, not with whatever the repo has later (ALIGNMENT.md item 18).
+        They are read out of the image once per image digest into a cache shared by the job tree
+        (<jobs>/.image-locks/<digest>/, under a file lock), not once per trial: 8 parallel trials each starting
+        two containers just to read two files overloaded the Docker daemon (Docker side, 2026-12-13). Never fails
+        the trial; without locks the record simply has no overrides."""
+        dst = self.dir / "image-locks"
+        if dst.is_dir():
+            return
+        try:
+            digest = self.backend.image_digest(self.cfg["image"])
+            safe = "".join(c if c.isalnum() else "_" for c in digest)[:80] or "unknown"
+            root = self.dir.parent.parent / ".image-locks"
+            cache = root / safe
+            cache.mkdir(parents=True, exist_ok=True)
+            with open(root / f"{safe}.flock", "w") as lf:
+                fcntl.flock(lf, fcntl.LOCK_EX)
+                if not (cache / ".done").exists():
+                    for name in self.LOCK_NAMES:
+                        data = self.backend.read_file(self.cfg["image"], f"/opt/r2s-pkgs/requirements/{name}")
+                        if data:
+                            (cache / name).write_bytes(data)
+                    (cache / ".done").write_text(now() + "\n")
+            tmp = self.dir / "image-locks.part"
+            shutil.rmtree(tmp, ignore_errors=True)
+            tmp.mkdir()
+            for name in self.LOCK_NAMES:
+                if (cache / name).is_file():
+                    shutil.copyfile(cache / name, tmp / name)
+            os.replace(tmp, dst)
+        except Exception as e:                             # noqa: BLE001
+            self.log(f"could not copy the image's package locks: {type(e).__name__}: {e}")
 
     def _meter_mode(self):
         """"api": model calls go through the host meter (r2s/meter.py) and the container holds no key. Used
@@ -166,7 +252,7 @@ class Trial:
 
     def _start_meter(self):
         net = self.dir / "net"
-        sock = net / "sock" / "meter.sock"
+        sock = self.sock_dir / "meter.sock"          # beside the proxy socket, under a short path (see sock_dir); mounted at /run/r2s
         provider, key, headers = self.agent.meter_upstream()
         budget = self.limits.get("output_tokens")
         argv = [sys.executable, "-m", "r2s.meter", "--sock", str(sock), "--state", str(net / "meter.json"),
@@ -181,13 +267,20 @@ class Trial:
         env = dict(os.environ, R2S_METER_KEY=key, R2S_METER_HEADERS=json.dumps(headers))
         proc = subprocess.Popen(argv, cwd=str(ROOT), env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                                 stderr=open(self.dir / "logs" / "meter.stderr", "a"))
-        for _ in range(100):
+        deadline = time.time() + float(self.cfg.get("proxy_start_s", 30))      # as for the egress proxy, below
+        while time.time() < deadline:
             if sock.exists():
                 self._meter = proc
                 return proc
+            if proc.poll() is not None:
+                break
             time.sleep(0.05)
         proc.kill()
-        raise RuntimeError("model meter did not start")
+        try:
+            proc.wait(timeout=5)                     # reap it: a real exit code below, and no zombie left behind
+        except subprocess.TimeoutExpired:
+            pass
+        raise RuntimeError(f"model meter did not start (exit {proc.poll()}; see logs/meter.stderr)")
 
     def meter_state(self):
         p = self.dir / "net" / "meter.json"
@@ -196,10 +289,23 @@ class Trial:
         except (OSError, ValueError):
             return None
 
+    @property
+    def sock_dir(self):
+        """Folder that holds the proxy socket; the only part of the proxy the container sees. It lives under a
+        short path, not in the trial folder: a unix socket path is limited to about 107 characters, and trial
+        folders can be nested deeper than that (a judge run sits inside the trial it scores)."""
+        base = os.environ.get("XDG_RUNTIME_DIR") or ""
+        if not (base and os.access(base, os.W_OK)):
+            base = "/tmp"
+        return Path(base) / f"r2s-{os.getuid()}" / hashlib.sha256(str(self.dir).encode()).hexdigest()[:16]
+
     def _start_proxy(self):
         net = self.dir / "net"
-        (net / "sock").mkdir(parents=True, exist_ok=True)     # only this folder is mounted into the container
-        sock = net / "sock" / "egress.sock"
+        net.mkdir(parents=True, exist_ok=True)
+        self.sock_dir.mkdir(parents=True, exist_ok=True)
+        os.chmod(self.sock_dir.parent, 0o700)
+        os.chmod(self.sock_dir, 0o700)
+        sock = self.sock_dir / "egress.sock"
         netcfg = self.task.get("network", {})
         allow = list(dict.fromkeys(self.agent.allow_hosts() + PROFILES[netcfg.get("profile", "model")] + netcfg.get("extra_hosts", [])))
         self.allow = allow
@@ -208,13 +314,22 @@ class Trial:
         proc = subprocess.Popen([sys.executable, "-m", "r2s.egress", "--sock", str(sock), "--log", str(net / "egress.jsonl"),
                                  "--allow", ",".join(allow)], cwd=str(ROOT), stdin=subprocess.DEVNULL,
                                 stdout=subprocess.DEVNULL, stderr=open(self.dir / "logs" / "egress.stderr", "a"))
-        for _ in range(100):
+        # A fresh Python can take several seconds to start on a loaded host (8 trials starting at once on a shared
+        # server lost ~5% of a 200-trial soak to the old 5 s wait). Wait up to 30 s, but stop at once if it died.
+        deadline = time.time() + float(self.cfg.get("proxy_start_s", 30))
+        while time.time() < deadline:
             if sock.exists():
                 self._proxy = proc
                 return proc
+            if proc.poll() is not None:
+                break
             time.sleep(0.05)
         proc.kill()
-        raise RuntimeError("egress proxy did not start")
+        try:
+            proc.wait(timeout=5)                     # reap it: a real exit code below, and no zombie left behind
+        except subprocess.TimeoutExpired:
+            pass
+        raise RuntimeError(f"egress proxy did not start (exit {proc.poll()}; see logs/egress.stderr)")
 
     def _watch(self, proc, spec, t0, stop_evt, verdict):
         """Stops the container when the time or disk budget is used up, or on abort."""
@@ -248,6 +363,9 @@ class Trial:
                 (d / "heartbeat").write_text(json.dumps({"t": now(), "active_s": round(active), "disk_mb": mb}))
                 if mb > self.limits["disk_mb"]:
                     reason = "disk_limit"
+                elif shutil.disk_usage(d).free >> 20 < self.limits["host_free_mb"]:
+                    self.log(f"the disk that holds this trial has under {self.limits['host_free_mb']} MB free")
+                    reason = "disk_limit"
             if reason:
                 verdict["reason"] = reason
                 self.log(f"stopping the container: {reason}")
@@ -256,7 +374,7 @@ class Trial:
 
     def _limits_ok(self):
         if "limits_enforced" not in self.status:
-            probe = ContainerSpec(name=self.name + "-p", image=self.cfg["image"], cmd=["true"], workdir="/", network="host",
+            probe = ContainerSpec(name=self.tag + "-p", image=self.cfg["image"], cmd=["true"], workdir="/", network="host",
                                   memory_mb=256, cpus=1, pids=64)
             argv, env = self.backend.argv_env(probe)
             r = subprocess.run(argv, env=env, capture_output=True, text=True)
@@ -314,22 +432,38 @@ class Trial:
         self._seed_gpu_cache()
         for name in self.task.get("stage", []):      # inputs the prompt expects in the working folder
             dst = d / "work" / name
+            src = self.task_dir / self.task.get("input_dir", "input") / name
             if not dst.exists():
-                shutil.copyfile(self.task_dir / self.task.get("input_dir", "input") / name, dst)
+                if not src.is_file():
+                    raise TaskInvalid(f"task input {name} (listed in stage) is missing")
+                shutil.copyfile(src, dst)
         self.agent.session = self.status.get("session")
-        instruction = (self.task_dir / self.task["instruction"]).read_text()
-        env = self.agent.prepare(d / "state")
-        self._start_proxy()
+        ins = self.task_dir / self.task.get("instruction", "")
+        if not self.task.get("instruction") or not ins.is_file():
+            raise TaskInvalid(f"task instruction {self.task.get('instruction')!r} is missing")
+        instruction = ins.read_text()
+        self._proxy = None
         self._meter = None
-        if self.agent.metered:
-            self._start_meter()
         final = None
-        message = None
-        flakes = 0
+        # Everything from here on runs inside the try/finally below: if setting up fails (the proxy or the meter does
+        # not start, say), the credentials the agent was given are still removed and helpers already started stop.
         try:
+            env = self.agent.prepare(d / "state")
+            self._image_locks()
+            self._start_proxy()
+            if self.agent.metered:
+                self._start_meter()
+            message = self.status.pop("next_message", None)
+            flakes = 0
+            nudges = int(self.status.get("nudges", 0))
             while True:
                 n = len(self.status["attempts"]) + 1
-                if n > self.limits["max_attempts"]:
+                waits = sum(1 for a in self.status["attempts"] if a.get("status") == "usage_limit")
+                if n - 1 - waits >= self.limits["max_attempts"]:
+                    final = "attempt_limit"
+                    break
+                if waits >= self.limits.get("max_limit_waits", 48):
+                    self.log(f"{waits} usage-limit waits; giving up")
                     final = "attempt_limit"
                     break
                 resume = n > 1 and (self.agent.session is not None or self.cfg["agent"] == "fake")
@@ -346,9 +480,13 @@ class Trial:
                     self.status["wake"] = datetime.fromtimestamp(time.time() + wait).strftime("%Y-%m-%dT%H:%M:%S")
                     self._save_status()
                     self.log(f"usage limit; waiting {wait:.0f} s, then resuming the same session")
+                    if self.gpu_release and self.task.get("gpu") and wait > float(self.cfg.get("release_gpu_after_s", 3600)):
+                        self.gpu_release(self)        # hold no card for hours or days (Bryan: only fully empty GPUs, held while used)
                     end = time.time() + wait
                     while time.time() < end and not self._abort:
                         time.sleep(min(5, max(0.1, end - time.time())))
+                    if not self._abort and self.gpu_recheck and self.task.get("gpu"):
+                        self.gpu_recheck(self)        # other people may have taken the GPU during the wait
                     if self._abort:
                         final = self._abort
                         break
@@ -358,6 +496,15 @@ class Trial:
                     flakes += 1
                     message = CONTINUE_STOP
                     time.sleep(10)
+                    continue
+                missing = self.missing_required() if s == "ok" else []
+                if missing and self.agent.session and nudges < int(self.task.get("incomplete_nudges", 0)):
+                    # The agent said it was done but a required file is not there. Tell it which, and nothing
+                    # else: no hint about quality or content reaches it.
+                    nudges += 1
+                    self.status["nudges"] = nudges
+                    self.log(f"required output missing ({', '.join(missing)}); asking the agent to continue ({nudges})")
+                    message = INCOMPLETE.format(missing=", ".join(missing))
                     continue
                 final = s
                 break
@@ -369,12 +516,14 @@ class Trial:
                         helper.wait(timeout=10)
                     except subprocess.TimeoutExpired:
                         helper.kill()
-            proxy = self._proxy
-            proxy.terminate()
-            try:
-                proxy.wait(timeout=10)
-            except subprocess.TimeoutExpired:
-                proxy.kill()
+            proxy = getattr(self, "_proxy", None)
+            if proxy is not None:
+                proxy.terminate()
+                try:
+                    proxy.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    proxy.kill()
+            shutil.rmtree(self.sock_dir, ignore_errors=True)
             note = self.agent.cleanup(d / "state")
             if note:
                 self.status["auth_note"] = note
@@ -382,6 +531,14 @@ class Trial:
             self.status["state"] = "agent_done" if final and final != "aborted" else "interrupted"
             self._save_status()
         return final
+
+    def missing_required(self):
+        """Names of required outputs that are not in /work yet. task.json: "required": [{"name": ..., "glob": ...}]."""
+        miss = []
+        for r in self.task.get("required", []):
+            if not any((self.dir / "work").glob(r["glob"])):
+                miss.append(r.get("name") or r["glob"])
+        return miss
 
     def _seed_gpu_cache(self):
         """Blender compiles its GPU kernels on first use (minutes for CUDA) and caches them in the home
@@ -403,7 +560,7 @@ class Trial:
                 continue
             digest, rel = line.split(None, 1)
             if sha256_file(self.task_dir / rel.strip()) != digest:
-                raise RuntimeError(f"task input {rel} does not match input.sha256")
+                raise TaskInvalid(f"task input {rel} does not match input.sha256")
 
     def collect(self):
         """Copy declared outputs out of /work: regular files only, links and special files skipped."""
@@ -475,10 +632,14 @@ class Trial:
         mounts = [Mount(str(d / "artifacts"), "/submission", ro=True), Mount(str(self.task_dir / v["gt_dir"]), "/gt", ro=True),
                   Mount(str(self.task_dir / v["dir"]), "/verifier", ro=True), Mount(str(vdir / "out"), "/out"),
                   Mount(str(vdir / "tmp"), "/tmp")]
+        if (ROOT / "r2s" / "verifier").is_dir():
+            mounts.append(Mount(str(ROOT / "r2s" / "verifier"), "/opt/r2s", ro=True))
         if v.get("needs_task_input"):
             mounts.append(Mount(str(self.task_dir / self.task.get("input_dir", "input")), "/task", ro=True))
-        spec = ContainerSpec(name=self.name + "-v", scratch=str(d / ".runner"), image=self.cfg.get("verifier_image") or self.cfg["image"], cmd=v["cmd"], mounts=mounts,
-                             env={"PATH": BASE_PATH, "TMPDIR": "/tmp", "LANG": "C.UTF-8"}, workdir="/out",
+        venv = {"PATH": BASE_PATH, "TMPDIR": "/tmp", "LANG": "C.UTF-8", **thread_env(v.get("cpus", 4))}
+        venv.update(self.cfg.get("verifier_env", {}))
+        spec = ContainerSpec(name=self.tag + "-v", scratch=str(d / ".runner"), image=self.cfg.get("verifier_image") or self.cfg["image"], cmd=v["cmd"], mounts=mounts,
+                             env=venv, workdir="/out",
                              home=Mount(str(vdir / "home"), "/home/agent"), network="none",
                              gpu=str(self.cfg.get("gpu", "")) if v.get("gpu") else "",
                              memory_mb=v.get("memory_mb", 16000), cpus=v.get("cpus", 4), pids=v.get("pids", 1024))
@@ -491,6 +652,8 @@ class Trial:
             except subprocess.TimeoutExpired:
                 timed_out, rc = True, -1
             self.backend.stop(proc, spec)
+        for scratch in ("tmp", "home"):                       # the verifier's scratch can hold a full copy of the submission
+            shutil.rmtree(vdir / scratch, ignore_errors=True)
         res_p = vdir / "out" / "result.json"
         out = {"state": "pending", "seconds": round(time.time() - t0, 1), "rc": rc}
         if timed_out:
@@ -528,9 +691,11 @@ class Trial:
         d = self.dir
         logs = sorted((d / "logs").glob("agent-*.jsonl"))
         text_files = ([p for p in (d / "logs").iterdir() if p.is_file()]
-                      + [p for p in (d / "artifacts").rglob("*") if p.is_file() and p.stat().st_size < 5 << 20]
-                      + [p for p in (d / "state").rglob("*") if p.is_file() and p.stat().st_size < 50 << 20])
-        infra = self.status.get("exit_reason") in ("error", "runner_error", "attempt_limit", "aborted", "flake")
+                      + [p for p in (d / "artifacts").rglob("*") if p.is_file() and p.stat().st_size < 5 << 20])
+        kept = text_files + [p for p in (d / "state").rglob("*") if p.is_file()]
+        leaks = [{"file": str(Path(h["file"]).relative_to(d)), "count": h["count"]} for h in find_values(kept, self.agent.secrets)]
+        self.status["credential_leaks"] = leaks
+        infra = self.status.get("exit_reason") in ("error", "runner_error", "setup_error", "attempt_limit", "aborted", "flake")
         meter = {"mode": self._meter_mode(), **(self.meter_state() or {})}
         state, score, provisional = verdict.get("state", "pending"), verdict.get("score"), None
         if infra and state != "pending":
@@ -548,17 +713,24 @@ class Trial:
             "state": state, "score": score, "all_pass": verdict.get("all_pass") if not provisional else None,
             "provisional": provisional, "limits_enforced": self.status.get("limits_enforced"),
             "measurements": verdict.get("measurements"), "verifier": {k: verdict.get(k) for k in ("seconds", "rc", "why") if verdict.get(k) is not None},
-            "exit_reason": self.status.get("exit_reason"), "agent_errored": infra,
+            "exit_reason": self.status.get("exit_reason"), "agent_errored": infra, "runner_failure": self.status.get("runner_failure"),
             "attempts": self.status["attempts"], "active_s": round(self.status["active_s"], 1),
             "usage": self.agent.usage(logs), "network": self.net_summary(),
             "artifacts": {"files": len(manifest["files"]), "bytes": manifest["bytes"], "skipped": manifest["skipped"]},
             "disk_mb": dir_mb([d / "work", d / "home", d / "tmp", d / "state"]),
-            "secrets_in_logs": count_secrets(text_files), "credentials_left": [str(p.relative_to(d)) for p in (d / "state").rglob("auth.json")] + [str(p.relative_to(d)) for p in (d / "state").rglob(".credentials.json")],
+            "secrets_in_logs": count_secrets(text_files), "credential_leaks": leaks, "credentials_left": [str(p.relative_to(d)) for p in (d / "state").rglob("auth.json")] + [str(p.relative_to(d)) for p in (d / "state").rglob(".credentials.json")] + [str(p.relative_to(d)) for p in (d / "home").rglob("antigravity-oauth-token")],
             "auth_note": self.status.get("auth_note"), "proxy_restarts": self.status.get("proxy_restarts", 0),
             "meter": meter, "meter_restarts": self.status.get("meter_restarts", 0),
             "gpu": self.cfg.get("gpu"), "pins": self.pins(),
             "created": self.status.get("created"), "finished": now(),
         }
+        try:                                               # which packages the trial ran with (never fails a run)
+            from . import packages
+            pk = packages.scan(d, d / "image-locks")
+            (d / "packages.json").write_text(json.dumps(pk, indent=1))
+            row["packages"] = {"locks": pk["locks"], **pk["summary"]}
+        except Exception as e:                             # noqa: BLE001
+            row["packages"] = {"error": f"{type(e).__name__}: {e}"}
         (d / "result.json").write_text(json.dumps(row, indent=1, default=str))
         self.status["state"] = "done"
         self._save_status()
@@ -575,7 +747,15 @@ class Trial:
         old = {s: signal.signal(s, on_signal) for s in (signal.SIGTERM, signal.SIGINT)}
         try:
             if self.status["state"] == "done":
-                return json.loads((self.dir / "result.json").read_text())
+                row = json.loads((self.dir / "result.json").read_text())
+                if resume and row.get("exit_reason") == "task_invalid":
+                    self.log(f"not resuming: the task is invalid ({row.get('runner_failure')}); fix the task and start a new trial")
+                if not (resume and row.get("exit_reason") in RESUMABLE_EXITS):
+                    return row
+                # a trial that ended on a runner failure can be continued: keep its row aside, go on from its state
+                os.replace(self.dir / "result.json", self.dir / f"result.before-resume-{time.strftime('%m%d-%H%M%S')}.json")
+                self.status["state"] = "interrupted"
+                self._save_status()
             if resume:
                 other = self.status.get("runner_pid")
                 if self.status["state"] in ("running", "waiting_for_limit") and other and other != os.getpid() and _alive(other):
@@ -586,17 +766,34 @@ class Trial:
                     self.status["attempts"].append({"n": n, "rc": None, "status": "runner_died", "session": self.agent.session or self.status.get("session")})
                     self.status["session"] = self.agent.session or self.status.get("session")
                     self._save_status()
-                left = pids_with_tag(self.name)
+                left = pids_with_tag(self.tag) + pids_with_tag(self.tag + "-v")
                 for pid in left:
                     try:
                         os.kill(pid, signal.SIGKILL)
                     except ProcessLookupError:
                         pass
                 # A container held by a daemon (Docker) outlives its runner; the back end removes it by name.
-                left = left + self.backend.reap(ContainerSpec(name=self.name, image=self.cfg["image"], cmd=[]))
+                left = left + self.backend.reap(ContainerSpec(name=self.tag, image=self.cfg["image"], cmd=[]))
                 self.log(f"resuming; killed {len(left)} leftover processes or containers; {len(self.status['attempts'])} attempts so far")
             if self.status["state"] != "agent_done":
-                final = self.run_agent()
+                try:
+                    final = self.run_agent()
+                except TaskInvalid as e:
+                    # The task, not the infrastructure: same failure on every try, so not pending and not resumable.
+                    self.log(f"task invalid: {e}")
+                    self.status["exit_reason"] = "task_invalid"
+                    self.status["runner_failure"] = str(e)[:500]
+                    self._save_status()
+                    return self.finish({"files": [], "bytes": 0, "skipped": 0}, {"state": "invalid", "why": str(e)[:300]})
+                except Exception as e:                     # noqa: BLE001
+                    # Counted, not lost: a pending row (infrastructure, not the agent) with the reason. Resumable.
+                    why = f"{type(e).__name__}: {e}"
+                    self.log(f"runner failure: {why}")
+                    self.status["exit_reason"] = "runner_error" if self.status["attempts"] else "setup_error"
+                    self.status["runner_failure"] = why[:500]
+                    self._save_status()
+                    manifest = {"files": [], "bytes": 0, "skipped": 0}
+                    return self.finish(manifest, {"state": "pending", "why": why[:300]})
                 if final in (None, "aborted"):
                     self.log("interrupted; run `r2s resume` on this trial folder to continue")
                     return None

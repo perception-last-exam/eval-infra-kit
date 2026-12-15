@@ -1,2 +1,9 @@
 __pycache__/
 *.pyc
+
+# Videos and other large media stay out of git
+*.mp4
+*.MOV
+*.mov
+# Machine-specific log of `r2s prepare`
+examples/prepared-task/*/prepare.log

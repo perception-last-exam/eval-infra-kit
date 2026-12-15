@@ -1,0 +1,75 @@
+{
+ "id": "recon-IMG_6996-openusd",
+ "instruction": "instruction.md",
+ "input_dir": "input",
+ "stage": [
+  "input.mp4"
+ ],
+ "outputs": [
+  "output"
+ ],
+ "gpu": true,
+ "network": {
+  "profile": "installs",
+  "extra_hosts": []
+ },
+ "limits": {
+  "wall_clock_s": 21600,
+  "disk_mb": 40000,
+  "memory_mb": 64000,
+  "cpus": 16,
+  "pids": 8192
+ },
+ "verifier": {
+  "dir": "verifier",
+  "gt_dir": "gt",
+  "cmd": [
+   "bash",
+   "/verifier/run.sh"
+  ],
+  "timeout_s": 2400,
+  "gpu": false,
+  "memory_mb": 32000,
+  "cpus": 8,
+  "needs_task_input": true
+ },
+ "source": {
+  "scene": "IMG_6996",
+  "variant": "openusd",
+  "baseline_round": "round2l",
+  "prompt_sha256": "980116b0d6d6ad91b7b1f70776063e63fd37703388b224a9763f2fd8585ecd94",
+  "input": {
+   "width": 720,
+   "height": 1280,
+   "fps": 30,
+   "n_frames": 575,
+   "hdr_tonemapped": false
+  },
+  "bound": "the red two-armed robot, the black rail it hangs from and the yellow tripod stand that carries it, everything attached to them including the cables and the green handheld controllers, everything on the floor around the stand, and all the surrounding walls and surfaces",
+  "base_prompt_sha256": "c073d0483d7f5ce8d5b5a8cc59db8b6863058e1f32503b4ffa91dcc7cdf2a05b",
+  "prompt_changes": [
+   "pretrained models removed from the Vision line (Bryan, 2026-12-12: no model downloads)",
+   "Internet rule: \"Do not download pretrained models or model weights.\" (Bryan, 2026-12-12)",
+   "Software section lists exactly what r2s-base 0.3 preinstalls (Bryan, 2026-12-13)"
+  ]
+ },
+ "required": [
+  {
+   "name": "the scene file",
+   "glob": "output/*.usd*"
+  },
+  {
+   "name": "manifest.json",
+   "glob": "output/manifest.json"
+  },
+  {
+   "name": "camera.json",
+   "glob": "output/camera.json"
+  },
+  {
+   "name": "render.mp4",
+   "glob": "output/render.mp4"
+  }
+ ],
+ "incomplete_nudges": 2
+}

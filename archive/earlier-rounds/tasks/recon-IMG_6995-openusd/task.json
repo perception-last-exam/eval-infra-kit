@@ -1,0 +1,75 @@
+{
+ "id": "recon-IMG_6995-openusd",
+ "instruction": "instruction.md",
+ "input_dir": "input",
+ "stage": [
+  "input.mp4"
+ ],
+ "outputs": [
+  "output"
+ ],
+ "gpu": true,
+ "network": {
+  "profile": "installs",
+  "extra_hosts": []
+ },
+ "limits": {
+  "wall_clock_s": 21600,
+  "disk_mb": 40000,
+  "memory_mb": 64000,
+  "cpus": 16,
+  "pids": 8192
+ },
+ "verifier": {
+  "dir": "verifier",
+  "gt_dir": "gt",
+  "cmd": [
+   "bash",
+   "/verifier/run.sh"
+  ],
+  "timeout_s": 2400,
+  "gpu": false,
+  "memory_mb": 32000,
+  "cpus": 8,
+  "needs_task_input": true
+ },
+ "source": {
+  "scene": "IMG_6995",
+  "variant": "openusd",
+  "baseline_round": "round2l",
+  "prompt_sha256": "92016e832f4f1c942f97358900d3217c999495e87238f8d4db77f12472a793e5",
+  "input": {
+   "width": 720,
+   "height": 1280,
+   "fps": 30,
+   "n_frames": 1048,
+   "hdr_tonemapped": false
+  },
+  "bound": "the wooden tabletop and everything on it: the black small-parts drawer cabinet with all its drawers and their contents, the bowl on top of it, the breadboard electronics assembly with its black mounting plate and all its wires, the cables and other loose items, and all the surrounding walls and surfaces",
+  "base_prompt_sha256": "0abaaf0a9f766c0c6824ccee07b280cd523501c3cb55e2801ecf0642ba469893",
+  "prompt_changes": [
+   "pretrained models removed from the Vision line (Bryan, 2026-12-12: no model downloads)",
+   "Internet rule: \"Do not download pretrained models or model weights.\" (Bryan, 2026-12-12)",
+   "Software section lists exactly what r2s-base 0.3 preinstalls (Bryan, 2026-12-13)"
+  ]
+ },
+ "required": [
+  {
+   "name": "the scene file",
+   "glob": "output/*.usd*"
+  },
+  {
+   "name": "manifest.json",
+   "glob": "output/manifest.json"
+  },
+  {
+   "name": "camera.json",
+   "glob": "output/camera.json"
+  },
+  {
+   "name": "render.mp4",
+   "glob": "output/render.mp4"
+  }
+ ],
+ "incomplete_nudges": 2
+}

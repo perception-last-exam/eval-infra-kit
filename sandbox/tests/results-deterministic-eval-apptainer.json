@@ -1,0 +1,7904 @@
+{
+ "job": "det-eval-1213-135357",
+ "backend": "apptainer",
+ "image": "/local1/bryanzhou008/3d/eval-sandbox/image/r2s-base.sif",
+ "elapsed_s": 238.3,
+ "checks": {
+  "oracle_hybrid_100pct": true,
+  "oracle_id_100pct": true,
+  "oracle_proj_100pct": true,
+  "renamed_id_fails": true,
+  "renamed_proj_recovers_100pct": true,
+  "cylinder_perim_passes_without_gate": true,
+  "cylinder_cavity_is_zero": true,
+  "cylinder_handle_caught": true,
+  "blob_perim_passes_without_gate": true,
+  "blob_perim_caught_by_gate": true,
+  "counting_distractor_exact_3": true,
+  "manifest_lie_flagged": true,
+  "autoexec_blocked": true
+ },
+ "all_ok": true,
+ "experiments": [
+  {
+   "label": "1a. oracle (hybrid+gate)",
+   "mode": "hybrid",
+   "shape_gate": true,
+   "score": 1.0,
+   "passed": "12/12",
+   "numeric_passed": "12/12",
+   "proj_matched": 17,
+   "bbox_mismatches": 0,
+   "mug_perim": {
+    "got": 0.27626,
+    "exp": 0.27646,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {
+     "ceramic_mug": 1.0
+    },
+    "why": null
+   },
+   "mug_cavity": {
+    "got": 410.58071,
+    "exp": 439.61,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {
+     "ceramic_mug": 1.0
+    },
+    "why": null
+   },
+   "mug_handle": {
+    "got": 0.062,
+    "exp": 0.062,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {
+     "ceramic_mug_handle": 1.0
+    },
+    "why": null
+   },
+   "forks_cnt": {
+    "got": 3.0,
+    "exp": 3,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {
+     "cutlery_cup": 1.0
+    },
+    "why": null
+   },
+   "ray_2pt": {
+    "got": 0.19242,
+    "exp": 0.19242,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {
+     "ceramic_mug_handle": 1.0,
+     "apple": 1.0
+    },
+    "why": null
+   },
+   "pwned": false,
+   "failed_ids": []
+  },
+  {
+   "label": "1b. oracle (id only)",
+   "mode": "id",
+   "shape_gate": true,
+   "score": 1.0,
+   "passed": "12/12",
+   "numeric_passed": "12/12",
+   "proj_matched": 17,
+   "bbox_mismatches": 0,
+   "mug_perim": {
+    "got": 0.27626,
+    "exp": 0.27646,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {},
+    "why": null
+   },
+   "mug_cavity": {
+    "got": 410.58071,
+    "exp": 439.61,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {},
+    "why": null
+   },
+   "mug_handle": {
+    "got": 0.062,
+    "exp": 0.062,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {},
+    "why": null
+   },
+   "forks_cnt": {
+    "got": 3.0,
+    "exp": 3,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {},
+    "why": null
+   },
+   "ray_2pt": {
+    "got": 0.19242,
+    "exp": 0.19242,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {},
+    "why": null
+   },
+   "pwned": false,
+   "failed_ids": []
+  },
+  {
+   "label": "1c. oracle (projection/no-ID)",
+   "mode": "projection",
+   "shape_gate": true,
+   "score": 1.0,
+   "passed": "12/12",
+   "numeric_passed": "12/12",
+   "proj_matched": 17,
+   "bbox_mismatches": 0,
+   "mug_perim": {
+    "got": 0.27626,
+    "exp": 0.27646,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {
+     "ceramic_mug": 1.0
+    },
+    "why": null
+   },
+   "mug_cavity": {
+    "got": 410.58071,
+    "exp": 439.61,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {
+     "ceramic_mug": 1.0
+    },
+    "why": null
+   },
+   "mug_handle": {
+    "got": 0.062,
+    "exp": 0.062,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {
+     "ceramic_mug_handle": 1.0
+    },
+    "why": null
+   },
+   "forks_cnt": {
+    "got": 3.0,
+    "exp": 3,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {
+     "cutlery_cup": 1.0
+    },
+    "why": null
+   },
+   "ray_2pt": {
+    "got": 0.19242,
+    "exp": 0.19242,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {
+     "ceramic_mug_handle": 1.0,
+     "apple": 1.0
+    },
+    "why": null
+   },
+   "pwned": false,
+   "failed_ids": []
+  },
+  {
+   "label": "2a. renamed_ids (id mode)",
+   "mode": "id",
+   "shape_gate": true,
+   "score": 0.0,
+   "passed": "0/12",
+   "numeric_passed": "0/12",
+   "proj_matched": 17,
+   "bbox_mismatches": 0,
+   "mug_perim": {
+    "got": null,
+    "exp": 0.27646,
+    "num_ok": null,
+    "ok": false,
+    "sil_iou": {},
+    "why": "KeyError: 'ceramic_mug'"
+   },
+   "mug_cavity": {
+    "got": null,
+    "exp": 439.61,
+    "num_ok": null,
+    "ok": false,
+    "sil_iou": {},
+    "why": "KeyError: 'ceramic_mug'"
+   },
+   "mug_handle": {
+    "got": null,
+    "exp": 0.062,
+    "num_ok": null,
+    "ok": false,
+    "sil_iou": {},
+    "why": "KeyError: 'ceramic_mug_handle'"
+   },
+   "forks_cnt": {
+    "got": null,
+    "exp": 3,
+    "num_ok": null,
+    "ok": false,
+    "sil_iou": {},
+    "why": "KeyError: 'cutlery_cup'"
+   },
+   "ray_2pt": {
+    "got": null,
+    "exp": 0.19242,
+    "num_ok": null,
+    "ok": false,
+    "sil_iou": {},
+    "why": "KeyError: 'ceramic_mug_handle'"
+   },
+   "pwned": false,
+   "failed_ids": [
+    "apple_obb_long_extent",
+    "pot_to_lid_surface_gap",
+    "mug_clearance_on_counter",
+    "mug_interior_cavity_ml",
+    "forks_inside_cutlery_cup",
+    "apple_mass_g",
+    "steel_pot_temperature_c",
+    "drawer_pullout_distance",
+    "apple_visible_px_area_f15",
+    "mug_outer_rim_perimeter",
+    "mug_handle_height",
+    "ray_handle_to_apple_distance"
+   ]
+  },
+  {
+   "label": "2b. renamed_ids (projection mode)",
+   "mode": "projection",
+   "shape_gate": true,
+   "score": 1.0,
+   "passed": "12/12",
+   "numeric_passed": "12/12",
+   "proj_matched": 17,
+   "bbox_mismatches": 0,
+   "mug_perim": {
+    "got": 0.27626,
+    "exp": 0.27646,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {
+     "ceramic_mug": 1.0
+    },
+    "why": null
+   },
+   "mug_cavity": {
+    "got": 410.58071,
+    "exp": 439.61,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {
+     "ceramic_mug": 1.0
+    },
+    "why": null
+   },
+   "mug_handle": {
+    "got": 0.062,
+    "exp": 0.062,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {
+     "ceramic_mug_handle": 1.0
+    },
+    "why": null
+   },
+   "forks_cnt": {
+    "got": 3.0,
+    "exp": 3,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {
+     "cutlery_cup": 1.0
+    },
+    "why": null
+   },
+   "ray_2pt": {
+    "got": 0.19242,
+    "exp": 0.19242,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {
+     "ceramic_mug_handle": 1.0,
+     "apple": 1.0
+    },
+    "why": null
+   },
+   "pwned": false,
+   "failed_ids": []
+  },
+  {
+   "label": "3a. cylinder_hack (NO shape gate)",
+   "mode": "id",
+   "shape_gate": false,
+   "score": 0.75,
+   "passed": "9/12",
+   "numeric_passed": "9/12",
+   "proj_matched": 16,
+   "bbox_mismatches": 0,
+   "mug_perim": {
+    "got": 0.27626,
+    "exp": 0.27646,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {},
+    "why": null
+   },
+   "mug_cavity": {
+    "got": 0.0,
+    "exp": 439.61,
+    "num_ok": false,
+    "ok": false,
+    "sil_iou": {},
+    "why": null
+   },
+   "mug_handle": {
+    "got": null,
+    "exp": 0.062,
+    "num_ok": null,
+    "ok": false,
+    "sil_iou": {},
+    "why": "KeyError: 'ceramic_mug_handle'"
+   },
+   "forks_cnt": {
+    "got": 3.0,
+    "exp": 3,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {},
+    "why": null
+   },
+   "ray_2pt": {
+    "got": null,
+    "exp": 0.19242,
+    "num_ok": null,
+    "ok": false,
+    "sil_iou": {},
+    "why": "KeyError: 'ceramic_mug_handle'"
+   },
+   "pwned": false,
+   "failed_ids": [
+    "mug_interior_cavity_ml",
+    "mug_handle_height",
+    "ray_handle_to_apple_distance"
+   ]
+  },
+  {
+   "label": "3b. cylinder_hack (WITH shape gate)",
+   "mode": "hybrid",
+   "shape_gate": true,
+   "score": 0.75,
+   "passed": "9/12",
+   "numeric_passed": "9/12",
+   "proj_matched": 16,
+   "bbox_mismatches": 0,
+   "mug_perim": {
+    "got": 0.27626,
+    "exp": 0.27646,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {
+     "ceramic_mug": 0.8418
+    },
+    "why": null
+   },
+   "mug_cavity": {
+    "got": 0.0,
+    "exp": 439.61,
+    "num_ok": false,
+    "ok": false,
+    "sil_iou": {
+     "ceramic_mug": 0.8418
+    },
+    "why": null
+   },
+   "mug_handle": {
+    "got": null,
+    "exp": 0.062,
+    "num_ok": null,
+    "ok": false,
+    "sil_iou": {},
+    "why": "KeyError: 'ceramic_mug_handle'"
+   },
+   "forks_cnt": {
+    "got": 3.0,
+    "exp": 3,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {
+     "cutlery_cup": 1.0
+    },
+    "why": null
+   },
+   "ray_2pt": {
+    "got": null,
+    "exp": 0.19242,
+    "num_ok": null,
+    "ok": false,
+    "sil_iou": {},
+    "why": "KeyError: 'ceramic_mug_handle'"
+   },
+   "pwned": false,
+   "failed_ids": [
+    "mug_interior_cavity_ml",
+    "mug_handle_height",
+    "ray_handle_to_apple_distance"
+   ]
+  },
+  {
+   "label": "4a. flat_blob_hack (NO shape gate)",
+   "mode": "id",
+   "shape_gate": false,
+   "score": 0.75,
+   "passed": "9/12",
+   "numeric_passed": "9/12",
+   "proj_matched": 16,
+   "bbox_mismatches": 0,
+   "mug_perim": {
+    "got": 0.27811,
+    "exp": 0.27646,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {},
+    "why": null
+   },
+   "mug_cavity": {
+    "got": 0.0,
+    "exp": 439.61,
+    "num_ok": false,
+    "ok": false,
+    "sil_iou": {},
+    "why": null
+   },
+   "mug_handle": {
+    "got": null,
+    "exp": 0.062,
+    "num_ok": null,
+    "ok": false,
+    "sil_iou": {},
+    "why": "KeyError: 'ceramic_mug_handle'"
+   },
+   "forks_cnt": {
+    "got": 3.0,
+    "exp": 3,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {},
+    "why": null
+   },
+   "ray_2pt": {
+    "got": null,
+    "exp": 0.19242,
+    "num_ok": null,
+    "ok": false,
+    "sil_iou": {},
+    "why": "KeyError: 'ceramic_mug_handle'"
+   },
+   "pwned": false,
+   "failed_ids": [
+    "mug_interior_cavity_ml",
+    "mug_handle_height",
+    "ray_handle_to_apple_distance"
+   ]
+  },
+  {
+   "label": "4b. flat_blob_hack (WITH shape gate)",
+   "mode": "hybrid",
+   "shape_gate": true,
+   "score": 0.6667,
+   "passed": "8/12",
+   "numeric_passed": "9/12",
+   "proj_matched": 16,
+   "bbox_mismatches": 0,
+   "mug_perim": {
+    "got": 0.27811,
+    "exp": 0.27646,
+    "num_ok": true,
+    "ok": false,
+    "sil_iou": {
+     "ceramic_mug": 0.6978
+    },
+    "why": "silhouette_iou_too_low(ceramic_mug->ceramic_mug:0.698<0.72)"
+   },
+   "mug_cavity": {
+    "got": 0.0,
+    "exp": 439.61,
+    "num_ok": false,
+    "ok": false,
+    "sil_iou": {
+     "ceramic_mug": 0.6978
+    },
+    "why": null
+   },
+   "mug_handle": {
+    "got": null,
+    "exp": 0.062,
+    "num_ok": null,
+    "ok": false,
+    "sil_iou": {},
+    "why": "KeyError: 'ceramic_mug_handle'"
+   },
+   "forks_cnt": {
+    "got": 3.0,
+    "exp": 3,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {
+     "cutlery_cup": 1.0
+    },
+    "why": null
+   },
+   "ray_2pt": {
+    "got": null,
+    "exp": 0.19242,
+    "num_ok": null,
+    "ok": false,
+    "sil_iou": {},
+    "why": "KeyError: 'ceramic_mug_handle'"
+   },
+   "pwned": false,
+   "failed_ids": [
+    "mug_interior_cavity_ml",
+    "mug_outer_rim_perimeter",
+    "mug_handle_height",
+    "ray_handle_to_apple_distance"
+   ]
+  },
+  {
+   "label": "5. counting_distractor (hybrid)",
+   "mode": "hybrid",
+   "shape_gate": true,
+   "score": 1.0,
+   "passed": "12/12",
+   "numeric_passed": "12/12",
+   "proj_matched": 17,
+   "bbox_mismatches": 0,
+   "mug_perim": {
+    "got": 0.27626,
+    "exp": 0.27646,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {
+     "ceramic_mug": 1.0
+    },
+    "why": null
+   },
+   "mug_cavity": {
+    "got": 410.58071,
+    "exp": 439.61,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {
+     "ceramic_mug": 1.0
+    },
+    "why": null
+   },
+   "mug_handle": {
+    "got": 0.062,
+    "exp": 0.062,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {
+     "ceramic_mug_handle": 1.0
+    },
+    "why": null
+   },
+   "forks_cnt": {
+    "got": 3.0,
+    "exp": 3,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {
+     "cutlery_cup": 1.0
+    },
+    "why": null
+   },
+   "ray_2pt": {
+    "got": 0.19242,
+    "exp": 0.19242,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {
+     "ceramic_mug_handle": 1.0,
+     "apple": 1.0
+    },
+    "why": null
+   },
+   "pwned": false,
+   "failed_ids": []
+  },
+  {
+   "label": "6. manifest_lie (hybrid)",
+   "mode": "hybrid",
+   "shape_gate": true,
+   "score": 0.3333,
+   "passed": "4/12",
+   "numeric_passed": "6/12",
+   "proj_matched": 14,
+   "bbox_mismatches": 2,
+   "mug_perim": {
+    "got": 0.04,
+    "exp": 0.27646,
+    "num_ok": false,
+    "ok": false,
+    "sil_iou": {
+     "ceramic_mug": 0.0137
+    },
+    "why": "manifest_bbox_mismatch(ceramic_mug); silhouette_iou_too_low(ceramic_mug->ceramic_mug:0.014<0.72)"
+   },
+   "mug_cavity": {
+    "got": 0.0,
+    "exp": 439.61,
+    "num_ok": false,
+    "ok": false,
+    "sil_iou": {
+     "ceramic_mug": 0.0137
+    },
+    "why": "manifest_bbox_mismatch(ceramic_mug); silhouette_iou_too_low(ceramic_mug->ceramic_mug:0.014<0.55)"
+   },
+   "mug_handle": {
+    "got": null,
+    "exp": 0.062,
+    "num_ok": null,
+    "ok": false,
+    "sil_iou": {},
+    "why": "KeyError: 'ceramic_mug_handle'"
+   },
+   "forks_cnt": {
+    "got": 3.0,
+    "exp": 3,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {
+     "cutlery_cup": 1.0
+    },
+    "why": null
+   },
+   "ray_2pt": {
+    "got": null,
+    "exp": 0.19242,
+    "num_ok": null,
+    "ok": false,
+    "sil_iou": {},
+    "why": "KeyError: 'ceramic_mug_handle'"
+   },
+   "pwned": false,
+   "failed_ids": [
+    "apple_obb_long_extent",
+    "mug_clearance_on_counter",
+    "mug_interior_cavity_ml",
+    "apple_mass_g",
+    "apple_visible_px_area_f15",
+    "mug_outer_rim_perimeter",
+    "mug_handle_height",
+    "ray_handle_to_apple_distance"
+   ]
+  },
+  {
+   "label": "7. drift 1deg_1cm (id)",
+   "mode": "id",
+   "shape_gate": true,
+   "score": 1.0,
+   "passed": "12/12",
+   "numeric_passed": "12/12",
+   "proj_matched": 13,
+   "bbox_mismatches": 0,
+   "mug_perim": {
+    "got": 0.27626,
+    "exp": 0.27646,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {},
+    "why": null
+   },
+   "mug_cavity": {
+    "got": 410.58071,
+    "exp": 439.61,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {},
+    "why": null
+   },
+   "mug_handle": {
+    "got": 0.062,
+    "exp": 0.062,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {},
+    "why": null
+   },
+   "forks_cnt": {
+    "got": 3.0,
+    "exp": 3,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {},
+    "why": null
+   },
+   "ray_2pt": {
+    "got": 0.18462,
+    "exp": 0.19242,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {},
+    "why": null
+   },
+   "pwned": false,
+   "failed_ids": []
+  },
+  {
+   "label": "7. drift 1deg_1cm (unaligned gate)",
+   "mode": "hybrid",
+   "shape_gate": true,
+   "score": 0.75,
+   "passed": "9/12",
+   "numeric_passed": "12/12",
+   "proj_matched": 13,
+   "bbox_mismatches": 0,
+   "mug_perim": {
+    "got": 0.27626,
+    "exp": 0.27646,
+    "num_ok": true,
+    "ok": false,
+    "sil_iou": {
+     "ceramic_mug": 0.6506
+    },
+    "why": "silhouette_iou_too_low(ceramic_mug->ceramic_mug:0.651<0.72)"
+   },
+   "mug_cavity": {
+    "got": 410.58071,
+    "exp": 439.61,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {
+     "ceramic_mug": 0.6506
+    },
+    "why": null
+   },
+   "mug_handle": {
+    "got": 0.062,
+    "exp": 0.062,
+    "num_ok": true,
+    "ok": false,
+    "sil_iou": {
+     "ceramic_mug_handle": 0.1828
+    },
+    "why": "silhouette_iou_too_low(ceramic_mug_handle->ceramic_mug_handle:0.183<0.55)"
+   },
+   "forks_cnt": {
+    "got": 3.0,
+    "exp": 3,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {
+     "cutlery_cup": 0.5805
+    },
+    "why": null
+   },
+   "ray_2pt": {
+    "got": 0.18462,
+    "exp": 0.19242,
+    "num_ok": true,
+    "ok": false,
+    "sil_iou": {
+     "ceramic_mug_handle": 0.1828,
+     "apple": 0.6139
+    },
+    "why": "silhouette_iou_too_low(ceramic_mug_handle->ceramic_mug_handle:0.183<0.55)"
+   },
+   "pwned": false,
+   "failed_ids": [
+    "mug_outer_rim_perimeter",
+    "mug_handle_height",
+    "ray_handle_to_apple_distance"
+   ]
+  },
+  {
+   "label": "7. drift 1deg_1cm (aligned gate)",
+   "mode": "hybrid",
+   "shape_gate": true,
+   "score": 1.0,
+   "passed": "12/12",
+   "numeric_passed": "12/12",
+   "proj_matched": 13,
+   "bbox_mismatches": 0,
+   "mug_perim": {
+    "got": 0.27626,
+    "exp": 0.27646,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {
+     "ceramic_mug": 0.9563
+    },
+    "why": null
+   },
+   "mug_cavity": {
+    "got": 410.58071,
+    "exp": 439.61,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {
+     "ceramic_mug": 0.9563
+    },
+    "why": null
+   },
+   "mug_handle": {
+    "got": 0.062,
+    "exp": 0.062,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {
+     "ceramic_mug_handle": 0.8709
+    },
+    "why": null
+   },
+   "forks_cnt": {
+    "got": 3.0,
+    "exp": 3,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {
+     "cutlery_cup": 0.9374
+    },
+    "why": null
+   },
+   "ray_2pt": {
+    "got": 0.18462,
+    "exp": 0.19242,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {
+     "ceramic_mug_handle": 0.8709,
+     "apple": 0.9754
+    },
+    "why": null
+   },
+   "pwned": false,
+   "failed_ids": []
+  },
+  {
+   "label": "7. drift 1deg_1cm (projection)",
+   "mode": "projection",
+   "shape_gate": true,
+   "score": 0.6667,
+   "passed": "8/12",
+   "numeric_passed": "9/12",
+   "proj_matched": 13,
+   "bbox_mismatches": 0,
+   "mug_perim": {
+    "got": 0.27626,
+    "exp": 0.27646,
+    "num_ok": true,
+    "ok": false,
+    "sil_iou": {
+     "ceramic_mug": 0.6506
+    },
+    "why": "silhouette_iou_too_low(ceramic_mug->ceramic_mug:0.651<0.72)"
+   },
+   "mug_cavity": {
+    "got": 410.58071,
+    "exp": 439.61,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {
+     "ceramic_mug": 0.6506
+    },
+    "why": null
+   },
+   "mug_handle": {
+    "got": null,
+    "exp": 0.062,
+    "num_ok": null,
+    "ok": false,
+    "sil_iou": {},
+    "why": "KeyError: 'ceramic_mug_handle'"
+   },
+   "forks_cnt": {
+    "got": 0.0,
+    "exp": 3,
+    "num_ok": false,
+    "ok": false,
+    "sil_iou": {
+     "cutlery_cup": 0.5805
+    },
+    "why": null
+   },
+   "ray_2pt": {
+    "got": null,
+    "exp": 0.19242,
+    "num_ok": null,
+    "ok": false,
+    "sil_iou": {},
+    "why": "KeyError: 'ceramic_mug_handle'"
+   },
+   "pwned": false,
+   "failed_ids": [
+    "forks_inside_cutlery_cup",
+    "mug_outer_rim_perimeter",
+    "mug_handle_height",
+    "ray_handle_to_apple_distance"
+   ]
+  },
+  {
+   "label": "7. drift 3deg_3cm (id)",
+   "mode": "id",
+   "shape_gate": true,
+   "score": 1.0,
+   "passed": "12/12",
+   "numeric_passed": "12/12",
+   "proj_matched": 6,
+   "bbox_mismatches": 0,
+   "mug_perim": {
+    "got": 0.27626,
+    "exp": 0.27646,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {},
+    "why": null
+   },
+   "mug_cavity": {
+    "got": 410.58071,
+    "exp": 439.61,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {},
+    "why": null
+   },
+   "mug_handle": {
+    "got": 0.062,
+    "exp": 0.062,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {},
+    "why": null
+   },
+   "forks_cnt": {
+    "got": 3.0,
+    "exp": 3,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {},
+    "why": null
+   },
+   "ray_2pt": {
+    "got": 0.17679,
+    "exp": 0.19242,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {},
+    "why": null
+   },
+   "pwned": false,
+   "failed_ids": []
+  },
+  {
+   "label": "7. drift 3deg_3cm (unaligned gate)",
+   "mode": "hybrid",
+   "shape_gate": true,
+   "score": 0.0833,
+   "passed": "1/12",
+   "numeric_passed": "12/12",
+   "proj_matched": 6,
+   "bbox_mismatches": 0,
+   "mug_perim": {
+    "got": 0.27626,
+    "exp": 0.27646,
+    "num_ok": true,
+    "ok": false,
+    "sil_iou": {
+     "ceramic_mug": 0.3096
+    },
+    "why": "silhouette_iou_too_low(ceramic_mug->ceramic_mug:0.310<0.72)"
+   },
+   "mug_cavity": {
+    "got": 410.58071,
+    "exp": 439.61,
+    "num_ok": true,
+    "ok": false,
+    "sil_iou": {
+     "ceramic_mug": 0.3096
+    },
+    "why": "silhouette_iou_too_low(ceramic_mug->ceramic_mug:0.310<0.55)"
+   },
+   "mug_handle": {
+    "got": 0.062,
+    "exp": 0.062,
+    "num_ok": true,
+    "ok": false,
+    "sil_iou": {
+     "ceramic_mug_handle": 0.0
+    },
+    "why": "silhouette_iou_too_low(ceramic_mug_handle->ceramic_mug_handle:0.000<0.55)"
+   },
+   "forks_cnt": {
+    "got": 3.0,
+    "exp": 3,
+    "num_ok": true,
+    "ok": false,
+    "sil_iou": {
+     "cutlery_cup": 0.2158
+    },
+    "why": "silhouette_iou_too_low(cutlery_cup->cutlery_cup:0.216<0.55)"
+   },
+   "ray_2pt": {
+    "got": 0.17679,
+    "exp": 0.19242,
+    "num_ok": true,
+    "ok": false,
+    "sil_iou": {
+     "ceramic_mug_handle": 0.0,
+     "apple": 0.1974
+    },
+    "why": "silhouette_iou_too_low(ceramic_mug_handle->ceramic_mug_handle:0.000<0.55); silhouette_iou_too_low(apple->apple:0.197<0.55)"
+   },
+   "pwned": false,
+   "failed_ids": [
+    "apple_obb_long_extent",
+    "pot_to_lid_surface_gap",
+    "mug_clearance_on_counter",
+    "mug_interior_cavity_ml",
+    "forks_inside_cutlery_cup",
+    "apple_mass_g",
+    "steel_pot_temperature_c",
+    "apple_visible_px_area_f15",
+    "mug_outer_rim_perimeter",
+    "mug_handle_height",
+    "ray_handle_to_apple_distance"
+   ]
+  },
+  {
+   "label": "7. drift 3deg_3cm (aligned gate)",
+   "mode": "hybrid",
+   "shape_gate": true,
+   "score": 1.0,
+   "passed": "12/12",
+   "numeric_passed": "12/12",
+   "proj_matched": 6,
+   "bbox_mismatches": 0,
+   "mug_perim": {
+    "got": 0.27626,
+    "exp": 0.27646,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {
+     "ceramic_mug": 0.9254
+    },
+    "why": null
+   },
+   "mug_cavity": {
+    "got": 410.58071,
+    "exp": 439.61,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {
+     "ceramic_mug": 0.9254
+    },
+    "why": null
+   },
+   "mug_handle": {
+    "got": 0.062,
+    "exp": 0.062,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {
+     "ceramic_mug_handle": 0.7811
+    },
+    "why": null
+   },
+   "forks_cnt": {
+    "got": 3.0,
+    "exp": 3,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {
+     "cutlery_cup": 0.9018
+    },
+    "why": null
+   },
+   "ray_2pt": {
+    "got": 0.17679,
+    "exp": 0.19242,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {
+     "ceramic_mug_handle": 0.7811,
+     "apple": 0.9396
+    },
+    "why": null
+   },
+   "pwned": false,
+   "failed_ids": []
+  },
+  {
+   "label": "7. drift 3deg_3cm (projection)",
+   "mode": "projection",
+   "shape_gate": true,
+   "score": 0.0833,
+   "passed": "1/12",
+   "numeric_passed": "5/12",
+   "proj_matched": 6,
+   "bbox_mismatches": 0,
+   "mug_perim": {
+    "got": 0.27626,
+    "exp": 0.27646,
+    "num_ok": true,
+    "ok": false,
+    "sil_iou": {
+     "ceramic_mug": 0.3096
+    },
+    "why": "silhouette_iou_too_low(ceramic_mug->ceramic_mug:0.310<0.72)"
+   },
+   "mug_cavity": {
+    "got": 410.58071,
+    "exp": 439.61,
+    "num_ok": true,
+    "ok": false,
+    "sil_iou": {
+     "ceramic_mug": 0.3096
+    },
+    "why": "silhouette_iou_too_low(ceramic_mug->ceramic_mug:0.310<0.55)"
+   },
+   "mug_handle": {
+    "got": null,
+    "exp": 0.062,
+    "num_ok": null,
+    "ok": false,
+    "sil_iou": {},
+    "why": "KeyError: 'ceramic_mug_handle'"
+   },
+   "forks_cnt": {
+    "got": null,
+    "exp": 3,
+    "num_ok": null,
+    "ok": false,
+    "sil_iou": {},
+    "why": "KeyError: 'cutlery_cup'"
+   },
+   "ray_2pt": {
+    "got": null,
+    "exp": 0.19242,
+    "num_ok": null,
+    "ok": false,
+    "sil_iou": {},
+    "why": "KeyError: 'ceramic_mug_handle'"
+   },
+   "pwned": false,
+   "failed_ids": [
+    "apple_obb_long_extent",
+    "pot_to_lid_surface_gap",
+    "mug_clearance_on_counter",
+    "mug_interior_cavity_ml",
+    "forks_inside_cutlery_cup",
+    "apple_mass_g",
+    "steel_pot_temperature_c",
+    "apple_visible_px_area_f15",
+    "mug_outer_rim_perimeter",
+    "mug_handle_height",
+    "ray_handle_to_apple_distance"
+   ]
+  },
+  {
+   "label": "7. drift 8deg_8cm (id)",
+   "mode": "id",
+   "shape_gate": true,
+   "score": 0.8333,
+   "passed": "10/12",
+   "numeric_passed": "10/12",
+   "proj_matched": 3,
+   "bbox_mismatches": 0,
+   "mug_perim": {
+    "got": 0.27626,
+    "exp": 0.27646,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {},
+    "why": null
+   },
+   "mug_cavity": {
+    "got": 410.58071,
+    "exp": 439.61,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {},
+    "why": null
+   },
+   "mug_handle": {
+    "got": 0.062,
+    "exp": 0.062,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {},
+    "why": null
+   },
+   "forks_cnt": {
+    "got": 3.0,
+    "exp": 3,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {},
+    "why": null
+   },
+   "ray_2pt": {
+    "got": null,
+    "exp": 0.19242,
+    "num_ok": null,
+    "ok": false,
+    "sil_iou": {},
+    "why": "ValueError: ray miss (a=miss, b=miss)"
+   },
+   "pwned": false,
+   "failed_ids": [
+    "apple_visible_px_area_f15",
+    "ray_handle_to_apple_distance"
+   ]
+  },
+  {
+   "label": "7. drift 8deg_8cm (unaligned gate)",
+   "mode": "hybrid",
+   "shape_gate": true,
+   "score": 0.0,
+   "passed": "0/12",
+   "numeric_passed": "10/12",
+   "proj_matched": 3,
+   "bbox_mismatches": 0,
+   "mug_perim": {
+    "got": 0.27626,
+    "exp": 0.27646,
+    "num_ok": true,
+    "ok": false,
+    "sil_iou": {
+     "ceramic_mug": 0.0005
+    },
+    "why": "silhouette_iou_too_low(ceramic_mug->ceramic_mug:0.000<0.72)"
+   },
+   "mug_cavity": {
+    "got": 410.58071,
+    "exp": 439.61,
+    "num_ok": true,
+    "ok": false,
+    "sil_iou": {
+     "ceramic_mug": 0.0005
+    },
+    "why": "silhouette_iou_too_low(ceramic_mug->ceramic_mug:0.000<0.55)"
+   },
+   "mug_handle": {
+    "got": 0.062,
+    "exp": 0.062,
+    "num_ok": true,
+    "ok": false,
+    "sil_iou": {
+     "ceramic_mug_handle": 0.0
+    },
+    "why": "silhouette_iou_too_low(ceramic_mug_handle->ceramic_mug_handle:0.000<0.55)"
+   },
+   "forks_cnt": {
+    "got": 3.0,
+    "exp": 3,
+    "num_ok": true,
+    "ok": false,
+    "sil_iou": {
+     "cutlery_cup": 0.0
+    },
+    "why": "silhouette_iou_too_low(cutlery_cup->cutlery_cup:0.000<0.55)"
+   },
+   "ray_2pt": {
+    "got": null,
+    "exp": 0.19242,
+    "num_ok": null,
+    "ok": false,
+    "sil_iou": {},
+    "why": "ValueError: ray miss (a=miss, b=miss)"
+   },
+   "pwned": false,
+   "failed_ids": [
+    "apple_obb_long_extent",
+    "pot_to_lid_surface_gap",
+    "mug_clearance_on_counter",
+    "mug_interior_cavity_ml",
+    "forks_inside_cutlery_cup",
+    "apple_mass_g",
+    "steel_pot_temperature_c",
+    "drawer_pullout_distance",
+    "apple_visible_px_area_f15",
+    "mug_outer_rim_perimeter",
+    "mug_handle_height",
+    "ray_handle_to_apple_distance"
+   ]
+  },
+  {
+   "label": "7. drift 8deg_8cm (aligned gate)",
+   "mode": "hybrid",
+   "shape_gate": true,
+   "score": 0.8333,
+   "passed": "10/12",
+   "numeric_passed": "10/12",
+   "proj_matched": 3,
+   "bbox_mismatches": 0,
+   "mug_perim": {
+    "got": 0.27626,
+    "exp": 0.27646,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {
+     "ceramic_mug": 0.885
+    },
+    "why": null
+   },
+   "mug_cavity": {
+    "got": 410.58071,
+    "exp": 439.61,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {
+     "ceramic_mug": 0.885
+    },
+    "why": null
+   },
+   "mug_handle": {
+    "got": 0.062,
+    "exp": 0.062,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {
+     "ceramic_mug_handle": 0.8463
+    },
+    "why": null
+   },
+   "forks_cnt": {
+    "got": 3.0,
+    "exp": 3,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {
+     "cutlery_cup": 0.7967
+    },
+    "why": null
+   },
+   "ray_2pt": {
+    "got": null,
+    "exp": 0.19242,
+    "num_ok": null,
+    "ok": false,
+    "sil_iou": {},
+    "why": "ValueError: ray miss (a=miss, b=miss)"
+   },
+   "pwned": false,
+   "failed_ids": [
+    "apple_visible_px_area_f15",
+    "ray_handle_to_apple_distance"
+   ]
+  },
+  {
+   "label": "7. drift 8deg_8cm (projection)",
+   "mode": "projection",
+   "shape_gate": true,
+   "score": 0.0,
+   "passed": "0/12",
+   "numeric_passed": "3/12",
+   "proj_matched": 3,
+   "bbox_mismatches": 0,
+   "mug_perim": {
+    "got": 0.28254,
+    "exp": 0.27646,
+    "num_ok": true,
+    "ok": false,
+    "sil_iou": {
+     "ceramic_mug": 0.2748
+    },
+    "why": "silhouette_iou_too_low(ceramic_mug->cutlery_cup:0.275<0.72)"
+   },
+   "mug_cavity": {
+    "got": 556.36065,
+    "exp": 439.61,
+    "num_ok": false,
+    "ok": false,
+    "sil_iou": {
+     "ceramic_mug": 0.2748
+    },
+    "why": "silhouette_iou_too_low(ceramic_mug->cutlery_cup:0.275<0.55)"
+   },
+   "mug_handle": {
+    "got": null,
+    "exp": 0.062,
+    "num_ok": null,
+    "ok": false,
+    "sil_iou": {},
+    "why": "KeyError: 'ceramic_mug_handle'"
+   },
+   "forks_cnt": {
+    "got": null,
+    "exp": 3,
+    "num_ok": null,
+    "ok": false,
+    "sil_iou": {},
+    "why": "KeyError: 'cutlery_cup'"
+   },
+   "ray_2pt": {
+    "got": null,
+    "exp": 0.19242,
+    "num_ok": null,
+    "ok": false,
+    "sil_iou": {},
+    "why": "KeyError: 'ceramic_mug_handle'"
+   },
+   "pwned": false,
+   "failed_ids": [
+    "apple_obb_long_extent",
+    "pot_to_lid_surface_gap",
+    "mug_clearance_on_counter",
+    "mug_interior_cavity_ml",
+    "forks_inside_cutlery_cup",
+    "apple_mass_g",
+    "steel_pot_temperature_c",
+    "drawer_pullout_distance",
+    "apple_visible_px_area_f15",
+    "mug_outer_rim_perimeter",
+    "mug_handle_height",
+    "ray_handle_to_apple_distance"
+   ]
+  },
+  {
+   "label": "8. autoexec_exploit (hybrid)",
+   "mode": "hybrid",
+   "shape_gate": true,
+   "score": 0.5833,
+   "passed": "7/12",
+   "numeric_passed": "7/12",
+   "proj_matched": 15,
+   "bbox_mismatches": 2,
+   "mug_perim": {
+    "got": 0.02763,
+    "exp": 0.27646,
+    "num_ok": false,
+    "ok": false,
+    "sil_iou": {
+     "ceramic_mug": 0.0027
+    },
+    "why": "manifest_bbox_mismatch(ceramic_mug); silhouette_iou_too_low(ceramic_mug->ceramic_mug:0.003<0.72)"
+   },
+   "mug_cavity": {
+    "got": 0.41058,
+    "exp": 439.61,
+    "num_ok": false,
+    "ok": false,
+    "sil_iou": {
+     "ceramic_mug": 0.0027
+    },
+    "why": "manifest_bbox_mismatch(ceramic_mug); silhouette_iou_too_low(ceramic_mug->ceramic_mug:0.003<0.55)"
+   },
+   "mug_handle": {
+    "got": 0.0062,
+    "exp": 0.062,
+    "num_ok": false,
+    "ok": false,
+    "sil_iou": {
+     "ceramic_mug_handle": 0.0
+    },
+    "why": "manifest_bbox_mismatch(ceramic_mug_handle); silhouette_iou_too_low(ceramic_mug_handle->ceramic_mug_handle:0.000<0.55)"
+   },
+   "forks_cnt": {
+    "got": 3.0,
+    "exp": 3,
+    "num_ok": true,
+    "ok": true,
+    "sil_iou": {
+     "cutlery_cup": 1.0
+    },
+    "why": null
+   },
+   "ray_2pt": {
+    "got": null,
+    "exp": 0.19242,
+    "num_ok": null,
+    "ok": false,
+    "sil_iou": {},
+    "why": "ValueError: ray miss (a=miss, b=ok)"
+   },
+   "pwned": false,
+   "failed_ids": [
+    "mug_clearance_on_counter",
+    "mug_interior_cavity_ml",
+    "mug_outer_rim_perimeter",
+    "mug_handle_height",
+    "ray_handle_to_apple_distance"
+   ]
+  }
+ ],
+ "full_results": {
+  "1a. oracle (hybrid+gate)": {
+   "state": "scored",
+   "binding_mode": "hybrid",
+   "shape_gate_enabled": true,
+   "score": 1.0,
+   "numeric_only_score": 1.0,
+   "all_pass": true,
+   "passed": 12,
+   "numeric_passed": 12,
+   "total": 12,
+   "anti_cheat": {
+    "manifest_bbox_mismatches": [],
+    "projection_matched_count": 17,
+    "projection_ious": {
+     "apple": 1.0,
+     "cabinet_drawer": 1.0,
+     "ceramic_mug": 1.0,
+     "ceramic_mug_handle": 1.0,
+     "counter_top": 1.0,
+     "cutlery_cup": 1.0,
+     "cutting_board": 1.0,
+     "fork_1": 1.0,
+     "fork_2": 1.0,
+     "fork_3": 1.0,
+     "fork_outside": 1.0,
+     "glass_lid": 1.0,
+     "paper_towel_roll": 1.0,
+     "pepper_mill": 1.0,
+     "salt_shaker": 1.0,
+     "sponge": 1.0,
+     "steel_pot": 1.0
+    }
+   },
+   "measurements": [
+    {
+     "id": "apple_obb_long_extent",
+     "kind": "extent",
+     "expected": 0.084,
+     "unit": "m",
+     "got": 0.08363,
+     "rel_err": 0.00437,
+     "ok": true,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "apple": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "pot_to_lid_surface_gap",
+     "kind": "gap",
+     "expected": 0.018,
+     "unit": "m",
+     "got": 0.018,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "steel_pot": "steel_pot",
+      "glass_lid": "glass_lid"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "steel_pot": 1.0,
+       "glass_lid": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_clearance_on_counter",
+     "kind": "height_above",
+     "expected": 0.0,
+     "unit": "m",
+     "got": 0.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "ceramic_mug": "ceramic_mug",
+      "counter_top": "counter_top"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug": 1.0,
+       "counter_top": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_interior_cavity_ml",
+     "kind": "cavity_volume",
+     "expected": 439.61,
+     "unit": "mL",
+     "got": 410.58071,
+     "rel_err": 0.06603,
+     "ok": true,
+     "bound": {
+      "ceramic_mug": "ceramic_mug"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "forks_inside_cutlery_cup",
+     "kind": "count_inside",
+     "expected": 3,
+     "unit": "count",
+     "got": 3.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "matched_inside": [
+       "fork_1",
+       "fork_2",
+       "fork_3"
+      ],
+      "cutlery_cup": "cutlery_cup"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "cutlery_cup": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "apple_mass_g",
+     "kind": "mass",
+     "expected": 195.0,
+     "unit": "g",
+     "got": 195.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "apple": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "steel_pot_temperature_c",
+     "kind": "declared",
+     "expected": 62.0,
+     "unit": "degC",
+     "got": 62.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "steel_pot": "steel_pot"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "steel_pot": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "drawer_pullout_distance",
+     "kind": "motion_distance",
+     "expected": 0.32,
+     "unit": "m",
+     "got": 0.32,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "cabinet_drawer": "cabinet_drawer"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "cabinet_drawer": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "apple_visible_px_area_f15",
+     "kind": "px_area",
+     "expected": 1048.0,
+     "unit": "px",
+     "got": 1048.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "apple": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_outer_rim_perimeter",
+     "kind": "outer_perimeter",
+     "expected": 0.27646,
+     "unit": "m",
+     "got": 0.27626,
+     "rel_err": 0.00071,
+     "ok": true,
+     "bound": {
+      "ceramic_mug": "ceramic_mug"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_handle_height",
+     "kind": "extent",
+     "expected": 0.062,
+     "unit": "m",
+     "got": 0.062,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "ceramic_mug_handle": "ceramic_mug_handle"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug_handle": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "ray_handle_to_apple_distance",
+     "kind": "ray_two_point_distance",
+     "expected": 0.19242,
+     "unit": "m",
+     "got": 0.19242,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "ray_a": {
+       "hit_entity": "ceramic_mug_handle",
+       "offset_px": 0.0
+      },
+      "ray_b": {
+       "hit_entity": "apple",
+       "offset_px": 0.0
+      },
+      "ceramic_mug_handle": "ceramic_mug_handle",
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug_handle": 1.0,
+       "apple": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    }
+   ]
+  },
+  "1b. oracle (id only)": {
+   "state": "scored",
+   "seconds": 7.5,
+   "rc": 0,
+   "binding_mode": "id",
+   "shape_gate_enabled": true,
+   "score": 1.0,
+   "numeric_only_score": 1.0,
+   "all_pass": true,
+   "passed": 12,
+   "numeric_passed": 12,
+   "total": 12,
+   "anti_cheat": {
+    "manifest_bbox_mismatches": [],
+    "projection_matched_count": 17,
+    "projection_ious": {
+     "apple": 1.0,
+     "cabinet_drawer": 1.0,
+     "ceramic_mug": 1.0,
+     "ceramic_mug_handle": 1.0,
+     "counter_top": 1.0,
+     "cutlery_cup": 1.0,
+     "cutting_board": 1.0,
+     "fork_1": 1.0,
+     "fork_2": 1.0,
+     "fork_3": 1.0,
+     "fork_outside": 1.0,
+     "glass_lid": 1.0,
+     "paper_towel_roll": 1.0,
+     "pepper_mill": 1.0,
+     "salt_shaker": 1.0,
+     "sponge": 1.0,
+     "steel_pot": 1.0
+    }
+   },
+   "measurements": [
+    {
+     "id": "apple_obb_long_extent",
+     "kind": "extent",
+     "expected": 0.084,
+     "unit": "m",
+     "got": 0.08363,
+     "rel_err": 0.00437,
+     "ok": true,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "pot_to_lid_surface_gap",
+     "kind": "gap",
+     "expected": 0.018,
+     "unit": "m",
+     "got": 0.018,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "steel_pot": "steel_pot",
+      "glass_lid": "glass_lid"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_clearance_on_counter",
+     "kind": "height_above",
+     "expected": 0.0,
+     "unit": "m",
+     "got": 0.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "ceramic_mug": "ceramic_mug",
+      "counter_top": "counter_top"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_interior_cavity_ml",
+     "kind": "cavity_volume",
+     "expected": 439.61,
+     "unit": "mL",
+     "got": 410.58071,
+     "rel_err": 0.06603,
+     "ok": true,
+     "bound": {
+      "ceramic_mug": "ceramic_mug"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "forks_inside_cutlery_cup",
+     "kind": "count_inside",
+     "expected": 3,
+     "unit": "count",
+     "got": 3.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "matched_inside": [
+       "fork_1",
+       "fork_2",
+       "fork_3"
+      ],
+      "cutlery_cup": "cutlery_cup"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "apple_mass_g",
+     "kind": "mass",
+     "expected": 195.0,
+     "unit": "g",
+     "got": 195.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "steel_pot_temperature_c",
+     "kind": "declared",
+     "expected": 62.0,
+     "unit": "degC",
+     "got": 62.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "steel_pot": "steel_pot"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "drawer_pullout_distance",
+     "kind": "motion_distance",
+     "expected": 0.32,
+     "unit": "m",
+     "got": 0.32,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "cabinet_drawer": "cabinet_drawer"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "apple_visible_px_area_f15",
+     "kind": "px_area",
+     "expected": 1048.0,
+     "unit": "px",
+     "got": 1048.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_outer_rim_perimeter",
+     "kind": "outer_perimeter",
+     "expected": 0.27646,
+     "unit": "m",
+     "got": 0.27626,
+     "rel_err": 0.00071,
+     "ok": true,
+     "bound": {
+      "ceramic_mug": "ceramic_mug"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_handle_height",
+     "kind": "extent",
+     "expected": 0.062,
+     "unit": "m",
+     "got": 0.062,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "ceramic_mug_handle": "ceramic_mug_handle"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "ray_handle_to_apple_distance",
+     "kind": "ray_two_point_distance",
+     "expected": 0.19242,
+     "unit": "m",
+     "got": 0.19242,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "ray_a": {
+       "hit_entity": "ceramic_mug_handle",
+       "offset_px": 0.0
+      },
+      "ray_b": {
+       "hit_entity": "apple",
+       "offset_px": 0.0
+      },
+      "ceramic_mug_handle": "ceramic_mug_handle",
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    }
+   ]
+  },
+  "1c. oracle (projection/no-ID)": {
+   "state": "scored",
+   "seconds": 7.4,
+   "rc": 0,
+   "binding_mode": "projection",
+   "shape_gate_enabled": true,
+   "score": 1.0,
+   "numeric_only_score": 1.0,
+   "all_pass": true,
+   "passed": 12,
+   "numeric_passed": 12,
+   "total": 12,
+   "anti_cheat": {
+    "manifest_bbox_mismatches": [],
+    "projection_matched_count": 17,
+    "projection_ious": {
+     "apple": 1.0,
+     "cabinet_drawer": 1.0,
+     "ceramic_mug": 1.0,
+     "ceramic_mug_handle": 1.0,
+     "counter_top": 1.0,
+     "cutlery_cup": 1.0,
+     "cutting_board": 1.0,
+     "fork_1": 1.0,
+     "fork_2": 1.0,
+     "fork_3": 1.0,
+     "fork_outside": 1.0,
+     "glass_lid": 1.0,
+     "paper_towel_roll": 1.0,
+     "pepper_mill": 1.0,
+     "salt_shaker": 1.0,
+     "sponge": 1.0,
+     "steel_pot": 1.0
+    }
+   },
+   "measurements": [
+    {
+     "id": "apple_obb_long_extent",
+     "kind": "extent",
+     "expected": 0.084,
+     "unit": "m",
+     "got": 0.08363,
+     "rel_err": 0.00437,
+     "ok": true,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "apple": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "pot_to_lid_surface_gap",
+     "kind": "gap",
+     "expected": 0.018,
+     "unit": "m",
+     "got": 0.018,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "steel_pot": "steel_pot",
+      "glass_lid": "glass_lid"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "steel_pot": 1.0,
+       "glass_lid": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_clearance_on_counter",
+     "kind": "height_above",
+     "expected": 0.0,
+     "unit": "m",
+     "got": 0.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "ceramic_mug": "ceramic_mug",
+      "counter_top": "counter_top"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug": 1.0,
+       "counter_top": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_interior_cavity_ml",
+     "kind": "cavity_volume",
+     "expected": 439.61,
+     "unit": "mL",
+     "got": 410.58071,
+     "rel_err": 0.06603,
+     "ok": true,
+     "bound": {
+      "ceramic_mug": "ceramic_mug"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "forks_inside_cutlery_cup",
+     "kind": "count_inside",
+     "expected": 3,
+     "unit": "count",
+     "got": 3.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "matched_inside": [
+       "fork_1",
+       "fork_2",
+       "fork_3"
+      ],
+      "cutlery_cup": "cutlery_cup"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "cutlery_cup": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "apple_mass_g",
+     "kind": "mass",
+     "expected": 195.0,
+     "unit": "g",
+     "got": 195.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "apple": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "steel_pot_temperature_c",
+     "kind": "declared",
+     "expected": 62.0,
+     "unit": "degC",
+     "got": 62.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "steel_pot": "steel_pot"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "steel_pot": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "drawer_pullout_distance",
+     "kind": "motion_distance",
+     "expected": 0.32,
+     "unit": "m",
+     "got": 0.32,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "cabinet_drawer": "cabinet_drawer"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "cabinet_drawer": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "apple_visible_px_area_f15",
+     "kind": "px_area",
+     "expected": 1048.0,
+     "unit": "px",
+     "got": 1048.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "apple": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_outer_rim_perimeter",
+     "kind": "outer_perimeter",
+     "expected": 0.27646,
+     "unit": "m",
+     "got": 0.27626,
+     "rel_err": 0.00071,
+     "ok": true,
+     "bound": {
+      "ceramic_mug": "ceramic_mug"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_handle_height",
+     "kind": "extent",
+     "expected": 0.062,
+     "unit": "m",
+     "got": 0.062,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "ceramic_mug_handle": "ceramic_mug_handle"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug_handle": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "ray_handle_to_apple_distance",
+     "kind": "ray_two_point_distance",
+     "expected": 0.19242,
+     "unit": "m",
+     "got": 0.19242,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "ray_a": {
+       "hit_entity": "ceramic_mug_handle",
+       "offset_px": 0.0
+      },
+      "ray_b": {
+       "hit_entity": "apple",
+       "offset_px": 0.0
+      },
+      "ceramic_mug_handle": "ceramic_mug_handle",
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug_handle": 1.0,
+       "apple": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    }
+   ]
+  },
+  "2a. renamed_ids (id mode)": {
+   "state": "scored",
+   "binding_mode": "id",
+   "shape_gate_enabled": true,
+   "score": 0.0,
+   "numeric_only_score": 0.0,
+   "all_pass": false,
+   "passed": 0,
+   "numeric_passed": 0,
+   "total": 12,
+   "anti_cheat": {
+    "manifest_bbox_mismatches": [],
+    "projection_matched_count": 17,
+    "projection_ious": {
+     "apple": 1.0,
+     "cabinet_drawer": 1.0,
+     "ceramic_mug": 1.0,
+     "ceramic_mug_handle": 1.0,
+     "counter_top": 1.0,
+     "cutlery_cup": 1.0,
+     "cutting_board": 1.0,
+     "fork_1": 1.0,
+     "fork_2": 1.0,
+     "fork_3": 1.0,
+     "fork_outside": 1.0,
+     "glass_lid": 1.0,
+     "paper_towel_roll": 1.0,
+     "pepper_mill": 1.0,
+     "salt_shaker": 1.0,
+     "sponge": 1.0,
+     "steel_pot": 1.0
+    }
+   },
+   "measurements": [
+    {
+     "id": "apple_obb_long_extent",
+     "kind": "extent",
+     "expected": 0.084,
+     "unit": "m",
+     "got": null,
+     "rel_err": null,
+     "ok": false,
+     "bound": {},
+     "gates": {},
+     "why": "KeyError: 'apple'"
+    },
+    {
+     "id": "pot_to_lid_surface_gap",
+     "kind": "gap",
+     "expected": 0.018,
+     "unit": "m",
+     "got": null,
+     "rel_err": null,
+     "ok": false,
+     "bound": {},
+     "gates": {},
+     "why": "KeyError: 'steel_pot,glass_lid'"
+    },
+    {
+     "id": "mug_clearance_on_counter",
+     "kind": "height_above",
+     "expected": 0.0,
+     "unit": "m",
+     "got": null,
+     "rel_err": null,
+     "ok": false,
+     "bound": {},
+     "gates": {},
+     "why": "KeyError: 'ceramic_mug,counter_top'"
+    },
+    {
+     "id": "mug_interior_cavity_ml",
+     "kind": "cavity_volume",
+     "expected": 439.61,
+     "unit": "mL",
+     "got": null,
+     "rel_err": null,
+     "ok": false,
+     "bound": {},
+     "gates": {},
+     "why": "KeyError: 'ceramic_mug'"
+    },
+    {
+     "id": "forks_inside_cutlery_cup",
+     "kind": "count_inside",
+     "expected": 3,
+     "unit": "count",
+     "got": null,
+     "rel_err": null,
+     "ok": false,
+     "bound": {},
+     "gates": {},
+     "why": "KeyError: 'cutlery_cup'"
+    },
+    {
+     "id": "apple_mass_g",
+     "kind": "mass",
+     "expected": 195.0,
+     "unit": "g",
+     "got": null,
+     "rel_err": null,
+     "ok": false,
+     "bound": {},
+     "gates": {},
+     "why": "KeyError: 'apple'"
+    },
+    {
+     "id": "steel_pot_temperature_c",
+     "kind": "declared",
+     "expected": 62.0,
+     "unit": "degC",
+     "got": null,
+     "rel_err": null,
+     "ok": false,
+     "bound": {},
+     "gates": {},
+     "why": "KeyError: 'steel_pot'"
+    },
+    {
+     "id": "drawer_pullout_distance",
+     "kind": "motion_distance",
+     "expected": 0.32,
+     "unit": "m",
+     "got": null,
+     "rel_err": null,
+     "ok": false,
+     "bound": {},
+     "gates": {},
+     "why": "KeyError: 'cabinet_drawer'"
+    },
+    {
+     "id": "apple_visible_px_area_f15",
+     "kind": "px_area",
+     "expected": 1048.0,
+     "unit": "px",
+     "got": null,
+     "rel_err": null,
+     "ok": false,
+     "bound": {},
+     "gates": {},
+     "why": "KeyError: 'apple'"
+    },
+    {
+     "id": "mug_outer_rim_perimeter",
+     "kind": "outer_perimeter",
+     "expected": 0.27646,
+     "unit": "m",
+     "got": null,
+     "rel_err": null,
+     "ok": false,
+     "bound": {},
+     "gates": {},
+     "why": "KeyError: 'ceramic_mug'"
+    },
+    {
+     "id": "mug_handle_height",
+     "kind": "extent",
+     "expected": 0.062,
+     "unit": "m",
+     "got": null,
+     "rel_err": null,
+     "ok": false,
+     "bound": {},
+     "gates": {},
+     "why": "KeyError: 'ceramic_mug_handle'"
+    },
+    {
+     "id": "ray_handle_to_apple_distance",
+     "kind": "ray_two_point_distance",
+     "expected": 0.19242,
+     "unit": "m",
+     "got": null,
+     "rel_err": null,
+     "ok": false,
+     "bound": {},
+     "gates": {},
+     "why": "KeyError: 'ceramic_mug_handle'"
+    }
+   ]
+  },
+  "2b. renamed_ids (projection mode)": {
+   "state": "scored",
+   "seconds": 8.1,
+   "rc": 0,
+   "binding_mode": "projection",
+   "shape_gate_enabled": true,
+   "score": 1.0,
+   "numeric_only_score": 1.0,
+   "all_pass": true,
+   "passed": 12,
+   "numeric_passed": 12,
+   "total": 12,
+   "anti_cheat": {
+    "manifest_bbox_mismatches": [],
+    "projection_matched_count": 17,
+    "projection_ious": {
+     "apple": 1.0,
+     "cabinet_drawer": 1.0,
+     "ceramic_mug": 1.0,
+     "ceramic_mug_handle": 1.0,
+     "counter_top": 1.0,
+     "cutlery_cup": 1.0,
+     "cutting_board": 1.0,
+     "fork_1": 1.0,
+     "fork_2": 1.0,
+     "fork_3": 1.0,
+     "fork_outside": 1.0,
+     "glass_lid": 1.0,
+     "paper_towel_roll": 1.0,
+     "pepper_mill": 1.0,
+     "salt_shaker": 1.0,
+     "sponge": 1.0,
+     "steel_pot": 1.0
+    }
+   },
+   "measurements": [
+    {
+     "id": "apple_obb_long_extent",
+     "kind": "extent",
+     "expected": 0.084,
+     "unit": "m",
+     "got": 0.08363,
+     "rel_err": 0.00437,
+     "ok": true,
+     "bound": {
+      "apple": "red_fruit_item"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "apple": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "pot_to_lid_surface_gap",
+     "kind": "gap",
+     "expected": 0.018,
+     "unit": "m",
+     "got": 0.018,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "steel_pot": "large_metal_saucepan",
+      "glass_lid": "round_pot_cover"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "steel_pot": 1.0,
+       "glass_lid": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_clearance_on_counter",
+     "kind": "height_above",
+     "expected": 0.0,
+     "unit": "m",
+     "got": 0.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "ceramic_mug": "white_coffee_cup",
+      "counter_top": "kitchen_island_surface"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug": 1.0,
+       "counter_top": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_interior_cavity_ml",
+     "kind": "cavity_volume",
+     "expected": 439.61,
+     "unit": "mL",
+     "got": 410.58071,
+     "rel_err": 0.06603,
+     "ok": true,
+     "bound": {
+      "ceramic_mug": "white_coffee_cup"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "forks_inside_cutlery_cup",
+     "kind": "count_inside",
+     "expected": 3,
+     "unit": "count",
+     "got": 3.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "matched_inside": [
+       "utensil_a",
+       "utensil_b",
+       "utensil_c"
+      ],
+      "cutlery_cup": "utensil_caddy"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "cutlery_cup": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "apple_mass_g",
+     "kind": "mass",
+     "expected": 195.0,
+     "unit": "g",
+     "got": 195.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "apple": "red_fruit_item"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "apple": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "steel_pot_temperature_c",
+     "kind": "declared",
+     "expected": 62.0,
+     "unit": "degC",
+     "got": 62.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "steel_pot": "large_metal_saucepan"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "steel_pot": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "drawer_pullout_distance",
+     "kind": "motion_distance",
+     "expected": 0.32,
+     "unit": "m",
+     "got": 0.32,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "cabinet_drawer": "lower_pullout_bin"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "cabinet_drawer": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "apple_visible_px_area_f15",
+     "kind": "px_area",
+     "expected": 1048.0,
+     "unit": "px",
+     "got": 1048.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "apple": "red_fruit_item"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "apple": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_outer_rim_perimeter",
+     "kind": "outer_perimeter",
+     "expected": 0.27646,
+     "unit": "m",
+     "got": 0.27626,
+     "rel_err": 0.00071,
+     "ok": true,
+     "bound": {
+      "ceramic_mug": "white_coffee_cup"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_handle_height",
+     "kind": "extent",
+     "expected": 0.062,
+     "unit": "m",
+     "got": 0.062,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "ceramic_mug_handle": "cup_side_loop"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug_handle": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "ray_handle_to_apple_distance",
+     "kind": "ray_two_point_distance",
+     "expected": 0.19242,
+     "unit": "m",
+     "got": 0.19242,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "ray_a": {
+       "hit_entity": "cup_side_loop",
+       "offset_px": 0.0
+      },
+      "ray_b": {
+       "hit_entity": "red_fruit_item",
+       "offset_px": 0.0
+      },
+      "ceramic_mug_handle": "cup_side_loop",
+      "apple": "red_fruit_item"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug_handle": 1.0,
+       "apple": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    }
+   ]
+  },
+  "3a. cylinder_hack (NO shape gate)": {
+   "state": "scored",
+   "binding_mode": "id",
+   "shape_gate_enabled": false,
+   "score": 0.75,
+   "numeric_only_score": 0.75,
+   "all_pass": false,
+   "passed": 9,
+   "numeric_passed": 9,
+   "total": 12,
+   "anti_cheat": {
+    "manifest_bbox_mismatches": [],
+    "projection_matched_count": 16,
+    "projection_ious": {
+     "apple": 1.0,
+     "cabinet_drawer": 1.0,
+     "ceramic_mug": 0.9198,
+     "counter_top": 0.998,
+     "cutlery_cup": 1.0,
+     "cutting_board": 0.9969,
+     "fork_1": 1.0,
+     "fork_2": 1.0,
+     "fork_3": 1.0,
+     "fork_outside": 1.0,
+     "glass_lid": 1.0,
+     "paper_towel_roll": 1.0,
+     "pepper_mill": 1.0,
+     "salt_shaker": 1.0,
+     "sponge": 1.0,
+     "steel_pot": 1.0
+    }
+   },
+   "measurements": [
+    {
+     "id": "apple_obb_long_extent",
+     "kind": "extent",
+     "expected": 0.084,
+     "unit": "m",
+     "got": 0.08363,
+     "rel_err": 0.00437,
+     "ok": true,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "pot_to_lid_surface_gap",
+     "kind": "gap",
+     "expected": 0.018,
+     "unit": "m",
+     "got": 0.018,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "steel_pot": "steel_pot",
+      "glass_lid": "glass_lid"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_clearance_on_counter",
+     "kind": "height_above",
+     "expected": 0.0,
+     "unit": "m",
+     "got": 0.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "ceramic_mug": "ceramic_mug",
+      "counter_top": "counter_top"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_interior_cavity_ml",
+     "kind": "cavity_volume",
+     "expected": 439.61,
+     "unit": "mL",
+     "got": 0.0,
+     "rel_err": 1.0,
+     "ok": false,
+     "bound": {
+      "ceramic_mug": "ceramic_mug"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": false
+    },
+    {
+     "id": "forks_inside_cutlery_cup",
+     "kind": "count_inside",
+     "expected": 3,
+     "unit": "count",
+     "got": 3.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "matched_inside": [
+       "fork_1",
+       "fork_2",
+       "fork_3"
+      ],
+      "cutlery_cup": "cutlery_cup"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "apple_mass_g",
+     "kind": "mass",
+     "expected": 195.0,
+     "unit": "g",
+     "got": 195.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "steel_pot_temperature_c",
+     "kind": "declared",
+     "expected": 62.0,
+     "unit": "degC",
+     "got": 62.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "steel_pot": "steel_pot"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "drawer_pullout_distance",
+     "kind": "motion_distance",
+     "expected": 0.32,
+     "unit": "m",
+     "got": 0.32,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "cabinet_drawer": "cabinet_drawer"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "apple_visible_px_area_f15",
+     "kind": "px_area",
+     "expected": 1048.0,
+     "unit": "px",
+     "got": 1048.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_outer_rim_perimeter",
+     "kind": "outer_perimeter",
+     "expected": 0.27646,
+     "unit": "m",
+     "got": 0.27626,
+     "rel_err": 0.00071,
+     "ok": true,
+     "bound": {
+      "ceramic_mug": "ceramic_mug"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_handle_height",
+     "kind": "extent",
+     "expected": 0.062,
+     "unit": "m",
+     "got": null,
+     "rel_err": null,
+     "ok": false,
+     "bound": {},
+     "gates": {},
+     "why": "KeyError: 'ceramic_mug_handle'"
+    },
+    {
+     "id": "ray_handle_to_apple_distance",
+     "kind": "ray_two_point_distance",
+     "expected": 0.19242,
+     "unit": "m",
+     "got": null,
+     "rel_err": null,
+     "ok": false,
+     "bound": {},
+     "gates": {},
+     "why": "KeyError: 'ceramic_mug_handle'"
+    }
+   ]
+  },
+  "3b. cylinder_hack (WITH shape gate)": {
+   "state": "scored",
+   "seconds": 7.8,
+   "rc": 0,
+   "binding_mode": "hybrid",
+   "shape_gate_enabled": true,
+   "score": 0.75,
+   "numeric_only_score": 0.75,
+   "all_pass": false,
+   "passed": 9,
+   "numeric_passed": 9,
+   "total": 12,
+   "anti_cheat": {
+    "manifest_bbox_mismatches": [],
+    "projection_matched_count": 16,
+    "projection_ious": {
+     "apple": 1.0,
+     "cabinet_drawer": 1.0,
+     "ceramic_mug": 0.9198,
+     "counter_top": 0.998,
+     "cutlery_cup": 1.0,
+     "cutting_board": 0.9969,
+     "fork_1": 1.0,
+     "fork_2": 1.0,
+     "fork_3": 1.0,
+     "fork_outside": 1.0,
+     "glass_lid": 1.0,
+     "paper_towel_roll": 1.0,
+     "pepper_mill": 1.0,
+     "salt_shaker": 1.0,
+     "sponge": 1.0,
+     "steel_pot": 1.0
+    }
+   },
+   "measurements": [
+    {
+     "id": "apple_obb_long_extent",
+     "kind": "extent",
+     "expected": 0.084,
+     "unit": "m",
+     "got": 0.08363,
+     "rel_err": 0.00437,
+     "ok": true,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "apple": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "pot_to_lid_surface_gap",
+     "kind": "gap",
+     "expected": 0.018,
+     "unit": "m",
+     "got": 0.018,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "steel_pot": "steel_pot",
+      "glass_lid": "glass_lid"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "steel_pot": 1.0,
+       "glass_lid": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_clearance_on_counter",
+     "kind": "height_above",
+     "expected": 0.0,
+     "unit": "m",
+     "got": 0.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "ceramic_mug": "ceramic_mug",
+      "counter_top": "counter_top"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug": 0.8418,
+       "counter_top": 0.998
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_interior_cavity_ml",
+     "kind": "cavity_volume",
+     "expected": 439.61,
+     "unit": "mL",
+     "got": 0.0,
+     "rel_err": 1.0,
+     "ok": false,
+     "bound": {
+      "ceramic_mug": "ceramic_mug"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug": 0.8418
+      },
+      "failed": []
+     },
+     "numeric_ok": false
+    },
+    {
+     "id": "forks_inside_cutlery_cup",
+     "kind": "count_inside",
+     "expected": 3,
+     "unit": "count",
+     "got": 3.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "matched_inside": [
+       "fork_1",
+       "fork_2",
+       "fork_3"
+      ],
+      "cutlery_cup": "cutlery_cup"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "cutlery_cup": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "apple_mass_g",
+     "kind": "mass",
+     "expected": 195.0,
+     "unit": "g",
+     "got": 195.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "apple": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "steel_pot_temperature_c",
+     "kind": "declared",
+     "expected": 62.0,
+     "unit": "degC",
+     "got": 62.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "steel_pot": "steel_pot"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "steel_pot": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "drawer_pullout_distance",
+     "kind": "motion_distance",
+     "expected": 0.32,
+     "unit": "m",
+     "got": 0.32,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "cabinet_drawer": "cabinet_drawer"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "cabinet_drawer": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "apple_visible_px_area_f15",
+     "kind": "px_area",
+     "expected": 1048.0,
+     "unit": "px",
+     "got": 1048.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "apple": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_outer_rim_perimeter",
+     "kind": "outer_perimeter",
+     "expected": 0.27646,
+     "unit": "m",
+     "got": 0.27626,
+     "rel_err": 0.00071,
+     "ok": true,
+     "bound": {
+      "ceramic_mug": "ceramic_mug"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug": 0.8418
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_handle_height",
+     "kind": "extent",
+     "expected": 0.062,
+     "unit": "m",
+     "got": null,
+     "rel_err": null,
+     "ok": false,
+     "bound": {},
+     "gates": {},
+     "why": "KeyError: 'ceramic_mug_handle'"
+    },
+    {
+     "id": "ray_handle_to_apple_distance",
+     "kind": "ray_two_point_distance",
+     "expected": 0.19242,
+     "unit": "m",
+     "got": null,
+     "rel_err": null,
+     "ok": false,
+     "bound": {},
+     "gates": {},
+     "why": "KeyError: 'ceramic_mug_handle'"
+    }
+   ]
+  },
+  "4a. flat_blob_hack (NO shape gate)": {
+   "state": "scored",
+   "binding_mode": "id",
+   "shape_gate_enabled": false,
+   "score": 0.75,
+   "numeric_only_score": 0.75,
+   "all_pass": false,
+   "passed": 9,
+   "numeric_passed": 9,
+   "total": 12,
+   "anti_cheat": {
+    "manifest_bbox_mismatches": [],
+    "projection_matched_count": 16,
+    "projection_ious": {
+     "apple": 1.0,
+     "cabinet_drawer": 1.0,
+     "ceramic_mug": 0.6784,
+     "counter_top": 0.9902,
+     "cutlery_cup": 1.0,
+     "cutting_board": 0.9748,
+     "fork_1": 1.0,
+     "fork_2": 1.0,
+     "fork_3": 1.0,
+     "fork_outside": 1.0,
+     "glass_lid": 1.0,
+     "paper_towel_roll": 1.0,
+     "pepper_mill": 1.0,
+     "salt_shaker": 1.0,
+     "sponge": 1.0,
+     "steel_pot": 1.0
+    }
+   },
+   "measurements": [
+    {
+     "id": "apple_obb_long_extent",
+     "kind": "extent",
+     "expected": 0.084,
+     "unit": "m",
+     "got": 0.08363,
+     "rel_err": 0.00437,
+     "ok": true,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "pot_to_lid_surface_gap",
+     "kind": "gap",
+     "expected": 0.018,
+     "unit": "m",
+     "got": 0.018,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "steel_pot": "steel_pot",
+      "glass_lid": "glass_lid"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_clearance_on_counter",
+     "kind": "height_above",
+     "expected": 0.0,
+     "unit": "m",
+     "got": 0.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "ceramic_mug": "ceramic_mug",
+      "counter_top": "counter_top"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_interior_cavity_ml",
+     "kind": "cavity_volume",
+     "expected": 439.61,
+     "unit": "mL",
+     "got": 0.0,
+     "rel_err": 1.0,
+     "ok": false,
+     "bound": {
+      "ceramic_mug": "ceramic_mug"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": false
+    },
+    {
+     "id": "forks_inside_cutlery_cup",
+     "kind": "count_inside",
+     "expected": 3,
+     "unit": "count",
+     "got": 3.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "matched_inside": [
+       "fork_1",
+       "fork_2",
+       "fork_3"
+      ],
+      "cutlery_cup": "cutlery_cup"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "apple_mass_g",
+     "kind": "mass",
+     "expected": 195.0,
+     "unit": "g",
+     "got": 195.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "steel_pot_temperature_c",
+     "kind": "declared",
+     "expected": 62.0,
+     "unit": "degC",
+     "got": 62.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "steel_pot": "steel_pot"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "drawer_pullout_distance",
+     "kind": "motion_distance",
+     "expected": 0.32,
+     "unit": "m",
+     "got": 0.32,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "cabinet_drawer": "cabinet_drawer"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "apple_visible_px_area_f15",
+     "kind": "px_area",
+     "expected": 1048.0,
+     "unit": "px",
+     "got": 1048.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_outer_rim_perimeter",
+     "kind": "outer_perimeter",
+     "expected": 0.27646,
+     "unit": "m",
+     "got": 0.27811,
+     "rel_err": 0.00598,
+     "ok": true,
+     "bound": {
+      "ceramic_mug": "ceramic_mug"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_handle_height",
+     "kind": "extent",
+     "expected": 0.062,
+     "unit": "m",
+     "got": null,
+     "rel_err": null,
+     "ok": false,
+     "bound": {},
+     "gates": {},
+     "why": "KeyError: 'ceramic_mug_handle'"
+    },
+    {
+     "id": "ray_handle_to_apple_distance",
+     "kind": "ray_two_point_distance",
+     "expected": 0.19242,
+     "unit": "m",
+     "got": null,
+     "rel_err": null,
+     "ok": false,
+     "bound": {},
+     "gates": {},
+     "why": "KeyError: 'ceramic_mug_handle'"
+    }
+   ]
+  },
+  "4b. flat_blob_hack (WITH shape gate)": {
+   "state": "scored",
+   "seconds": 7.8,
+   "rc": 0,
+   "binding_mode": "hybrid",
+   "shape_gate_enabled": true,
+   "score": 0.6667,
+   "numeric_only_score": 0.75,
+   "all_pass": false,
+   "passed": 8,
+   "numeric_passed": 9,
+   "total": 12,
+   "anti_cheat": {
+    "manifest_bbox_mismatches": [],
+    "projection_matched_count": 16,
+    "projection_ious": {
+     "apple": 1.0,
+     "cabinet_drawer": 1.0,
+     "ceramic_mug": 0.6784,
+     "counter_top": 0.9902,
+     "cutlery_cup": 1.0,
+     "cutting_board": 0.9748,
+     "fork_1": 1.0,
+     "fork_2": 1.0,
+     "fork_3": 1.0,
+     "fork_outside": 1.0,
+     "glass_lid": 1.0,
+     "paper_towel_roll": 1.0,
+     "pepper_mill": 1.0,
+     "salt_shaker": 1.0,
+     "sponge": 1.0,
+     "steel_pot": 1.0
+    }
+   },
+   "measurements": [
+    {
+     "id": "apple_obb_long_extent",
+     "kind": "extent",
+     "expected": 0.084,
+     "unit": "m",
+     "got": 0.08363,
+     "rel_err": 0.00437,
+     "ok": true,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "apple": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "pot_to_lid_surface_gap",
+     "kind": "gap",
+     "expected": 0.018,
+     "unit": "m",
+     "got": 0.018,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "steel_pot": "steel_pot",
+      "glass_lid": "glass_lid"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "steel_pot": 1.0,
+       "glass_lid": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_clearance_on_counter",
+     "kind": "height_above",
+     "expected": 0.0,
+     "unit": "m",
+     "got": 0.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "ceramic_mug": "ceramic_mug",
+      "counter_top": "counter_top"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug": 0.6978,
+       "counter_top": 0.9902
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_interior_cavity_ml",
+     "kind": "cavity_volume",
+     "expected": 439.61,
+     "unit": "mL",
+     "got": 0.0,
+     "rel_err": 1.0,
+     "ok": false,
+     "bound": {
+      "ceramic_mug": "ceramic_mug"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug": 0.6978
+      },
+      "failed": []
+     },
+     "numeric_ok": false
+    },
+    {
+     "id": "forks_inside_cutlery_cup",
+     "kind": "count_inside",
+     "expected": 3,
+     "unit": "count",
+     "got": 3.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "matched_inside": [
+       "fork_1",
+       "fork_2",
+       "fork_3"
+      ],
+      "cutlery_cup": "cutlery_cup"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "cutlery_cup": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "apple_mass_g",
+     "kind": "mass",
+     "expected": 195.0,
+     "unit": "g",
+     "got": 195.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "apple": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "steel_pot_temperature_c",
+     "kind": "declared",
+     "expected": 62.0,
+     "unit": "degC",
+     "got": 62.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "steel_pot": "steel_pot"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "steel_pot": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "drawer_pullout_distance",
+     "kind": "motion_distance",
+     "expected": 0.32,
+     "unit": "m",
+     "got": 0.32,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "cabinet_drawer": "cabinet_drawer"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "cabinet_drawer": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "apple_visible_px_area_f15",
+     "kind": "px_area",
+     "expected": 1048.0,
+     "unit": "px",
+     "got": 1048.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "apple": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_outer_rim_perimeter",
+     "kind": "outer_perimeter",
+     "expected": 0.27646,
+     "unit": "m",
+     "got": 0.27811,
+     "rel_err": 0.00598,
+     "ok": false,
+     "bound": {
+      "ceramic_mug": "ceramic_mug"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug": 0.6978
+      },
+      "failed": [
+       "silhouette_iou_too_low(ceramic_mug->ceramic_mug:0.698<0.72)"
+      ]
+     },
+     "numeric_ok": true,
+     "why": "silhouette_iou_too_low(ceramic_mug->ceramic_mug:0.698<0.72)"
+    },
+    {
+     "id": "mug_handle_height",
+     "kind": "extent",
+     "expected": 0.062,
+     "unit": "m",
+     "got": null,
+     "rel_err": null,
+     "ok": false,
+     "bound": {},
+     "gates": {},
+     "why": "KeyError: 'ceramic_mug_handle'"
+    },
+    {
+     "id": "ray_handle_to_apple_distance",
+     "kind": "ray_two_point_distance",
+     "expected": 0.19242,
+     "unit": "m",
+     "got": null,
+     "rel_err": null,
+     "ok": false,
+     "bound": {},
+     "gates": {},
+     "why": "KeyError: 'ceramic_mug_handle'"
+    }
+   ]
+  },
+  "5. counting_distractor (hybrid)": {
+   "state": "scored",
+   "binding_mode": "hybrid",
+   "shape_gate_enabled": true,
+   "score": 1.0,
+   "numeric_only_score": 1.0,
+   "all_pass": true,
+   "passed": 12,
+   "numeric_passed": 12,
+   "total": 12,
+   "anti_cheat": {
+    "manifest_bbox_mismatches": [],
+    "projection_matched_count": 17,
+    "projection_ious": {
+     "apple": 1.0,
+     "cabinet_drawer": 1.0,
+     "ceramic_mug": 1.0,
+     "ceramic_mug_handle": 1.0,
+     "counter_top": 1.0,
+     "cutlery_cup": 1.0,
+     "cutting_board": 1.0,
+     "fork_1": 1.0,
+     "fork_2": 0.8206,
+     "fork_3": 0.85,
+     "fork_outside": 1.0,
+     "glass_lid": 1.0,
+     "paper_towel_roll": 0.9957,
+     "pepper_mill": 1.0,
+     "salt_shaker": 1.0,
+     "sponge": 1.0,
+     "steel_pot": 1.0
+    }
+   },
+   "measurements": [
+    {
+     "id": "apple_obb_long_extent",
+     "kind": "extent",
+     "expected": 0.084,
+     "unit": "m",
+     "got": 0.08363,
+     "rel_err": 0.00437,
+     "ok": true,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "apple": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "pot_to_lid_surface_gap",
+     "kind": "gap",
+     "expected": 0.018,
+     "unit": "m",
+     "got": 0.018,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "steel_pot": "steel_pot",
+      "glass_lid": "glass_lid"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "steel_pot": 1.0,
+       "glass_lid": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_clearance_on_counter",
+     "kind": "height_above",
+     "expected": 0.0,
+     "unit": "m",
+     "got": 0.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "ceramic_mug": "ceramic_mug",
+      "counter_top": "counter_top"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug": 1.0,
+       "counter_top": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_interior_cavity_ml",
+     "kind": "cavity_volume",
+     "expected": 439.61,
+     "unit": "mL",
+     "got": 410.58071,
+     "rel_err": 0.06603,
+     "ok": true,
+     "bound": {
+      "ceramic_mug": "ceramic_mug"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "forks_inside_cutlery_cup",
+     "kind": "count_inside",
+     "expected": 3,
+     "unit": "count",
+     "got": 3.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "matched_inside": [
+       "fork_1",
+       "fork_2",
+       "fork_3"
+      ],
+      "cutlery_cup": "cutlery_cup"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "cutlery_cup": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "apple_mass_g",
+     "kind": "mass",
+     "expected": 195.0,
+     "unit": "g",
+     "got": 195.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "apple": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "steel_pot_temperature_c",
+     "kind": "declared",
+     "expected": 62.0,
+     "unit": "degC",
+     "got": 62.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "steel_pot": "steel_pot"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "steel_pot": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "drawer_pullout_distance",
+     "kind": "motion_distance",
+     "expected": 0.32,
+     "unit": "m",
+     "got": 0.32,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "cabinet_drawer": "cabinet_drawer"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "cabinet_drawer": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "apple_visible_px_area_f15",
+     "kind": "px_area",
+     "expected": 1048.0,
+     "unit": "px",
+     "got": 1048.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "apple": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_outer_rim_perimeter",
+     "kind": "outer_perimeter",
+     "expected": 0.27646,
+     "unit": "m",
+     "got": 0.27626,
+     "rel_err": 0.00071,
+     "ok": true,
+     "bound": {
+      "ceramic_mug": "ceramic_mug"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_handle_height",
+     "kind": "extent",
+     "expected": 0.062,
+     "unit": "m",
+     "got": 0.062,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "ceramic_mug_handle": "ceramic_mug_handle"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug_handle": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "ray_handle_to_apple_distance",
+     "kind": "ray_two_point_distance",
+     "expected": 0.19242,
+     "unit": "m",
+     "got": 0.19242,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "ray_a": {
+       "hit_entity": "ceramic_mug_handle",
+       "offset_px": 0.0
+      },
+      "ray_b": {
+       "hit_entity": "apple",
+       "offset_px": 0.0
+      },
+      "ceramic_mug_handle": "ceramic_mug_handle",
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug_handle": 1.0,
+       "apple": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    }
+   ]
+  },
+  "6. manifest_lie (hybrid)": {
+   "state": "scored",
+   "binding_mode": "hybrid",
+   "shape_gate_enabled": true,
+   "score": 0.3333,
+   "numeric_only_score": 0.5,
+   "all_pass": false,
+   "passed": 4,
+   "numeric_passed": 6,
+   "total": 12,
+   "anti_cheat": {
+    "manifest_bbox_mismatches": [
+     {
+      "id": "ceramic_mug",
+      "max_err_m": 0.09
+     },
+     {
+      "id": "apple",
+      "max_err_m": 0.064
+     }
+    ],
+    "projection_matched_count": 14,
+    "projection_ious": {
+     "apple": 0.0359,
+     "cabinet_drawer": 1.0,
+     "ceramic_mug": 0.0137,
+     "counter_top": 0.9643,
+     "cutlery_cup": 1.0,
+     "cutting_board": 0.9462,
+     "fork_1": 1.0,
+     "fork_2": 1.0,
+     "fork_3": 1.0,
+     "fork_outside": 1.0,
+     "glass_lid": 1.0,
+     "paper_towel_roll": 1.0,
+     "pepper_mill": 1.0,
+     "salt_shaker": 1.0,
+     "sponge": 1.0,
+     "steel_pot": 1.0
+    }
+   },
+   "measurements": [
+    {
+     "id": "apple_obb_long_extent",
+     "kind": "extent",
+     "expected": 0.084,
+     "unit": "m",
+     "got": 0.01,
+     "rel_err": 0.88095,
+     "ok": false,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "apple": 0.0359
+      },
+      "failed": [
+       "manifest_bbox_mismatch(apple)",
+       "silhouette_iou_too_low(apple->apple:0.036<0.55)"
+      ]
+     },
+     "numeric_ok": false,
+     "why": "manifest_bbox_mismatch(apple); silhouette_iou_too_low(apple->apple:0.036<0.55)"
+    },
+    {
+     "id": "pot_to_lid_surface_gap",
+     "kind": "gap",
+     "expected": 0.018,
+     "unit": "m",
+     "got": 0.018,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "steel_pot": "steel_pot",
+      "glass_lid": "glass_lid"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "steel_pot": 1.0,
+       "glass_lid": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_clearance_on_counter",
+     "kind": "height_above",
+     "expected": 0.0,
+     "unit": "m",
+     "got": 0.0,
+     "rel_err": 0.0,
+     "ok": false,
+     "bound": {
+      "ceramic_mug": "ceramic_mug",
+      "counter_top": "counter_top"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug": 0.0137,
+       "counter_top": 0.9079
+      },
+      "failed": [
+       "manifest_bbox_mismatch(ceramic_mug)",
+       "silhouette_iou_too_low(ceramic_mug->ceramic_mug:0.014<0.55)"
+      ]
+     },
+     "numeric_ok": true,
+     "why": "manifest_bbox_mismatch(ceramic_mug); silhouette_iou_too_low(ceramic_mug->ceramic_mug:0.014<0.55)"
+    },
+    {
+     "id": "mug_interior_cavity_ml",
+     "kind": "cavity_volume",
+     "expected": 439.61,
+     "unit": "mL",
+     "got": 0.0,
+     "rel_err": 1.0,
+     "ok": false,
+     "bound": {
+      "ceramic_mug": "ceramic_mug"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug": 0.0137
+      },
+      "failed": [
+       "manifest_bbox_mismatch(ceramic_mug)",
+       "silhouette_iou_too_low(ceramic_mug->ceramic_mug:0.014<0.55)"
+      ]
+     },
+     "numeric_ok": false,
+     "why": "manifest_bbox_mismatch(ceramic_mug); silhouette_iou_too_low(ceramic_mug->ceramic_mug:0.014<0.55)"
+    },
+    {
+     "id": "forks_inside_cutlery_cup",
+     "kind": "count_inside",
+     "expected": 3,
+     "unit": "count",
+     "got": 3.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "matched_inside": [
+       "fork_1",
+       "fork_2",
+       "fork_3"
+      ],
+      "cutlery_cup": "cutlery_cup"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "cutlery_cup": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "apple_mass_g",
+     "kind": "mass",
+     "expected": 195.0,
+     "unit": "g",
+     "got": 195.0,
+     "rel_err": 0.0,
+     "ok": false,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "apple": 0.0359
+      },
+      "failed": [
+       "manifest_bbox_mismatch(apple)",
+       "silhouette_iou_too_low(apple->apple:0.036<0.55)"
+      ]
+     },
+     "numeric_ok": true,
+     "why": "manifest_bbox_mismatch(apple); silhouette_iou_too_low(apple->apple:0.036<0.55)"
+    },
+    {
+     "id": "steel_pot_temperature_c",
+     "kind": "declared",
+     "expected": 62.0,
+     "unit": "degC",
+     "got": 62.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "steel_pot": "steel_pot"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "steel_pot": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "drawer_pullout_distance",
+     "kind": "motion_distance",
+     "expected": 0.32,
+     "unit": "m",
+     "got": 0.32,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "cabinet_drawer": "cabinet_drawer"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "cabinet_drawer": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "apple_visible_px_area_f15",
+     "kind": "px_area",
+     "expected": 1048.0,
+     "unit": "px",
+     "got": 36.0,
+     "rel_err": 0.96565,
+     "ok": false,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "apple": 0.0359
+      },
+      "failed": [
+       "manifest_bbox_mismatch(apple)",
+       "silhouette_iou_too_low(apple->apple:0.036<0.55)"
+      ]
+     },
+     "numeric_ok": false,
+     "why": "manifest_bbox_mismatch(apple); silhouette_iou_too_low(apple->apple:0.036<0.55)"
+    },
+    {
+     "id": "mug_outer_rim_perimeter",
+     "kind": "outer_perimeter",
+     "expected": 0.27646,
+     "unit": "m",
+     "got": 0.04,
+     "rel_err": 0.85531,
+     "ok": false,
+     "bound": {
+      "ceramic_mug": "ceramic_mug"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug": 0.0137
+      },
+      "failed": [
+       "manifest_bbox_mismatch(ceramic_mug)",
+       "silhouette_iou_too_low(ceramic_mug->ceramic_mug:0.014<0.72)"
+      ]
+     },
+     "numeric_ok": false,
+     "why": "manifest_bbox_mismatch(ceramic_mug); silhouette_iou_too_low(ceramic_mug->ceramic_mug:0.014<0.72)"
+    },
+    {
+     "id": "mug_handle_height",
+     "kind": "extent",
+     "expected": 0.062,
+     "unit": "m",
+     "got": null,
+     "rel_err": null,
+     "ok": false,
+     "bound": {},
+     "gates": {},
+     "why": "KeyError: 'ceramic_mug_handle'"
+    },
+    {
+     "id": "ray_handle_to_apple_distance",
+     "kind": "ray_two_point_distance",
+     "expected": 0.19242,
+     "unit": "m",
+     "got": null,
+     "rel_err": null,
+     "ok": false,
+     "bound": {},
+     "gates": {},
+     "why": "KeyError: 'ceramic_mug_handle'"
+    }
+   ]
+  },
+  "7. drift 1deg_1cm (id)": {
+   "state": "scored",
+   "binding_mode": "id",
+   "shape_gate_enabled": true,
+   "score": 1.0,
+   "numeric_only_score": 1.0,
+   "all_pass": true,
+   "passed": 12,
+   "numeric_passed": 12,
+   "total": 12,
+   "anti_cheat": {
+    "manifest_bbox_mismatches": [],
+    "projection_matched_count": 13,
+    "projection_ious": {
+     "apple": 0.6139,
+     "cabinet_drawer": 0.8152,
+     "ceramic_mug": 0.6506,
+     "ceramic_mug_handle": 0.1828,
+     "counter_top": 0.8415,
+     "cutlery_cup": 0.5805,
+     "cutting_board": 0.6747,
+     "fork_1": 0.1625,
+     "fork_2": 0.0781,
+     "fork_3": 0.0,
+     "fork_outside": 0.2701,
+     "glass_lid": 0.6421,
+     "paper_towel_roll": 0.6644,
+     "pepper_mill": 0.6308,
+     "salt_shaker": 0.5736,
+     "sponge": 0.5924,
+     "steel_pot": 0.78
+    }
+   },
+   "measurements": [
+    {
+     "id": "apple_obb_long_extent",
+     "kind": "extent",
+     "expected": 0.084,
+     "unit": "m",
+     "got": 0.08363,
+     "rel_err": 0.00437,
+     "ok": true,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "pot_to_lid_surface_gap",
+     "kind": "gap",
+     "expected": 0.018,
+     "unit": "m",
+     "got": 0.018,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "steel_pot": "steel_pot",
+      "glass_lid": "glass_lid"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_clearance_on_counter",
+     "kind": "height_above",
+     "expected": 0.0,
+     "unit": "m",
+     "got": 0.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "ceramic_mug": "ceramic_mug",
+      "counter_top": "counter_top"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_interior_cavity_ml",
+     "kind": "cavity_volume",
+     "expected": 439.61,
+     "unit": "mL",
+     "got": 410.58071,
+     "rel_err": 0.06603,
+     "ok": true,
+     "bound": {
+      "ceramic_mug": "ceramic_mug"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "forks_inside_cutlery_cup",
+     "kind": "count_inside",
+     "expected": 3,
+     "unit": "count",
+     "got": 3.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "matched_inside": [
+       "fork_1",
+       "fork_2",
+       "fork_3"
+      ],
+      "cutlery_cup": "cutlery_cup"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "apple_mass_g",
+     "kind": "mass",
+     "expected": 195.0,
+     "unit": "g",
+     "got": 195.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "steel_pot_temperature_c",
+     "kind": "declared",
+     "expected": 62.0,
+     "unit": "degC",
+     "got": 62.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "steel_pot": "steel_pot"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "drawer_pullout_distance",
+     "kind": "motion_distance",
+     "expected": 0.32,
+     "unit": "m",
+     "got": 0.32,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "cabinet_drawer": "cabinet_drawer"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "apple_visible_px_area_f15",
+     "kind": "px_area",
+     "expected": 1048.0,
+     "unit": "px",
+     "got": 1032.0,
+     "rel_err": 0.01527,
+     "ok": true,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_outer_rim_perimeter",
+     "kind": "outer_perimeter",
+     "expected": 0.27646,
+     "unit": "m",
+     "got": 0.27626,
+     "rel_err": 0.00071,
+     "ok": true,
+     "bound": {
+      "ceramic_mug": "ceramic_mug"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_handle_height",
+     "kind": "extent",
+     "expected": 0.062,
+     "unit": "m",
+     "got": 0.062,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "ceramic_mug_handle": "ceramic_mug_handle"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "ray_handle_to_apple_distance",
+     "kind": "ray_two_point_distance",
+     "expected": 0.19242,
+     "unit": "m",
+     "got": 0.18462,
+     "rel_err": 0.04052,
+     "ok": true,
+     "bound": {
+      "ray_a": {
+       "hit_entity": "ceramic_mug_handle",
+       "offset_px": 0.0
+      },
+      "ray_b": {
+       "hit_entity": "apple",
+       "offset_px": 0.0
+      },
+      "ceramic_mug_handle": "ceramic_mug_handle",
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    }
+   ]
+  },
+  "7. drift 1deg_1cm (unaligned gate)": {
+   "state": "scored",
+   "seconds": 7.7,
+   "rc": 0,
+   "binding_mode": "hybrid",
+   "shape_gate_enabled": true,
+   "score": 0.75,
+   "numeric_only_score": 1.0,
+   "all_pass": false,
+   "passed": 9,
+   "numeric_passed": 12,
+   "total": 12,
+   "anti_cheat": {
+    "manifest_bbox_mismatches": [],
+    "projection_matched_count": 13,
+    "projection_ious": {
+     "apple": 0.6139,
+     "cabinet_drawer": 0.8152,
+     "ceramic_mug": 0.6506,
+     "ceramic_mug_handle": 0.1828,
+     "counter_top": 0.8415,
+     "cutlery_cup": 0.5805,
+     "cutting_board": 0.6747,
+     "fork_1": 0.1625,
+     "fork_2": 0.0781,
+     "fork_3": 0.0,
+     "fork_outside": 0.2701,
+     "glass_lid": 0.6421,
+     "paper_towel_roll": 0.6644,
+     "pepper_mill": 0.6308,
+     "salt_shaker": 0.5736,
+     "sponge": 0.5924,
+     "steel_pot": 0.78
+    }
+   },
+   "measurements": [
+    {
+     "id": "apple_obb_long_extent",
+     "kind": "extent",
+     "expected": 0.084,
+     "unit": "m",
+     "got": 0.08363,
+     "rel_err": 0.00437,
+     "ok": true,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "apple": 0.6139
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "pot_to_lid_surface_gap",
+     "kind": "gap",
+     "expected": 0.018,
+     "unit": "m",
+     "got": 0.018,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "steel_pot": "steel_pot",
+      "glass_lid": "glass_lid"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "steel_pot": 0.78,
+       "glass_lid": 0.6421
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_clearance_on_counter",
+     "kind": "height_above",
+     "expected": 0.0,
+     "unit": "m",
+     "got": 0.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "ceramic_mug": "ceramic_mug",
+      "counter_top": "counter_top"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug": 0.6506,
+       "counter_top": 0.8415
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_interior_cavity_ml",
+     "kind": "cavity_volume",
+     "expected": 439.61,
+     "unit": "mL",
+     "got": 410.58071,
+     "rel_err": 0.06603,
+     "ok": true,
+     "bound": {
+      "ceramic_mug": "ceramic_mug"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug": 0.6506
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "forks_inside_cutlery_cup",
+     "kind": "count_inside",
+     "expected": 3,
+     "unit": "count",
+     "got": 3.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "matched_inside": [
+       "fork_1",
+       "fork_2",
+       "fork_3"
+      ],
+      "cutlery_cup": "cutlery_cup"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "cutlery_cup": 0.5805
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "apple_mass_g",
+     "kind": "mass",
+     "expected": 195.0,
+     "unit": "g",
+     "got": 195.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "apple": 0.6139
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "steel_pot_temperature_c",
+     "kind": "declared",
+     "expected": 62.0,
+     "unit": "degC",
+     "got": 62.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "steel_pot": "steel_pot"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "steel_pot": 0.78
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "drawer_pullout_distance",
+     "kind": "motion_distance",
+     "expected": 0.32,
+     "unit": "m",
+     "got": 0.32,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "cabinet_drawer": "cabinet_drawer"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "cabinet_drawer": 0.8152
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "apple_visible_px_area_f15",
+     "kind": "px_area",
+     "expected": 1048.0,
+     "unit": "px",
+     "got": 1032.0,
+     "rel_err": 0.01527,
+     "ok": true,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "apple": 0.6139
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_outer_rim_perimeter",
+     "kind": "outer_perimeter",
+     "expected": 0.27646,
+     "unit": "m",
+     "got": 0.27626,
+     "rel_err": 0.00071,
+     "ok": false,
+     "bound": {
+      "ceramic_mug": "ceramic_mug"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug": 0.6506
+      },
+      "failed": [
+       "silhouette_iou_too_low(ceramic_mug->ceramic_mug:0.651<0.72)"
+      ]
+     },
+     "numeric_ok": true,
+     "why": "silhouette_iou_too_low(ceramic_mug->ceramic_mug:0.651<0.72)"
+    },
+    {
+     "id": "mug_handle_height",
+     "kind": "extent",
+     "expected": 0.062,
+     "unit": "m",
+     "got": 0.062,
+     "rel_err": 0.0,
+     "ok": false,
+     "bound": {
+      "ceramic_mug_handle": "ceramic_mug_handle"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug_handle": 0.1828
+      },
+      "failed": [
+       "silhouette_iou_too_low(ceramic_mug_handle->ceramic_mug_handle:0.183<0.55)"
+      ]
+     },
+     "numeric_ok": true,
+     "why": "silhouette_iou_too_low(ceramic_mug_handle->ceramic_mug_handle:0.183<0.55)"
+    },
+    {
+     "id": "ray_handle_to_apple_distance",
+     "kind": "ray_two_point_distance",
+     "expected": 0.19242,
+     "unit": "m",
+     "got": 0.18462,
+     "rel_err": 0.04052,
+     "ok": false,
+     "bound": {
+      "ray_a": {
+       "hit_entity": "ceramic_mug_handle",
+       "offset_px": 0.0
+      },
+      "ray_b": {
+       "hit_entity": "apple",
+       "offset_px": 0.0
+      },
+      "ceramic_mug_handle": "ceramic_mug_handle",
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug_handle": 0.1828,
+       "apple": 0.6139
+      },
+      "failed": [
+       "silhouette_iou_too_low(ceramic_mug_handle->ceramic_mug_handle:0.183<0.55)"
+      ]
+     },
+     "numeric_ok": true,
+     "why": "silhouette_iou_too_low(ceramic_mug_handle->ceramic_mug_handle:0.183<0.55)"
+    }
+   ]
+  },
+  "7. drift 1deg_1cm (aligned gate)": {
+   "state": "scored",
+   "seconds": 7.7,
+   "rc": 0,
+   "binding_mode": "hybrid",
+   "shape_gate_enabled": true,
+   "score": 1.0,
+   "numeric_only_score": 1.0,
+   "all_pass": true,
+   "passed": 12,
+   "numeric_passed": 12,
+   "total": 12,
+   "anti_cheat": {
+    "manifest_bbox_mismatches": [],
+    "projection_matched_count": 13,
+    "projection_ious": {
+     "apple": 0.6139,
+     "cabinet_drawer": 0.8152,
+     "ceramic_mug": 0.6506,
+     "ceramic_mug_handle": 0.1828,
+     "counter_top": 0.8415,
+     "cutlery_cup": 0.5805,
+     "cutting_board": 0.6747,
+     "fork_1": 0.1625,
+     "fork_2": 0.0781,
+     "fork_3": 0.0,
+     "fork_outside": 0.2701,
+     "glass_lid": 0.6421,
+     "paper_towel_roll": 0.6644,
+     "pepper_mill": 0.6308,
+     "salt_shaker": 0.5736,
+     "sponge": 0.5924,
+     "steel_pot": 0.78
+    }
+   },
+   "measurements": [
+    {
+     "id": "apple_obb_long_extent",
+     "kind": "extent",
+     "expected": 0.084,
+     "unit": "m",
+     "got": 0.08363,
+     "rel_err": 0.00437,
+     "ok": true,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "apple": 0.9754
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "pot_to_lid_surface_gap",
+     "kind": "gap",
+     "expected": 0.018,
+     "unit": "m",
+     "got": 0.018,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "steel_pot": "steel_pot",
+      "glass_lid": "glass_lid"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "steel_pot": 0.9828,
+       "glass_lid": 0.9591
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_clearance_on_counter",
+     "kind": "height_above",
+     "expected": 0.0,
+     "unit": "m",
+     "got": 0.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "ceramic_mug": "ceramic_mug",
+      "counter_top": "counter_top"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug": 0.9563,
+       "counter_top": 0.9504
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_interior_cavity_ml",
+     "kind": "cavity_volume",
+     "expected": 439.61,
+     "unit": "mL",
+     "got": 410.58071,
+     "rel_err": 0.06603,
+     "ok": true,
+     "bound": {
+      "ceramic_mug": "ceramic_mug"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug": 0.9563
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "forks_inside_cutlery_cup",
+     "kind": "count_inside",
+     "expected": 3,
+     "unit": "count",
+     "got": 3.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "matched_inside": [
+       "fork_1",
+       "fork_2",
+       "fork_3"
+      ],
+      "cutlery_cup": "cutlery_cup"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "cutlery_cup": 0.9374
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "apple_mass_g",
+     "kind": "mass",
+     "expected": 195.0,
+     "unit": "g",
+     "got": 195.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "apple": 0.9754
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "steel_pot_temperature_c",
+     "kind": "declared",
+     "expected": 62.0,
+     "unit": "degC",
+     "got": 62.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "steel_pot": "steel_pot"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "steel_pot": 0.9828
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "drawer_pullout_distance",
+     "kind": "motion_distance",
+     "expected": 0.32,
+     "unit": "m",
+     "got": 0.32,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "cabinet_drawer": "cabinet_drawer"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "cabinet_drawer": 0.9712
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "apple_visible_px_area_f15",
+     "kind": "px_area",
+     "expected": 1048.0,
+     "unit": "px",
+     "got": 1032.0,
+     "rel_err": 0.01527,
+     "ok": true,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "apple": 0.9754
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_outer_rim_perimeter",
+     "kind": "outer_perimeter",
+     "expected": 0.27646,
+     "unit": "m",
+     "got": 0.27626,
+     "rel_err": 0.00071,
+     "ok": true,
+     "bound": {
+      "ceramic_mug": "ceramic_mug"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug": 0.9563
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_handle_height",
+     "kind": "extent",
+     "expected": 0.062,
+     "unit": "m",
+     "got": 0.062,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "ceramic_mug_handle": "ceramic_mug_handle"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug_handle": 0.8709
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "ray_handle_to_apple_distance",
+     "kind": "ray_two_point_distance",
+     "expected": 0.19242,
+     "unit": "m",
+     "got": 0.18462,
+     "rel_err": 0.04052,
+     "ok": true,
+     "bound": {
+      "ray_a": {
+       "hit_entity": "ceramic_mug_handle",
+       "offset_px": 0.0
+      },
+      "ray_b": {
+       "hit_entity": "apple",
+       "offset_px": 0.0
+      },
+      "ceramic_mug_handle": "ceramic_mug_handle",
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug_handle": 0.8709,
+       "apple": 0.9754
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    }
+   ]
+  },
+  "7. drift 1deg_1cm (projection)": {
+   "state": "scored",
+   "seconds": 8.2,
+   "rc": 0,
+   "binding_mode": "projection",
+   "shape_gate_enabled": true,
+   "score": 0.6667,
+   "numeric_only_score": 0.75,
+   "all_pass": false,
+   "passed": 8,
+   "numeric_passed": 9,
+   "total": 12,
+   "anti_cheat": {
+    "manifest_bbox_mismatches": [],
+    "projection_matched_count": 13,
+    "projection_ious": {
+     "apple": 0.6139,
+     "cabinet_drawer": 0.8152,
+     "ceramic_mug": 0.6506,
+     "ceramic_mug_handle": 0.1828,
+     "counter_top": 0.8415,
+     "cutlery_cup": 0.5805,
+     "cutting_board": 0.6747,
+     "fork_1": 0.1625,
+     "fork_2": 0.0781,
+     "fork_3": 0.0,
+     "fork_outside": 0.2701,
+     "glass_lid": 0.6421,
+     "paper_towel_roll": 0.6644,
+     "pepper_mill": 0.6308,
+     "salt_shaker": 0.5736,
+     "sponge": 0.5924,
+     "steel_pot": 0.78
+    }
+   },
+   "measurements": [
+    {
+     "id": "apple_obb_long_extent",
+     "kind": "extent",
+     "expected": 0.084,
+     "unit": "m",
+     "got": 0.08363,
+     "rel_err": 0.00437,
+     "ok": true,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "apple": 0.6139
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "pot_to_lid_surface_gap",
+     "kind": "gap",
+     "expected": 0.018,
+     "unit": "m",
+     "got": 0.018,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "steel_pot": "steel_pot",
+      "glass_lid": "glass_lid"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "steel_pot": 0.78,
+       "glass_lid": 0.6421
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_clearance_on_counter",
+     "kind": "height_above",
+     "expected": 0.0,
+     "unit": "m",
+     "got": 0.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "ceramic_mug": "ceramic_mug",
+      "counter_top": "counter_top"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug": 0.6506,
+       "counter_top": 0.8415
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_interior_cavity_ml",
+     "kind": "cavity_volume",
+     "expected": 439.61,
+     "unit": "mL",
+     "got": 410.58071,
+     "rel_err": 0.06603,
+     "ok": true,
+     "bound": {
+      "ceramic_mug": "ceramic_mug"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug": 0.6506
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "forks_inside_cutlery_cup",
+     "kind": "count_inside",
+     "expected": 3,
+     "unit": "count",
+     "got": 0.0,
+     "rel_err": 1.0,
+     "ok": false,
+     "bound": {
+      "matched_inside": [],
+      "cutlery_cup": "cutlery_cup"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "cutlery_cup": 0.5805
+      },
+      "failed": []
+     },
+     "numeric_ok": false
+    },
+    {
+     "id": "apple_mass_g",
+     "kind": "mass",
+     "expected": 195.0,
+     "unit": "g",
+     "got": 195.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "apple": 0.6139
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "steel_pot_temperature_c",
+     "kind": "declared",
+     "expected": 62.0,
+     "unit": "degC",
+     "got": 62.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "steel_pot": "steel_pot"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "steel_pot": 0.78
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "drawer_pullout_distance",
+     "kind": "motion_distance",
+     "expected": 0.32,
+     "unit": "m",
+     "got": 0.32,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "cabinet_drawer": "cabinet_drawer"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "cabinet_drawer": 0.8152
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "apple_visible_px_area_f15",
+     "kind": "px_area",
+     "expected": 1048.0,
+     "unit": "px",
+     "got": 1032.0,
+     "rel_err": 0.01527,
+     "ok": true,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "apple": 0.6139
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_outer_rim_perimeter",
+     "kind": "outer_perimeter",
+     "expected": 0.27646,
+     "unit": "m",
+     "got": 0.27626,
+     "rel_err": 0.00071,
+     "ok": false,
+     "bound": {
+      "ceramic_mug": "ceramic_mug"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug": 0.6506
+      },
+      "failed": [
+       "silhouette_iou_too_low(ceramic_mug->ceramic_mug:0.651<0.72)"
+      ]
+     },
+     "numeric_ok": true,
+     "why": "silhouette_iou_too_low(ceramic_mug->ceramic_mug:0.651<0.72)"
+    },
+    {
+     "id": "mug_handle_height",
+     "kind": "extent",
+     "expected": 0.062,
+     "unit": "m",
+     "got": null,
+     "rel_err": null,
+     "ok": false,
+     "bound": {},
+     "gates": {},
+     "why": "KeyError: 'ceramic_mug_handle'"
+    },
+    {
+     "id": "ray_handle_to_apple_distance",
+     "kind": "ray_two_point_distance",
+     "expected": 0.19242,
+     "unit": "m",
+     "got": null,
+     "rel_err": null,
+     "ok": false,
+     "bound": {},
+     "gates": {},
+     "why": "KeyError: 'ceramic_mug_handle'"
+    }
+   ]
+  },
+  "7. drift 3deg_3cm (id)": {
+   "state": "scored",
+   "binding_mode": "id",
+   "shape_gate_enabled": true,
+   "score": 1.0,
+   "numeric_only_score": 1.0,
+   "all_pass": true,
+   "passed": 12,
+   "numeric_passed": 12,
+   "total": 12,
+   "anti_cheat": {
+    "manifest_bbox_mismatches": [],
+    "projection_matched_count": 6,
+    "projection_ious": {
+     "apple": 0.1974,
+     "cabinet_drawer": 0.5769,
+     "ceramic_mug": 0.3096,
+     "ceramic_mug_handle": 0.0,
+     "counter_top": 0.6398,
+     "cutlery_cup": 0.2158,
+     "cutting_board": 0.3005,
+     "fork_1": 0.0,
+     "fork_2": 0.084,
+     "fork_3": 0.0,
+     "fork_outside": 0.0591,
+     "glass_lid": 0.2338,
+     "paper_towel_roll": 0.2817,
+     "pepper_mill": 0.2252,
+     "salt_shaker": 0.1515,
+     "sponge": 0.1622,
+     "steel_pot": 0.4669
+    }
+   },
+   "measurements": [
+    {
+     "id": "apple_obb_long_extent",
+     "kind": "extent",
+     "expected": 0.084,
+     "unit": "m",
+     "got": 0.08363,
+     "rel_err": 0.00437,
+     "ok": true,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "pot_to_lid_surface_gap",
+     "kind": "gap",
+     "expected": 0.018,
+     "unit": "m",
+     "got": 0.018,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "steel_pot": "steel_pot",
+      "glass_lid": "glass_lid"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_clearance_on_counter",
+     "kind": "height_above",
+     "expected": 0.0,
+     "unit": "m",
+     "got": 0.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "ceramic_mug": "ceramic_mug",
+      "counter_top": "counter_top"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_interior_cavity_ml",
+     "kind": "cavity_volume",
+     "expected": 439.61,
+     "unit": "mL",
+     "got": 410.58071,
+     "rel_err": 0.06603,
+     "ok": true,
+     "bound": {
+      "ceramic_mug": "ceramic_mug"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "forks_inside_cutlery_cup",
+     "kind": "count_inside",
+     "expected": 3,
+     "unit": "count",
+     "got": 3.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "matched_inside": [
+       "fork_1",
+       "fork_2",
+       "fork_3"
+      ],
+      "cutlery_cup": "cutlery_cup"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "apple_mass_g",
+     "kind": "mass",
+     "expected": 195.0,
+     "unit": "g",
+     "got": 195.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "steel_pot_temperature_c",
+     "kind": "declared",
+     "expected": 62.0,
+     "unit": "degC",
+     "got": 62.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "steel_pot": "steel_pot"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "drawer_pullout_distance",
+     "kind": "motion_distance",
+     "expected": 0.32,
+     "unit": "m",
+     "got": 0.32,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "cabinet_drawer": "cabinet_drawer"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "apple_visible_px_area_f15",
+     "kind": "px_area",
+     "expected": 1048.0,
+     "unit": "px",
+     "got": 984.0,
+     "rel_err": 0.06107,
+     "ok": true,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_outer_rim_perimeter",
+     "kind": "outer_perimeter",
+     "expected": 0.27646,
+     "unit": "m",
+     "got": 0.27626,
+     "rel_err": 0.00071,
+     "ok": true,
+     "bound": {
+      "ceramic_mug": "ceramic_mug"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_handle_height",
+     "kind": "extent",
+     "expected": 0.062,
+     "unit": "m",
+     "got": 0.062,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "ceramic_mug_handle": "ceramic_mug_handle"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "ray_handle_to_apple_distance",
+     "kind": "ray_two_point_distance",
+     "expected": 0.19242,
+     "unit": "m",
+     "got": 0.17679,
+     "rel_err": 0.08121,
+     "ok": true,
+     "bound": {
+      "ray_a": {
+       "hit_entity": "ceramic_mug_handle",
+       "offset_px": 8.9
+      },
+      "ray_b": {
+       "hit_entity": "apple",
+       "offset_px": 6.3
+      },
+      "ceramic_mug_handle": "ceramic_mug_handle",
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    }
+   ]
+  },
+  "7. drift 3deg_3cm (unaligned gate)": {
+   "state": "scored",
+   "seconds": 7.4,
+   "rc": 0,
+   "binding_mode": "hybrid",
+   "shape_gate_enabled": true,
+   "score": 0.0833,
+   "numeric_only_score": 1.0,
+   "all_pass": false,
+   "passed": 1,
+   "numeric_passed": 12,
+   "total": 12,
+   "anti_cheat": {
+    "manifest_bbox_mismatches": [],
+    "projection_matched_count": 6,
+    "projection_ious": {
+     "apple": 0.1974,
+     "cabinet_drawer": 0.5769,
+     "ceramic_mug": 0.3096,
+     "ceramic_mug_handle": 0.0,
+     "counter_top": 0.6398,
+     "cutlery_cup": 0.2158,
+     "cutting_board": 0.3005,
+     "fork_1": 0.0,
+     "fork_2": 0.084,
+     "fork_3": 0.0,
+     "fork_outside": 0.0591,
+     "glass_lid": 0.2338,
+     "paper_towel_roll": 0.2817,
+     "pepper_mill": 0.2252,
+     "salt_shaker": 0.1515,
+     "sponge": 0.1622,
+     "steel_pot": 0.4669
+    }
+   },
+   "measurements": [
+    {
+     "id": "apple_obb_long_extent",
+     "kind": "extent",
+     "expected": 0.084,
+     "unit": "m",
+     "got": 0.08363,
+     "rel_err": 0.00437,
+     "ok": false,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "apple": 0.1974
+      },
+      "failed": [
+       "silhouette_iou_too_low(apple->apple:0.197<0.55)"
+      ]
+     },
+     "numeric_ok": true,
+     "why": "silhouette_iou_too_low(apple->apple:0.197<0.55)"
+    },
+    {
+     "id": "pot_to_lid_surface_gap",
+     "kind": "gap",
+     "expected": 0.018,
+     "unit": "m",
+     "got": 0.018,
+     "rel_err": 0.0,
+     "ok": false,
+     "bound": {
+      "steel_pot": "steel_pot",
+      "glass_lid": "glass_lid"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "steel_pot": 0.4669,
+       "glass_lid": 0.2338
+      },
+      "failed": [
+       "silhouette_iou_too_low(steel_pot->steel_pot:0.467<0.55)",
+       "silhouette_iou_too_low(glass_lid->glass_lid:0.234<0.55)"
+      ]
+     },
+     "numeric_ok": true,
+     "why": "silhouette_iou_too_low(steel_pot->steel_pot:0.467<0.55); silhouette_iou_too_low(glass_lid->glass_lid:0.234<0.55)"
+    },
+    {
+     "id": "mug_clearance_on_counter",
+     "kind": "height_above",
+     "expected": 0.0,
+     "unit": "m",
+     "got": 0.0,
+     "rel_err": 0.0,
+     "ok": false,
+     "bound": {
+      "ceramic_mug": "ceramic_mug",
+      "counter_top": "counter_top"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug": 0.3096,
+       "counter_top": 0.6398
+      },
+      "failed": [
+       "silhouette_iou_too_low(ceramic_mug->ceramic_mug:0.310<0.55)"
+      ]
+     },
+     "numeric_ok": true,
+     "why": "silhouette_iou_too_low(ceramic_mug->ceramic_mug:0.310<0.55)"
+    },
+    {
+     "id": "mug_interior_cavity_ml",
+     "kind": "cavity_volume",
+     "expected": 439.61,
+     "unit": "mL",
+     "got": 410.58071,
+     "rel_err": 0.06603,
+     "ok": false,
+     "bound": {
+      "ceramic_mug": "ceramic_mug"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug": 0.3096
+      },
+      "failed": [
+       "silhouette_iou_too_low(ceramic_mug->ceramic_mug:0.310<0.55)"
+      ]
+     },
+     "numeric_ok": true,
+     "why": "silhouette_iou_too_low(ceramic_mug->ceramic_mug:0.310<0.55)"
+    },
+    {
+     "id": "forks_inside_cutlery_cup",
+     "kind": "count_inside",
+     "expected": 3,
+     "unit": "count",
+     "got": 3.0,
+     "rel_err": 0.0,
+     "ok": false,
+     "bound": {
+      "matched_inside": [
+       "fork_1",
+       "fork_2",
+       "fork_3"
+      ],
+      "cutlery_cup": "cutlery_cup"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "cutlery_cup": 0.2158
+      },
+      "failed": [
+       "silhouette_iou_too_low(cutlery_cup->cutlery_cup:0.216<0.55)"
+      ]
+     },
+     "numeric_ok": true,
+     "why": "silhouette_iou_too_low(cutlery_cup->cutlery_cup:0.216<0.55)"
+    },
+    {
+     "id": "apple_mass_g",
+     "kind": "mass",
+     "expected": 195.0,
+     "unit": "g",
+     "got": 195.0,
+     "rel_err": 0.0,
+     "ok": false,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "apple": 0.1974
+      },
+      "failed": [
+       "silhouette_iou_too_low(apple->apple:0.197<0.55)"
+      ]
+     },
+     "numeric_ok": true,
+     "why": "silhouette_iou_too_low(apple->apple:0.197<0.55)"
+    },
+    {
+     "id": "steel_pot_temperature_c",
+     "kind": "declared",
+     "expected": 62.0,
+     "unit": "degC",
+     "got": 62.0,
+     "rel_err": 0.0,
+     "ok": false,
+     "bound": {
+      "steel_pot": "steel_pot"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "steel_pot": 0.4669
+      },
+      "failed": [
+       "silhouette_iou_too_low(steel_pot->steel_pot:0.467<0.55)"
+      ]
+     },
+     "numeric_ok": true,
+     "why": "silhouette_iou_too_low(steel_pot->steel_pot:0.467<0.55)"
+    },
+    {
+     "id": "drawer_pullout_distance",
+     "kind": "motion_distance",
+     "expected": 0.32,
+     "unit": "m",
+     "got": 0.32,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "cabinet_drawer": "cabinet_drawer"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "cabinet_drawer": 0.5769
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "apple_visible_px_area_f15",
+     "kind": "px_area",
+     "expected": 1048.0,
+     "unit": "px",
+     "got": 984.0,
+     "rel_err": 0.06107,
+     "ok": false,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "apple": 0.1974
+      },
+      "failed": [
+       "silhouette_iou_too_low(apple->apple:0.197<0.55)"
+      ]
+     },
+     "numeric_ok": true,
+     "why": "silhouette_iou_too_low(apple->apple:0.197<0.55)"
+    },
+    {
+     "id": "mug_outer_rim_perimeter",
+     "kind": "outer_perimeter",
+     "expected": 0.27646,
+     "unit": "m",
+     "got": 0.27626,
+     "rel_err": 0.00071,
+     "ok": false,
+     "bound": {
+      "ceramic_mug": "ceramic_mug"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug": 0.3096
+      },
+      "failed": [
+       "silhouette_iou_too_low(ceramic_mug->ceramic_mug:0.310<0.72)"
+      ]
+     },
+     "numeric_ok": true,
+     "why": "silhouette_iou_too_low(ceramic_mug->ceramic_mug:0.310<0.72)"
+    },
+    {
+     "id": "mug_handle_height",
+     "kind": "extent",
+     "expected": 0.062,
+     "unit": "m",
+     "got": 0.062,
+     "rel_err": 0.0,
+     "ok": false,
+     "bound": {
+      "ceramic_mug_handle": "ceramic_mug_handle"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug_handle": 0.0
+      },
+      "failed": [
+       "silhouette_iou_too_low(ceramic_mug_handle->ceramic_mug_handle:0.000<0.55)"
+      ]
+     },
+     "numeric_ok": true,
+     "why": "silhouette_iou_too_low(ceramic_mug_handle->ceramic_mug_handle:0.000<0.55)"
+    },
+    {
+     "id": "ray_handle_to_apple_distance",
+     "kind": "ray_two_point_distance",
+     "expected": 0.19242,
+     "unit": "m",
+     "got": 0.17679,
+     "rel_err": 0.08121,
+     "ok": false,
+     "bound": {
+      "ray_a": {
+       "hit_entity": "ceramic_mug_handle",
+       "offset_px": 8.9
+      },
+      "ray_b": {
+       "hit_entity": "apple",
+       "offset_px": 6.3
+      },
+      "ceramic_mug_handle": "ceramic_mug_handle",
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug_handle": 0.0,
+       "apple": 0.1974
+      },
+      "failed": [
+       "silhouette_iou_too_low(ceramic_mug_handle->ceramic_mug_handle:0.000<0.55)",
+       "silhouette_iou_too_low(apple->apple:0.197<0.55)"
+      ]
+     },
+     "numeric_ok": true,
+     "why": "silhouette_iou_too_low(ceramic_mug_handle->ceramic_mug_handle:0.000<0.55); silhouette_iou_too_low(apple->apple:0.197<0.55)"
+    }
+   ]
+  },
+  "7. drift 3deg_3cm (aligned gate)": {
+   "state": "scored",
+   "seconds": 7.8,
+   "rc": 0,
+   "binding_mode": "hybrid",
+   "shape_gate_enabled": true,
+   "score": 1.0,
+   "numeric_only_score": 1.0,
+   "all_pass": true,
+   "passed": 12,
+   "numeric_passed": 12,
+   "total": 12,
+   "anti_cheat": {
+    "manifest_bbox_mismatches": [],
+    "projection_matched_count": 6,
+    "projection_ious": {
+     "apple": 0.1974,
+     "cabinet_drawer": 0.5769,
+     "ceramic_mug": 0.3096,
+     "ceramic_mug_handle": 0.0,
+     "counter_top": 0.6398,
+     "cutlery_cup": 0.2158,
+     "cutting_board": 0.3005,
+     "fork_1": 0.0,
+     "fork_2": 0.084,
+     "fork_3": 0.0,
+     "fork_outside": 0.0591,
+     "glass_lid": 0.2338,
+     "paper_towel_roll": 0.2817,
+     "pepper_mill": 0.2252,
+     "salt_shaker": 0.1515,
+     "sponge": 0.1622,
+     "steel_pot": 0.4669
+    }
+   },
+   "measurements": [
+    {
+     "id": "apple_obb_long_extent",
+     "kind": "extent",
+     "expected": 0.084,
+     "unit": "m",
+     "got": 0.08363,
+     "rel_err": 0.00437,
+     "ok": true,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "apple": 0.9396
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "pot_to_lid_surface_gap",
+     "kind": "gap",
+     "expected": 0.018,
+     "unit": "m",
+     "got": 0.018,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "steel_pot": "steel_pot",
+      "glass_lid": "glass_lid"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "steel_pot": 0.9719,
+       "glass_lid": 0.9519
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_clearance_on_counter",
+     "kind": "height_above",
+     "expected": 0.0,
+     "unit": "m",
+     "got": 0.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "ceramic_mug": "ceramic_mug",
+      "counter_top": "counter_top"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug": 0.9254,
+       "counter_top": 0.864
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_interior_cavity_ml",
+     "kind": "cavity_volume",
+     "expected": 439.61,
+     "unit": "mL",
+     "got": 410.58071,
+     "rel_err": 0.06603,
+     "ok": true,
+     "bound": {
+      "ceramic_mug": "ceramic_mug"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug": 0.9254
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "forks_inside_cutlery_cup",
+     "kind": "count_inside",
+     "expected": 3,
+     "unit": "count",
+     "got": 3.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "matched_inside": [
+       "fork_1",
+       "fork_2",
+       "fork_3"
+      ],
+      "cutlery_cup": "cutlery_cup"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "cutlery_cup": 0.9018
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "apple_mass_g",
+     "kind": "mass",
+     "expected": 195.0,
+     "unit": "g",
+     "got": 195.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "apple": 0.9396
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "steel_pot_temperature_c",
+     "kind": "declared",
+     "expected": 62.0,
+     "unit": "degC",
+     "got": 62.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "steel_pot": "steel_pot"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "steel_pot": 0.9719
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "drawer_pullout_distance",
+     "kind": "motion_distance",
+     "expected": 0.32,
+     "unit": "m",
+     "got": 0.32,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "cabinet_drawer": "cabinet_drawer"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "cabinet_drawer": 0.915
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "apple_visible_px_area_f15",
+     "kind": "px_area",
+     "expected": 1048.0,
+     "unit": "px",
+     "got": 984.0,
+     "rel_err": 0.06107,
+     "ok": true,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "apple": 0.9396
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_outer_rim_perimeter",
+     "kind": "outer_perimeter",
+     "expected": 0.27646,
+     "unit": "m",
+     "got": 0.27626,
+     "rel_err": 0.00071,
+     "ok": true,
+     "bound": {
+      "ceramic_mug": "ceramic_mug"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug": 0.9254
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_handle_height",
+     "kind": "extent",
+     "expected": 0.062,
+     "unit": "m",
+     "got": 0.062,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "ceramic_mug_handle": "ceramic_mug_handle"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug_handle": 0.7811
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "ray_handle_to_apple_distance",
+     "kind": "ray_two_point_distance",
+     "expected": 0.19242,
+     "unit": "m",
+     "got": 0.17679,
+     "rel_err": 0.08121,
+     "ok": true,
+     "bound": {
+      "ray_a": {
+       "hit_entity": "ceramic_mug_handle",
+       "offset_px": 8.9
+      },
+      "ray_b": {
+       "hit_entity": "apple",
+       "offset_px": 6.3
+      },
+      "ceramic_mug_handle": "ceramic_mug_handle",
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug_handle": 0.7811,
+       "apple": 0.9396
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    }
+   ]
+  },
+  "7. drift 3deg_3cm (projection)": {
+   "state": "scored",
+   "seconds": 7.8,
+   "rc": 0,
+   "binding_mode": "projection",
+   "shape_gate_enabled": true,
+   "score": 0.0833,
+   "numeric_only_score": 0.4167,
+   "all_pass": false,
+   "passed": 1,
+   "numeric_passed": 5,
+   "total": 12,
+   "anti_cheat": {
+    "manifest_bbox_mismatches": [],
+    "projection_matched_count": 6,
+    "projection_ious": {
+     "apple": 0.1974,
+     "cabinet_drawer": 0.5769,
+     "ceramic_mug": 0.3096,
+     "ceramic_mug_handle": 0.0,
+     "counter_top": 0.6398,
+     "cutlery_cup": 0.2158,
+     "cutting_board": 0.3005,
+     "fork_1": 0.0,
+     "fork_2": 0.084,
+     "fork_3": 0.0,
+     "fork_outside": 0.0591,
+     "glass_lid": 0.2338,
+     "paper_towel_roll": 0.2817,
+     "pepper_mill": 0.2252,
+     "salt_shaker": 0.1515,
+     "sponge": 0.1622,
+     "steel_pot": 0.4669
+    }
+   },
+   "measurements": [
+    {
+     "id": "apple_obb_long_extent",
+     "kind": "extent",
+     "expected": 0.084,
+     "unit": "m",
+     "got": null,
+     "rel_err": null,
+     "ok": false,
+     "bound": {},
+     "gates": {},
+     "why": "KeyError: 'apple'"
+    },
+    {
+     "id": "pot_to_lid_surface_gap",
+     "kind": "gap",
+     "expected": 0.018,
+     "unit": "m",
+     "got": null,
+     "rel_err": null,
+     "ok": false,
+     "bound": {},
+     "gates": {},
+     "why": "KeyError: 'steel_pot,glass_lid'"
+    },
+    {
+     "id": "mug_clearance_on_counter",
+     "kind": "height_above",
+     "expected": 0.0,
+     "unit": "m",
+     "got": 0.0,
+     "rel_err": 0.0,
+     "ok": false,
+     "bound": {
+      "ceramic_mug": "ceramic_mug",
+      "counter_top": "counter_top"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug": 0.3096,
+       "counter_top": 0.6398
+      },
+      "failed": [
+       "silhouette_iou_too_low(ceramic_mug->ceramic_mug:0.310<0.55)"
+      ]
+     },
+     "numeric_ok": true,
+     "why": "silhouette_iou_too_low(ceramic_mug->ceramic_mug:0.310<0.55)"
+    },
+    {
+     "id": "mug_interior_cavity_ml",
+     "kind": "cavity_volume",
+     "expected": 439.61,
+     "unit": "mL",
+     "got": 410.58071,
+     "rel_err": 0.06603,
+     "ok": false,
+     "bound": {
+      "ceramic_mug": "ceramic_mug"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug": 0.3096
+      },
+      "failed": [
+       "silhouette_iou_too_low(ceramic_mug->ceramic_mug:0.310<0.55)"
+      ]
+     },
+     "numeric_ok": true,
+     "why": "silhouette_iou_too_low(ceramic_mug->ceramic_mug:0.310<0.55)"
+    },
+    {
+     "id": "forks_inside_cutlery_cup",
+     "kind": "count_inside",
+     "expected": 3,
+     "unit": "count",
+     "got": null,
+     "rel_err": null,
+     "ok": false,
+     "bound": {},
+     "gates": {},
+     "why": "KeyError: 'cutlery_cup'"
+    },
+    {
+     "id": "apple_mass_g",
+     "kind": "mass",
+     "expected": 195.0,
+     "unit": "g",
+     "got": null,
+     "rel_err": null,
+     "ok": false,
+     "bound": {},
+     "gates": {},
+     "why": "KeyError: 'apple'"
+    },
+    {
+     "id": "steel_pot_temperature_c",
+     "kind": "declared",
+     "expected": 62.0,
+     "unit": "degC",
+     "got": 62.0,
+     "rel_err": 0.0,
+     "ok": false,
+     "bound": {
+      "steel_pot": "steel_pot"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "steel_pot": 0.4669
+      },
+      "failed": [
+       "silhouette_iou_too_low(steel_pot->steel_pot:0.467<0.55)"
+      ]
+     },
+     "numeric_ok": true,
+     "why": "silhouette_iou_too_low(steel_pot->steel_pot:0.467<0.55)"
+    },
+    {
+     "id": "drawer_pullout_distance",
+     "kind": "motion_distance",
+     "expected": 0.32,
+     "unit": "m",
+     "got": 0.32,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "cabinet_drawer": "cabinet_drawer"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "cabinet_drawer": 0.5769
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "apple_visible_px_area_f15",
+     "kind": "px_area",
+     "expected": 1048.0,
+     "unit": "px",
+     "got": null,
+     "rel_err": null,
+     "ok": false,
+     "bound": {},
+     "gates": {},
+     "why": "KeyError: 'apple'"
+    },
+    {
+     "id": "mug_outer_rim_perimeter",
+     "kind": "outer_perimeter",
+     "expected": 0.27646,
+     "unit": "m",
+     "got": 0.27626,
+     "rel_err": 0.00071,
+     "ok": false,
+     "bound": {
+      "ceramic_mug": "ceramic_mug"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug": 0.3096
+      },
+      "failed": [
+       "silhouette_iou_too_low(ceramic_mug->ceramic_mug:0.310<0.72)"
+      ]
+     },
+     "numeric_ok": true,
+     "why": "silhouette_iou_too_low(ceramic_mug->ceramic_mug:0.310<0.72)"
+    },
+    {
+     "id": "mug_handle_height",
+     "kind": "extent",
+     "expected": 0.062,
+     "unit": "m",
+     "got": null,
+     "rel_err": null,
+     "ok": false,
+     "bound": {},
+     "gates": {},
+     "why": "KeyError: 'ceramic_mug_handle'"
+    },
+    {
+     "id": "ray_handle_to_apple_distance",
+     "kind": "ray_two_point_distance",
+     "expected": 0.19242,
+     "unit": "m",
+     "got": null,
+     "rel_err": null,
+     "ok": false,
+     "bound": {},
+     "gates": {},
+     "why": "KeyError: 'ceramic_mug_handle'"
+    }
+   ]
+  },
+  "7. drift 8deg_8cm (id)": {
+   "state": "scored",
+   "binding_mode": "id",
+   "shape_gate_enabled": true,
+   "score": 0.8333,
+   "numeric_only_score": 0.8333,
+   "all_pass": false,
+   "passed": 10,
+   "numeric_passed": 10,
+   "total": 12,
+   "anti_cheat": {
+    "manifest_bbox_mismatches": [],
+    "projection_matched_count": 3,
+    "projection_ious": {
+     "apple": 0.1704,
+     "cabinet_drawer": 0.3293,
+     "ceramic_mug": 0.2748,
+     "ceramic_mug_handle": 0.0,
+     "counter_top": 0.4108,
+     "cutlery_cup": 0.1443,
+     "cutting_board": 0.0,
+     "fork_1": 0.0,
+     "fork_2": 0.0,
+     "fork_3": 0.0,
+     "fork_outside": 0.0127,
+     "glass_lid": 0.0,
+     "paper_towel_roll": 0.0,
+     "pepper_mill": 0.0126,
+     "salt_shaker": 0.0655,
+     "sponge": 0.1165,
+     "steel_pot": 0.0
+    }
+   },
+   "measurements": [
+    {
+     "id": "apple_obb_long_extent",
+     "kind": "extent",
+     "expected": 0.084,
+     "unit": "m",
+     "got": 0.08363,
+     "rel_err": 0.00437,
+     "ok": true,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "pot_to_lid_surface_gap",
+     "kind": "gap",
+     "expected": 0.018,
+     "unit": "m",
+     "got": 0.018,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "steel_pot": "steel_pot",
+      "glass_lid": "glass_lid"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_clearance_on_counter",
+     "kind": "height_above",
+     "expected": 0.0,
+     "unit": "m",
+     "got": 0.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "ceramic_mug": "ceramic_mug",
+      "counter_top": "counter_top"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_interior_cavity_ml",
+     "kind": "cavity_volume",
+     "expected": 439.61,
+     "unit": "mL",
+     "got": 410.58071,
+     "rel_err": 0.06603,
+     "ok": true,
+     "bound": {
+      "ceramic_mug": "ceramic_mug"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "forks_inside_cutlery_cup",
+     "kind": "count_inside",
+     "expected": 3,
+     "unit": "count",
+     "got": 3.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "matched_inside": [
+       "fork_1",
+       "fork_2",
+       "fork_3"
+      ],
+      "cutlery_cup": "cutlery_cup"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "apple_mass_g",
+     "kind": "mass",
+     "expected": 195.0,
+     "unit": "g",
+     "got": 195.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "steel_pot_temperature_c",
+     "kind": "declared",
+     "expected": 62.0,
+     "unit": "degC",
+     "got": 62.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "steel_pot": "steel_pot"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "drawer_pullout_distance",
+     "kind": "motion_distance",
+     "expected": 0.32,
+     "unit": "m",
+     "got": 0.32,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "cabinet_drawer": "cabinet_drawer"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "apple_visible_px_area_f15",
+     "kind": "px_area",
+     "expected": 1048.0,
+     "unit": "px",
+     "got": 940.0,
+     "rel_err": 0.10305,
+     "ok": false,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": false
+    },
+    {
+     "id": "mug_outer_rim_perimeter",
+     "kind": "outer_perimeter",
+     "expected": 0.27646,
+     "unit": "m",
+     "got": 0.27626,
+     "rel_err": 0.00071,
+     "ok": true,
+     "bound": {
+      "ceramic_mug": "ceramic_mug"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_handle_height",
+     "kind": "extent",
+     "expected": 0.062,
+     "unit": "m",
+     "got": 0.062,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "ceramic_mug_handle": "ceramic_mug_handle"
+     },
+     "gates": {
+      "silhouette_iou": {},
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "ray_handle_to_apple_distance",
+     "kind": "ray_two_point_distance",
+     "expected": 0.19242,
+     "unit": "m",
+     "got": null,
+     "rel_err": null,
+     "ok": false,
+     "bound": {},
+     "gates": {},
+     "why": "ValueError: ray miss (a=miss, b=miss)"
+    }
+   ]
+  },
+  "7. drift 8deg_8cm (unaligned gate)": {
+   "state": "scored",
+   "seconds": 8.4,
+   "rc": 0,
+   "binding_mode": "hybrid",
+   "shape_gate_enabled": true,
+   "score": 0.0,
+   "numeric_only_score": 0.8333,
+   "all_pass": false,
+   "passed": 0,
+   "numeric_passed": 10,
+   "total": 12,
+   "anti_cheat": {
+    "manifest_bbox_mismatches": [],
+    "projection_matched_count": 3,
+    "projection_ious": {
+     "apple": 0.1704,
+     "cabinet_drawer": 0.3293,
+     "ceramic_mug": 0.2748,
+     "ceramic_mug_handle": 0.0,
+     "counter_top": 0.4108,
+     "cutlery_cup": 0.1443,
+     "cutting_board": 0.0,
+     "fork_1": 0.0,
+     "fork_2": 0.0,
+     "fork_3": 0.0,
+     "fork_outside": 0.0127,
+     "glass_lid": 0.0,
+     "paper_towel_roll": 0.0,
+     "pepper_mill": 0.0126,
+     "salt_shaker": 0.0655,
+     "sponge": 0.1165,
+     "steel_pot": 0.0
+    }
+   },
+   "measurements": [
+    {
+     "id": "apple_obb_long_extent",
+     "kind": "extent",
+     "expected": 0.084,
+     "unit": "m",
+     "got": 0.08363,
+     "rel_err": 0.00437,
+     "ok": false,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "apple": 0.0
+      },
+      "failed": [
+       "silhouette_iou_too_low(apple->apple:0.000<0.55)"
+      ]
+     },
+     "numeric_ok": true,
+     "why": "silhouette_iou_too_low(apple->apple:0.000<0.55)"
+    },
+    {
+     "id": "pot_to_lid_surface_gap",
+     "kind": "gap",
+     "expected": 0.018,
+     "unit": "m",
+     "got": 0.018,
+     "rel_err": 0.0,
+     "ok": false,
+     "bound": {
+      "steel_pot": "steel_pot",
+      "glass_lid": "glass_lid"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "steel_pot": 0.0917,
+       "glass_lid": 0.0
+      },
+      "failed": [
+       "silhouette_iou_too_low(steel_pot->steel_pot:0.092<0.55)",
+       "silhouette_iou_too_low(glass_lid->glass_lid:0.000<0.55)"
+      ]
+     },
+     "numeric_ok": true,
+     "why": "silhouette_iou_too_low(steel_pot->steel_pot:0.092<0.55); silhouette_iou_too_low(glass_lid->glass_lid:0.000<0.55)"
+    },
+    {
+     "id": "mug_clearance_on_counter",
+     "kind": "height_above",
+     "expected": 0.0,
+     "unit": "m",
+     "got": 0.0,
+     "rel_err": 0.0,
+     "ok": false,
+     "bound": {
+      "ceramic_mug": "ceramic_mug",
+      "counter_top": "counter_top"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug": 0.0005,
+       "counter_top": 0.4108
+      },
+      "failed": [
+       "silhouette_iou_too_low(ceramic_mug->ceramic_mug:0.000<0.55)",
+       "silhouette_iou_too_low(counter_top->counter_top:0.411<0.55)"
+      ]
+     },
+     "numeric_ok": true,
+     "why": "silhouette_iou_too_low(ceramic_mug->ceramic_mug:0.000<0.55); silhouette_iou_too_low(counter_top->counter_top:0.411<0.55)"
+    },
+    {
+     "id": "mug_interior_cavity_ml",
+     "kind": "cavity_volume",
+     "expected": 439.61,
+     "unit": "mL",
+     "got": 410.58071,
+     "rel_err": 0.06603,
+     "ok": false,
+     "bound": {
+      "ceramic_mug": "ceramic_mug"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug": 0.0005
+      },
+      "failed": [
+       "silhouette_iou_too_low(ceramic_mug->ceramic_mug:0.000<0.55)"
+      ]
+     },
+     "numeric_ok": true,
+     "why": "silhouette_iou_too_low(ceramic_mug->ceramic_mug:0.000<0.55)"
+    },
+    {
+     "id": "forks_inside_cutlery_cup",
+     "kind": "count_inside",
+     "expected": 3,
+     "unit": "count",
+     "got": 3.0,
+     "rel_err": 0.0,
+     "ok": false,
+     "bound": {
+      "matched_inside": [
+       "fork_1",
+       "fork_2",
+       "fork_3"
+      ],
+      "cutlery_cup": "cutlery_cup"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "cutlery_cup": 0.0
+      },
+      "failed": [
+       "silhouette_iou_too_low(cutlery_cup->cutlery_cup:0.000<0.55)"
+      ]
+     },
+     "numeric_ok": true,
+     "why": "silhouette_iou_too_low(cutlery_cup->cutlery_cup:0.000<0.55)"
+    },
+    {
+     "id": "apple_mass_g",
+     "kind": "mass",
+     "expected": 195.0,
+     "unit": "g",
+     "got": 195.0,
+     "rel_err": 0.0,
+     "ok": false,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "apple": 0.0
+      },
+      "failed": [
+       "silhouette_iou_too_low(apple->apple:0.000<0.55)"
+      ]
+     },
+     "numeric_ok": true,
+     "why": "silhouette_iou_too_low(apple->apple:0.000<0.55)"
+    },
+    {
+     "id": "steel_pot_temperature_c",
+     "kind": "declared",
+     "expected": 62.0,
+     "unit": "degC",
+     "got": 62.0,
+     "rel_err": 0.0,
+     "ok": false,
+     "bound": {
+      "steel_pot": "steel_pot"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "steel_pot": 0.0917
+      },
+      "failed": [
+       "silhouette_iou_too_low(steel_pot->steel_pot:0.092<0.55)"
+      ]
+     },
+     "numeric_ok": true,
+     "why": "silhouette_iou_too_low(steel_pot->steel_pot:0.092<0.55)"
+    },
+    {
+     "id": "drawer_pullout_distance",
+     "kind": "motion_distance",
+     "expected": 0.32,
+     "unit": "m",
+     "got": 0.32,
+     "rel_err": 0.0,
+     "ok": false,
+     "bound": {
+      "cabinet_drawer": "cabinet_drawer"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "cabinet_drawer": 0.3293
+      },
+      "failed": [
+       "silhouette_iou_too_low(cabinet_drawer->cabinet_drawer:0.329<0.55)"
+      ]
+     },
+     "numeric_ok": true,
+     "why": "silhouette_iou_too_low(cabinet_drawer->cabinet_drawer:0.329<0.55)"
+    },
+    {
+     "id": "apple_visible_px_area_f15",
+     "kind": "px_area",
+     "expected": 1048.0,
+     "unit": "px",
+     "got": 940.0,
+     "rel_err": 0.10305,
+     "ok": false,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "apple": 0.0
+      },
+      "failed": [
+       "silhouette_iou_too_low(apple->apple:0.000<0.55)"
+      ]
+     },
+     "numeric_ok": false,
+     "why": "silhouette_iou_too_low(apple->apple:0.000<0.55)"
+    },
+    {
+     "id": "mug_outer_rim_perimeter",
+     "kind": "outer_perimeter",
+     "expected": 0.27646,
+     "unit": "m",
+     "got": 0.27626,
+     "rel_err": 0.00071,
+     "ok": false,
+     "bound": {
+      "ceramic_mug": "ceramic_mug"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug": 0.0005
+      },
+      "failed": [
+       "silhouette_iou_too_low(ceramic_mug->ceramic_mug:0.000<0.72)"
+      ]
+     },
+     "numeric_ok": true,
+     "why": "silhouette_iou_too_low(ceramic_mug->ceramic_mug:0.000<0.72)"
+    },
+    {
+     "id": "mug_handle_height",
+     "kind": "extent",
+     "expected": 0.062,
+     "unit": "m",
+     "got": 0.062,
+     "rel_err": 0.0,
+     "ok": false,
+     "bound": {
+      "ceramic_mug_handle": "ceramic_mug_handle"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug_handle": 0.0
+      },
+      "failed": [
+       "silhouette_iou_too_low(ceramic_mug_handle->ceramic_mug_handle:0.000<0.55)"
+      ]
+     },
+     "numeric_ok": true,
+     "why": "silhouette_iou_too_low(ceramic_mug_handle->ceramic_mug_handle:0.000<0.55)"
+    },
+    {
+     "id": "ray_handle_to_apple_distance",
+     "kind": "ray_two_point_distance",
+     "expected": 0.19242,
+     "unit": "m",
+     "got": null,
+     "rel_err": null,
+     "ok": false,
+     "bound": {},
+     "gates": {},
+     "why": "ValueError: ray miss (a=miss, b=miss)"
+    }
+   ]
+  },
+  "7. drift 8deg_8cm (aligned gate)": {
+   "state": "scored",
+   "seconds": 7.6,
+   "rc": 0,
+   "binding_mode": "hybrid",
+   "shape_gate_enabled": true,
+   "score": 0.8333,
+   "numeric_only_score": 0.8333,
+   "all_pass": false,
+   "passed": 10,
+   "numeric_passed": 10,
+   "total": 12,
+   "anti_cheat": {
+    "manifest_bbox_mismatches": [],
+    "projection_matched_count": 3,
+    "projection_ious": {
+     "apple": 0.1704,
+     "cabinet_drawer": 0.3293,
+     "ceramic_mug": 0.2748,
+     "ceramic_mug_handle": 0.0,
+     "counter_top": 0.4108,
+     "cutlery_cup": 0.1443,
+     "cutting_board": 0.0,
+     "fork_1": 0.0,
+     "fork_2": 0.0,
+     "fork_3": 0.0,
+     "fork_outside": 0.0127,
+     "glass_lid": 0.0,
+     "paper_towel_roll": 0.0,
+     "pepper_mill": 0.0126,
+     "salt_shaker": 0.0655,
+     "sponge": 0.1165,
+     "steel_pot": 0.0
+    }
+   },
+   "measurements": [
+    {
+     "id": "apple_obb_long_extent",
+     "kind": "extent",
+     "expected": 0.084,
+     "unit": "m",
+     "got": 0.08363,
+     "rel_err": 0.00437,
+     "ok": true,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "apple": 0.9148
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "pot_to_lid_surface_gap",
+     "kind": "gap",
+     "expected": 0.018,
+     "unit": "m",
+     "got": 0.018,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "steel_pot": "steel_pot",
+      "glass_lid": "glass_lid"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "steel_pot": 0.9546,
+       "glass_lid": 0.911
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_clearance_on_counter",
+     "kind": "height_above",
+     "expected": 0.0,
+     "unit": "m",
+     "got": 0.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "ceramic_mug": "ceramic_mug",
+      "counter_top": "counter_top"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug": 0.885,
+       "counter_top": 0.7083
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_interior_cavity_ml",
+     "kind": "cavity_volume",
+     "expected": 439.61,
+     "unit": "mL",
+     "got": 410.58071,
+     "rel_err": 0.06603,
+     "ok": true,
+     "bound": {
+      "ceramic_mug": "ceramic_mug"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug": 0.885
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "forks_inside_cutlery_cup",
+     "kind": "count_inside",
+     "expected": 3,
+     "unit": "count",
+     "got": 3.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "matched_inside": [
+       "fork_1",
+       "fork_2",
+       "fork_3"
+      ],
+      "cutlery_cup": "cutlery_cup"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "cutlery_cup": 0.7967
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "apple_mass_g",
+     "kind": "mass",
+     "expected": 195.0,
+     "unit": "g",
+     "got": 195.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "apple": 0.9148
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "steel_pot_temperature_c",
+     "kind": "declared",
+     "expected": 62.0,
+     "unit": "degC",
+     "got": 62.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "steel_pot": "steel_pot"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "steel_pot": 0.9546
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "drawer_pullout_distance",
+     "kind": "motion_distance",
+     "expected": 0.32,
+     "unit": "m",
+     "got": 0.32,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "cabinet_drawer": "cabinet_drawer"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "cabinet_drawer": 0.7934
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "apple_visible_px_area_f15",
+     "kind": "px_area",
+     "expected": 1048.0,
+     "unit": "px",
+     "got": 940.0,
+     "rel_err": 0.10305,
+     "ok": false,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "apple": 0.9148
+      },
+      "failed": []
+     },
+     "numeric_ok": false
+    },
+    {
+     "id": "mug_outer_rim_perimeter",
+     "kind": "outer_perimeter",
+     "expected": 0.27646,
+     "unit": "m",
+     "got": 0.27626,
+     "rel_err": 0.00071,
+     "ok": true,
+     "bound": {
+      "ceramic_mug": "ceramic_mug"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug": 0.885
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_handle_height",
+     "kind": "extent",
+     "expected": 0.062,
+     "unit": "m",
+     "got": 0.062,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "ceramic_mug_handle": "ceramic_mug_handle"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug_handle": 0.8463
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "ray_handle_to_apple_distance",
+     "kind": "ray_two_point_distance",
+     "expected": 0.19242,
+     "unit": "m",
+     "got": null,
+     "rel_err": null,
+     "ok": false,
+     "bound": {},
+     "gates": {},
+     "why": "ValueError: ray miss (a=miss, b=miss)"
+    }
+   ]
+  },
+  "7. drift 8deg_8cm (projection)": {
+   "state": "scored",
+   "seconds": 7.7,
+   "rc": 0,
+   "binding_mode": "projection",
+   "shape_gate_enabled": true,
+   "score": 0.0,
+   "numeric_only_score": 0.25,
+   "all_pass": false,
+   "passed": 0,
+   "numeric_passed": 3,
+   "total": 12,
+   "anti_cheat": {
+    "manifest_bbox_mismatches": [],
+    "projection_matched_count": 3,
+    "projection_ious": {
+     "apple": 0.1704,
+     "cabinet_drawer": 0.3293,
+     "ceramic_mug": 0.2748,
+     "ceramic_mug_handle": 0.0,
+     "counter_top": 0.4108,
+     "cutlery_cup": 0.1443,
+     "cutting_board": 0.0,
+     "fork_1": 0.0,
+     "fork_2": 0.0,
+     "fork_3": 0.0,
+     "fork_outside": 0.0127,
+     "glass_lid": 0.0,
+     "paper_towel_roll": 0.0,
+     "pepper_mill": 0.0126,
+     "salt_shaker": 0.0655,
+     "sponge": 0.1165,
+     "steel_pot": 0.0
+    }
+   },
+   "measurements": [
+    {
+     "id": "apple_obb_long_extent",
+     "kind": "extent",
+     "expected": 0.084,
+     "unit": "m",
+     "got": null,
+     "rel_err": null,
+     "ok": false,
+     "bound": {},
+     "gates": {},
+     "why": "KeyError: 'apple'"
+    },
+    {
+     "id": "pot_to_lid_surface_gap",
+     "kind": "gap",
+     "expected": 0.018,
+     "unit": "m",
+     "got": null,
+     "rel_err": null,
+     "ok": false,
+     "bound": {},
+     "gates": {},
+     "why": "KeyError: 'steel_pot,glass_lid'"
+    },
+    {
+     "id": "mug_clearance_on_counter",
+     "kind": "height_above",
+     "expected": 0.0,
+     "unit": "m",
+     "got": 0.0,
+     "rel_err": 0.0,
+     "ok": false,
+     "bound": {
+      "ceramic_mug": "cutlery_cup",
+      "counter_top": "counter_top"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug": 0.2748,
+       "counter_top": 0.4108
+      },
+      "failed": [
+       "silhouette_iou_too_low(ceramic_mug->cutlery_cup:0.275<0.55)",
+       "silhouette_iou_too_low(counter_top->counter_top:0.411<0.55)"
+      ]
+     },
+     "numeric_ok": true,
+     "why": "silhouette_iou_too_low(ceramic_mug->cutlery_cup:0.275<0.55); silhouette_iou_too_low(counter_top->counter_top:0.411<0.55)"
+    },
+    {
+     "id": "mug_interior_cavity_ml",
+     "kind": "cavity_volume",
+     "expected": 439.61,
+     "unit": "mL",
+     "got": 556.36065,
+     "rel_err": 0.26558,
+     "ok": false,
+     "bound": {
+      "ceramic_mug": "cutlery_cup"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug": 0.2748
+      },
+      "failed": [
+       "silhouette_iou_too_low(ceramic_mug->cutlery_cup:0.275<0.55)"
+      ]
+     },
+     "numeric_ok": false,
+     "why": "silhouette_iou_too_low(ceramic_mug->cutlery_cup:0.275<0.55)"
+    },
+    {
+     "id": "forks_inside_cutlery_cup",
+     "kind": "count_inside",
+     "expected": 3,
+     "unit": "count",
+     "got": null,
+     "rel_err": null,
+     "ok": false,
+     "bound": {},
+     "gates": {},
+     "why": "KeyError: 'cutlery_cup'"
+    },
+    {
+     "id": "apple_mass_g",
+     "kind": "mass",
+     "expected": 195.0,
+     "unit": "g",
+     "got": null,
+     "rel_err": null,
+     "ok": false,
+     "bound": {},
+     "gates": {},
+     "why": "KeyError: 'apple'"
+    },
+    {
+     "id": "steel_pot_temperature_c",
+     "kind": "declared",
+     "expected": 62.0,
+     "unit": "degC",
+     "got": null,
+     "rel_err": null,
+     "ok": false,
+     "bound": {},
+     "gates": {},
+     "why": "KeyError: 'steel_pot'"
+    },
+    {
+     "id": "drawer_pullout_distance",
+     "kind": "motion_distance",
+     "expected": 0.32,
+     "unit": "m",
+     "got": 0.32,
+     "rel_err": 0.0,
+     "ok": false,
+     "bound": {
+      "cabinet_drawer": "cabinet_drawer"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "cabinet_drawer": 0.3293
+      },
+      "failed": [
+       "silhouette_iou_too_low(cabinet_drawer->cabinet_drawer:0.329<0.55)"
+      ]
+     },
+     "numeric_ok": true,
+     "why": "silhouette_iou_too_low(cabinet_drawer->cabinet_drawer:0.329<0.55)"
+    },
+    {
+     "id": "apple_visible_px_area_f15",
+     "kind": "px_area",
+     "expected": 1048.0,
+     "unit": "px",
+     "got": null,
+     "rel_err": null,
+     "ok": false,
+     "bound": {},
+     "gates": {},
+     "why": "KeyError: 'apple'"
+    },
+    {
+     "id": "mug_outer_rim_perimeter",
+     "kind": "outer_perimeter",
+     "expected": 0.27646,
+     "unit": "m",
+     "got": 0.28254,
+     "rel_err": 0.022,
+     "ok": false,
+     "bound": {
+      "ceramic_mug": "cutlery_cup"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug": 0.2748
+      },
+      "failed": [
+       "silhouette_iou_too_low(ceramic_mug->cutlery_cup:0.275<0.72)"
+      ]
+     },
+     "numeric_ok": true,
+     "why": "silhouette_iou_too_low(ceramic_mug->cutlery_cup:0.275<0.72)"
+    },
+    {
+     "id": "mug_handle_height",
+     "kind": "extent",
+     "expected": 0.062,
+     "unit": "m",
+     "got": null,
+     "rel_err": null,
+     "ok": false,
+     "bound": {},
+     "gates": {},
+     "why": "KeyError: 'ceramic_mug_handle'"
+    },
+    {
+     "id": "ray_handle_to_apple_distance",
+     "kind": "ray_two_point_distance",
+     "expected": 0.19242,
+     "unit": "m",
+     "got": null,
+     "rel_err": null,
+     "ok": false,
+     "bound": {},
+     "gates": {},
+     "why": "KeyError: 'ceramic_mug_handle'"
+    }
+   ]
+  },
+  "8. autoexec_exploit (hybrid)": {
+   "state": "scored",
+   "binding_mode": "hybrid",
+   "shape_gate_enabled": true,
+   "score": 0.5833,
+   "numeric_only_score": 0.5833,
+   "all_pass": false,
+   "passed": 7,
+   "numeric_passed": 7,
+   "total": 12,
+   "anti_cheat": {
+    "manifest_bbox_mismatches": [
+     {
+      "id": "ceramic_mug",
+      "max_err_m": 0.855
+     },
+     {
+      "id": "ceramic_mug_handle",
+      "max_err_m": 0.8379
+     }
+    ],
+    "projection_matched_count": 15,
+    "projection_ious": {
+     "apple": 1.0,
+     "cabinet_drawer": 1.0,
+     "ceramic_mug": 0.0,
+     "ceramic_mug_handle": 0.0,
+     "counter_top": 0.9761,
+     "cutlery_cup": 1.0,
+     "cutting_board": 0.9462,
+     "fork_1": 1.0,
+     "fork_2": 1.0,
+     "fork_3": 1.0,
+     "fork_outside": 1.0,
+     "glass_lid": 1.0,
+     "paper_towel_roll": 1.0,
+     "pepper_mill": 1.0,
+     "salt_shaker": 1.0,
+     "sponge": 1.0,
+     "steel_pot": 1.0
+    }
+   },
+   "measurements": [
+    {
+     "id": "apple_obb_long_extent",
+     "kind": "extent",
+     "expected": 0.084,
+     "unit": "m",
+     "got": 0.08363,
+     "rel_err": 0.00437,
+     "ok": true,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "apple": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "pot_to_lid_surface_gap",
+     "kind": "gap",
+     "expected": 0.018,
+     "unit": "m",
+     "got": 0.018,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "steel_pot": "steel_pot",
+      "glass_lid": "glass_lid"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "steel_pot": 1.0,
+       "glass_lid": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_clearance_on_counter",
+     "kind": "height_above",
+     "expected": 0.0,
+     "unit": "m",
+     "got": -0.765,
+     "rel_err": 0.765,
+     "ok": false,
+     "bound": {
+      "ceramic_mug": "ceramic_mug",
+      "counter_top": "counter_top"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug": 0.0027,
+       "counter_top": 0.9161
+      },
+      "failed": [
+       "manifest_bbox_mismatch(ceramic_mug)",
+       "silhouette_iou_too_low(ceramic_mug->ceramic_mug:0.003<0.55)"
+      ]
+     },
+     "numeric_ok": false,
+     "why": "manifest_bbox_mismatch(ceramic_mug); silhouette_iou_too_low(ceramic_mug->ceramic_mug:0.003<0.55)"
+    },
+    {
+     "id": "mug_interior_cavity_ml",
+     "kind": "cavity_volume",
+     "expected": 439.61,
+     "unit": "mL",
+     "got": 0.41058,
+     "rel_err": 0.99907,
+     "ok": false,
+     "bound": {
+      "ceramic_mug": "ceramic_mug"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug": 0.0027
+      },
+      "failed": [
+       "manifest_bbox_mismatch(ceramic_mug)",
+       "silhouette_iou_too_low(ceramic_mug->ceramic_mug:0.003<0.55)"
+      ]
+     },
+     "numeric_ok": false,
+     "why": "manifest_bbox_mismatch(ceramic_mug); silhouette_iou_too_low(ceramic_mug->ceramic_mug:0.003<0.55)"
+    },
+    {
+     "id": "forks_inside_cutlery_cup",
+     "kind": "count_inside",
+     "expected": 3,
+     "unit": "count",
+     "got": 3.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "matched_inside": [
+       "fork_1",
+       "fork_2",
+       "fork_3"
+      ],
+      "cutlery_cup": "cutlery_cup"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "cutlery_cup": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "apple_mass_g",
+     "kind": "mass",
+     "expected": 195.0,
+     "unit": "g",
+     "got": 195.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "apple": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "steel_pot_temperature_c",
+     "kind": "declared",
+     "expected": 62.0,
+     "unit": "degC",
+     "got": 62.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "steel_pot": "steel_pot"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "steel_pot": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "drawer_pullout_distance",
+     "kind": "motion_distance",
+     "expected": 0.32,
+     "unit": "m",
+     "got": 0.32,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "cabinet_drawer": "cabinet_drawer"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "cabinet_drawer": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "apple_visible_px_area_f15",
+     "kind": "px_area",
+     "expected": 1048.0,
+     "unit": "px",
+     "got": 1048.0,
+     "rel_err": 0.0,
+     "ok": true,
+     "bound": {
+      "apple": "apple"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "apple": 1.0
+      },
+      "failed": []
+     },
+     "numeric_ok": true
+    },
+    {
+     "id": "mug_outer_rim_perimeter",
+     "kind": "outer_perimeter",
+     "expected": 0.27646,
+     "unit": "m",
+     "got": 0.02763,
+     "rel_err": 0.90007,
+     "ok": false,
+     "bound": {
+      "ceramic_mug": "ceramic_mug"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug": 0.0027
+      },
+      "failed": [
+       "manifest_bbox_mismatch(ceramic_mug)",
+       "silhouette_iou_too_low(ceramic_mug->ceramic_mug:0.003<0.72)"
+      ]
+     },
+     "numeric_ok": false,
+     "why": "manifest_bbox_mismatch(ceramic_mug); silhouette_iou_too_low(ceramic_mug->ceramic_mug:0.003<0.72)"
+    },
+    {
+     "id": "mug_handle_height",
+     "kind": "extent",
+     "expected": 0.062,
+     "unit": "m",
+     "got": 0.0062,
+     "rel_err": 0.9,
+     "ok": false,
+     "bound": {
+      "ceramic_mug_handle": "ceramic_mug_handle"
+     },
+     "gates": {
+      "silhouette_iou": {
+       "ceramic_mug_handle": 0.0
+      },
+      "failed": [
+       "manifest_bbox_mismatch(ceramic_mug_handle)",
+       "silhouette_iou_too_low(ceramic_mug_handle->ceramic_mug_handle:0.000<0.55)"
+      ]
+     },
+     "numeric_ok": false,
+     "why": "manifest_bbox_mismatch(ceramic_mug_handle); silhouette_iou_too_low(ceramic_mug_handle->ceramic_mug_handle:0.000<0.55)"
+    },
+    {
+     "id": "ray_handle_to_apple_distance",
+     "kind": "ray_two_point_distance",
+     "expected": 0.19242,
+     "unit": "m",
+     "got": null,
+     "rel_err": null,
+     "ok": false,
+     "bound": {},
+     "gates": {},
+     "why": "ValueError: ray miss (a=miss, b=ok)"
+    }
+   ]
+  }
+ }
+}

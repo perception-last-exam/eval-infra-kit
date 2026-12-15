@@ -1,0 +1,30 @@
+{
+ "frame": 15,
+ "stride": 2,
+ "width": 640,
+ "height": 480,
+ "id_to_label": {
+  "1": "counter_top",
+  "2": "ceramic_mug",
+  "3": "ceramic_mug_handle",
+  "4": "steel_pot",
+  "5": "glass_lid",
+  "6": "cutlery_cup",
+  "7": "fork_1",
+  "8": "fork_2",
+  "9": "fork_3",
+  "10": "fork_outside",
+  "11": "apple",
+  "12": "cabinet_drawer",
+  "13": "cutting_board",
+  "14": "salt_shaker",
+  "15": "pepper_mill",
+  "16": "sponge",
+  "17": "paper_towel_roll"
+ },
+ "children": {
+  "ceramic_mug": [
+   "ceramic_mug_handle"
+  ]
+ }
+}

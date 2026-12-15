@@ -1,0 +1,125 @@
+{
+ "scene_id": "det-kitchen",
+ "binding_mode": "hybrid",
+ "tolerance_rel": 0.1,
+ "tolerance_abs": 0.005,
+ "min_silhouette_iou": 0.55,
+ "min_projection_iou": 0.25,
+ "measurements": [
+  {
+   "id": "apple_obb_long_extent",
+   "kind": "extent",
+   "object": "apple",
+   "obb_axis": "long",
+   "expected": 0.084,
+   "unit": "m",
+   "require_watertight": true
+  },
+  {
+   "id": "pot_to_lid_surface_gap",
+   "kind": "gap",
+   "a": "steel_pot",
+   "b": "glass_lid",
+   "expected": 0.018,
+   "unit": "m",
+   "tolerance_abs": 0.003
+  },
+  {
+   "id": "mug_clearance_on_counter",
+   "kind": "height_above",
+   "object": "ceramic_mug",
+   "below": "counter_top",
+   "expected": 0.0,
+   "unit": "m",
+   "tolerance_abs": 0.005
+  },
+  {
+   "id": "mug_interior_cavity_ml",
+   "kind": "cavity_volume",
+   "object": "ceramic_mug",
+   "expected": 439.61,
+   "unit": "mL",
+   "scale": 1000000.0,
+   "grid_n": 76,
+   "require_watertight": true
+  },
+  {
+   "id": "forks_inside_cutlery_cup",
+   "kind": "count_inside",
+   "class": "fork",
+   "container": "cutlery_cup",
+   "expected": 3,
+   "unit": "count"
+  },
+  {
+   "id": "apple_mass_g",
+   "kind": "mass",
+   "object": "apple",
+   "scale": 1000.0,
+   "expected": 195.0,
+   "unit": "g"
+  },
+  {
+   "id": "steel_pot_temperature_c",
+   "kind": "declared",
+   "object": "steel_pot",
+   "property": "temperature_c",
+   "expected": 62.0,
+   "unit": "degC"
+  },
+  {
+   "id": "drawer_pullout_distance",
+   "kind": "motion_distance",
+   "object": "cabinet_drawer",
+   "frame_start": 0,
+   "frame_end": 15,
+   "expected": 0.32,
+   "unit": "m"
+  },
+  {
+   "id": "apple_visible_px_area_f15",
+   "kind": "px_area",
+   "object": "apple",
+   "frame": 15,
+   "expected": 1048.0,
+   "unit": "px"
+  },
+  {
+   "id": "mug_outer_rim_perimeter",
+   "kind": "outer_perimeter",
+   "object": "ceramic_mug",
+   "z_frac": 0.88,
+   "expected": 0.27646,
+   "unit": "m",
+   "require_watertight": true,
+   "min_silhouette_iou": 0.72
+  },
+  {
+   "id": "mug_handle_height",
+   "kind": "extent",
+   "object": "ceramic_mug_handle",
+   "axis": 2,
+   "expected": 0.062,
+   "unit": "m",
+   "require_watertight": true
+  },
+  {
+   "id": "ray_handle_to_apple_distance",
+   "kind": "ray_two_point_distance",
+   "object_a": "ceramic_mug_handle",
+   "object_b": "apple",
+   "frame": 0,
+   "click_a": [
+    271.0,
+    249.0
+   ],
+   "click_b": [
+    347.0,
+    265.0
+   ],
+   "ray_search_radius_px": 10,
+   "expected": 0.19242,
+   "unit": "m"
+  }
+ ]
+}

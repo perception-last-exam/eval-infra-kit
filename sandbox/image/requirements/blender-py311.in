@@ -1,0 +1,14 @@
+# Preinstalled for Blender 4.5.3's own Python 3.11 (into /opt/r2s-pkgs/blender-py311, put on Blender's path by a
+# .pth file), compiled to blender-py311.lock with numpy held at the version Blender ships (1.26.4; Blender's own
+# copy is never replaced). The geometry libraries runs used inside Blender scripts, so a build script can use them
+# without a second interpreter.
+scipy
+trimesh
+rtree
+networkx
+manifold3d
+shapely
+mapbox-earcut
+cadquery
+# build123d is not here: the newest one that resolves with numpy 1.26.4 (0.7.0) fails at import with the OpenCascade
+# build those pins allow (cadquery-ocp 7.7.2: "No module named 'OCP.collections'"). It is in the system Python.

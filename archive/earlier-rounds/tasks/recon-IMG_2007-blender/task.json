@@ -1,0 +1,75 @@
+{
+ "id": "recon-IMG_2007-blender",
+ "instruction": "instruction.md",
+ "input_dir": "input",
+ "stage": [
+  "input.mp4"
+ ],
+ "outputs": [
+  "output"
+ ],
+ "gpu": true,
+ "network": {
+  "profile": "installs",
+  "extra_hosts": []
+ },
+ "limits": {
+  "wall_clock_s": 21600,
+  "disk_mb": 40000,
+  "memory_mb": 64000,
+  "cpus": 16,
+  "pids": 8192
+ },
+ "verifier": {
+  "dir": "verifier",
+  "gt_dir": "gt",
+  "cmd": [
+   "bash",
+   "/verifier/run.sh"
+  ],
+  "timeout_s": 2400,
+  "gpu": false,
+  "memory_mb": 32000,
+  "cpus": 8,
+  "needs_task_input": true
+ },
+ "source": {
+  "scene": "IMG_2007",
+  "variant": "blender",
+  "baseline_round": "round2i",
+  "prompt_sha256": "c801bd3e72188cbf084b00dbb5aa69f839f10b5059a7218d347d9ef6e7d47889",
+  "input": {
+   "width": 1080,
+   "height": 1920,
+   "fps": 30,
+   "n_frames": 1087,
+   "hdr_tonemapped": true
+  },
+  "bound": "the kitchen countertop and sink, everything on top of the countertop and inside the sink, and all the surrounding walls and surfaces",
+  "base_prompt_sha256": "131f68487a3143beadce582dd002cac5ff13e1b3e4a991ae20bf28e31c7af0c0",
+  "prompt_changes": [
+   "pretrained models removed from the Vision line (Bryan, 2026-12-12: no model downloads)",
+   "Internet rule: \"Do not download pretrained models or model weights.\" (Bryan, 2026-12-12)",
+   "Software section lists exactly what r2s-base 0.3 preinstalls (Bryan, 2026-12-13)"
+  ]
+ },
+ "required": [
+  {
+   "name": "the scene file",
+   "glob": "output/*.blend"
+  },
+  {
+   "name": "manifest.json",
+   "glob": "output/manifest.json"
+  },
+  {
+   "name": "camera.json",
+   "glob": "output/camera.json"
+  },
+  {
+   "name": "render.mp4",
+   "glob": "output/render.mp4"
+  }
+ ],
+ "incomplete_nudges": 2
+}

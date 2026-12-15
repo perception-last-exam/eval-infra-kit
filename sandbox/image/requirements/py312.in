@@ -1,0 +1,49 @@
+# Preinstalled in the system Python 3.12 of r2s-base (Apptainer and Docker), compiled to py312.lock.
+# Chosen from what the reconstruction runs installed themselves (36 batch runs, Dec 2026: a package is in if at
+# least 5 runs installed it), plus the CAD kernels (so CAD is as available as the mesh tools) and the formats the
+# task needs. No packages for pretrained models (no model downloads, Bryan 2026-12-12).
+# Change only on purpose, together with the image version; agents may still install other versions themselves.
+numpy
+scipy
+pillow
+opencv-python-headless
+pycolmap
+trimesh
+rtree
+networkx
+matplotlib
+scikit-image
+scikit-learn
+open3d
+manifold3d
+shapely
+mapbox-earcut
+embreex
+threadpoolctl
+imageio
+imageio-ffmpeg
+av
+tqdm
+einops
+kornia
+pymeshlab
+usd-core
+cadquery
+build123d
+# Also named in the prompt (Bryan, 2026-12-13: the prompt lists exactly what is preinstalled): viewers and
+# renderers outside Blender, physics, mesh formats, repair and collision checks.
+pyvista
+pyrender
+# OpenGL rendering outside Blender, without a window (EGL): imported by the final code of 11 GPT runs (Dec 2026).
+moderngl
+mitsuba
+pybullet
+mujoco
+meshio
+pymeshfix
+python-fcl
+# One PyTorch build for the drivers we run on: the H100 server's driver 560 supports CUDA <= 12.6, and the
+# PyPI wheels of torch 2.7 are built for CUDA 12.6 (2.8 and later need 12.8). Runs that installed torch
+# themselves went through 2-4 versions before one worked (11 of 15).
+torch==2.7.1
+torchvision==0.22.1

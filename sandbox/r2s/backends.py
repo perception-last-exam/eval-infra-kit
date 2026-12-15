@@ -1,6 +1,6 @@
 """Container back ends. A back end turns a ContainerSpec into a running container and can stop it.
 
-Both are tested (Apptainer 1.5.4; Docker 25.0.3) against the same suite. See DOCKER_HANDOFF.md for the differences.
+Both are tested (Apptainer 1.5.4; Docker 25.0.3) against the same suite. See ALIGNMENT.md for the differences.
 """
 import hashlib
 import os
@@ -76,6 +76,10 @@ class Backend:
     def image_digest(self, image):
         raise NotImplementedError
 
+    def read_file(self, image, path):
+        """The bytes of one file inside the image (e.g. its package locks), or None. Runs only `cat`, no network."""
+        return None
+
     def argv_env(self, spec):
         """Return (argv, environment for the launcher process)."""
         raise NotImplementedError
@@ -127,6 +131,14 @@ class ApptainerBackend(Backend):
         v = subprocess.run([self.exe, "--version"], capture_output=True, text=True).stdout.strip()
         return True, v
 
+    def read_file(self, image, path):
+        try:
+            r = subprocess.run([self.exe, "exec", "--containall", "--net", "--network", "none", image, "cat", path],
+                               capture_output=True, timeout=120)
+        except (OSError, subprocess.TimeoutExpired):
+            return None
+        return r.stdout if r.returncode == 0 else None
+
     def image_digest(self, image):
         p = Path(image)
         if p.is_dir():   # sandbox directory: use the digest of the .sif it was unpacked from
@@ -166,6 +178,9 @@ class ApptainerBackend(Backend):
                                                            "DBUS_SESSION_BUS_ADDRESS", "APPTAINER_CACHEDIR", "APPTAINER_TMPDIR")}
         inner = dict(spec.env)
         inner["R2S_TRIAL"] = spec.name
+        # Apptainer passes the host's /etc/localtime through; Docker containers run on UTC. Use UTC here too,
+        # so an agent sees the same clock on both back ends (ALIGNMENT.md item 14).
+        inner.setdefault("TZ", "UTC")
         if spec.gpu != "":
             inner["CUDA_VISIBLE_DEVICES"] = spec.gpu
             inner["R2S_GPU"] = spec.gpu                 # the host GPU index, same name on every back end
@@ -179,7 +194,7 @@ SECCOMP_NESTED = Path(__file__).resolve().parent.parent / "image" / "seccomp-nes
 
 
 class DockerBackend(Backend):
-    """Same contract as ApptainerBackend. Tested on Docker 25.0.3 (rootful); see DOCKER_HANDOFF.md."""
+    """Same contract as ApptainerBackend. Tested on Docker 25.0.3 (rootful); see ALIGNMENT.md."""
     name = "docker"
 
     def __init__(self, exe="docker"):
@@ -194,6 +209,16 @@ class DockerBackend(Backend):
             return False, f"{self.exe} not found"
         r = subprocess.run([self.exe, "version", "--format", "{{.Server.Version}}"], capture_output=True, text=True)
         return r.returncode == 0, (r.stdout or r.stderr).strip()
+
+    def read_file(self, image, path):
+        try:
+            r = subprocess.run([self.exe, "run", "--rm", "--network", "none", "--user", f"{os.getuid()}:{os.getgid()}",
+                                "--read-only", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
+                                "--entrypoint", "cat", image, path],
+                               capture_output=True, timeout=120)
+        except (OSError, subprocess.TimeoutExpired):
+            return None
+        return r.stdout if r.returncode == 0 else None
 
     def image_digest(self, image):
         r = subprocess.run([self.exe, "image", "inspect", "--format", "{{.Id}}", image], capture_output=True, text=True)
@@ -258,8 +283,13 @@ class DockerBackend(Backend):
 
     def reap(self, spec):
         # Killing the `docker run` client does not stop the container: the daemon keeps it. Remove by name.
-        r = subprocess.run([self.exe, "rm", "-f", spec.name], capture_output=True, text=True)
-        return [spec.name] if r.returncode == 0 and r.stdout.strip() else []
+        # The verifier (<tag>-v) and probe (<tag>-p) containers share the trial's tag; remove them too.
+        left = []
+        for name in (spec.name, spec.name + "-v", spec.name + "-p"):
+            r = subprocess.run([self.exe, "rm", "-f", name], capture_output=True, text=True)
+            if r.returncode == 0 and r.stdout.strip():
+                left.append(name)
+        return left
 
 
 def get_backend(name):

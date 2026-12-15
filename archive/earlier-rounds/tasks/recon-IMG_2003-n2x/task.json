@@ -1,0 +1,81 @@
+{
+ "id": "recon-IMG_2003-n2x",
+ "instruction": "instruction.md",
+ "input_dir": "input",
+ "stage": [
+  "input.mp4"
+ ],
+ "outputs": [
+  "output"
+ ],
+ "gpu": true,
+ "network": {
+  "profile": "installs",
+  "extra_hosts": []
+ },
+ "limits": {
+  "wall_clock_s": 21600,
+  "disk_mb": 40000,
+  "memory_mb": 64000,
+  "cpus": 16,
+  "pids": 8192
+ },
+ "verifier": {
+  "dir": "verifier",
+  "gt_dir": "gt",
+  "cmd": [
+   "bash",
+   "/verifier/run.sh"
+  ],
+  "timeout_s": 2400,
+  "gpu": false,
+  "memory_mb": 32000,
+  "cpus": 8,
+  "needs_task_input": true
+ },
+ "source": {
+  "scene": "IMG_2003",
+  "variant": "blender",
+  "baseline_round": "round2i",
+  "prompt_sha256": "0fb14962556488c066625176631da9efb2dd00cef80d3efc743498c24e688810",
+  "input": {
+   "width": 1080,
+   "height": 1920,
+   "fps": 30.0,
+   "n_frames": 1800,
+   "hdr_tonemapped": true
+  },
+  "bound": "the kitchen countertop and stove, everything on top of them, and all the surrounding walls and surfaces",
+  "name_list": {
+   "file": "/local1/bryanzhou008/3d/namelist/lists/IMG_2003.x20a.json",
+   "n_names": 102,
+   "order_rule": true,
+   "base_prompt_sha256": "f96ff42c09c77d4ac9f44440a8c353645aaa32cff5c5031c2e9f9e1948d6e6c7"
+  },
+  "base_prompt_sha256": "0973fc52cfdb5e38f8b003fbd526ec788652a6f323ea4627e449c7f667396499",
+  "prompt_changes": [
+   "pretrained models removed from the Vision line (Bryan, 2026-12-12: no model downloads)",
+   "Internet rule: \"Do not download pretrained models or model weights.\" (Bryan, 2026-12-12)",
+   "Software section lists exactly what r2s-base 0.3 preinstalls (Bryan, 2026-12-13)"
+  ]
+ },
+ "required": [
+  {
+   "name": "the scene file",
+   "glob": "output/*.blend"
+  },
+  {
+   "name": "manifest.json",
+   "glob": "output/manifest.json"
+  },
+  {
+   "name": "camera.json",
+   "glob": "output/camera.json"
+  },
+  {
+   "name": "render.mp4",
+   "glob": "output/render.mp4"
+  }
+ ],
+ "incomplete_nudges": 2
+}

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Builds image/gpu-cache: Blender's compiled GPU kernels for THIS machine's GPU model and driver.
 # Without it, the first CUDA render in every trial spends about 4.5 minutes compiling (measured on an H100).
-# Usage: tests/warm_gpu_cache_docker.sh [gpu-index]    (Docker version of tests/warm_gpu_cache.sh; image r2s-base:0.1 or $R2S_IMAGE)
+# Usage: tests/warm_gpu_cache_docker.sh [gpu-index]    (Docker version of tests/warm_gpu_cache.sh; image r2s-base:0.2 or $R2S_IMAGE)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 GPU="${1:-0}"; T="$(mktemp -d "$PWD/jobs/_warm.XXXX")"; mkdir -p "$T/home" "$T/work" "$T/tmp"
@@ -15,7 +15,7 @@ s = bpy.context.scene; s.render.engine = "CYCLES"; s.cycles.device = "GPU"; s.cy
 s.render.resolution_x = 96; s.render.resolution_y = 64; s.render.filepath = f"/work/{kind}.png"
 bpy.ops.render.render(write_still=True)
 PY
-IMAGE="${R2S_IMAGE:-r2s-base:0.1}"
+IMAGE="${R2S_IMAGE:-r2s-base:0.2}"
 for kind in CUDA OPTIX; do
   docker run --rm --user "$(id -u):$(id -g)" --read-only --cap-drop ALL --security-opt no-new-privileges --network none \
     --gpus "device=$GPU" -e HOME=/home/agent -e CUDA_CACHE_PATH=/home/agent/.nv/ComputeCache -e CUDA_CACHE_MAXSIZE=2147483648 \

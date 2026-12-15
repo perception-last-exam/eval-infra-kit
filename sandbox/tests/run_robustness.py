@@ -15,7 +15,20 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from r2s.backends import pids_with_tag  # noqa: E402
+from r2s.backends import pids_with_tag as _pids_with_tag  # noqa: E402
+from r2s.trial import trial_tag  # noqa: E402
+
+# The 5-minute GPU quiet period (cli.QUIET_S) is for real runs on a shared server; the GPU tests hand cards
+# between their own trials and would exceed their timeouts. Only the tests shorten it (ALIGNMENT.md item 16).
+os.environ.setdefault("R2S_GPU_QUIET_S", "20")
+
+
+def empty_gpus():
+    """GPUs nobody is using now, by the same memory threshold as cli.EMPTY_MB, leaving out R2S_SKIP_GPUS like the
+    runner does (on a shared server the tests may be given one card only)."""
+    skip = set(filter(None, os.environ.get("R2S_SKIP_GPUS", "").split(",")))
+    out = subprocess.run(["nvidia-smi", "--query-gpu=index,memory.used", "--format=csv,noheader,nounits"], capture_output=True, text=True).stdout
+    return [i.strip() for i, m in (line.split(",") for line in out.strip().splitlines()) if int(m) <= 500 and i.strip() not in skip]
 
 PY = sys.executable
 BACKEND = os.environ.get("R2S_BACKEND", "apptainer")
@@ -24,12 +37,18 @@ JOBS = ROOT / "jobs"
 TMP_TASKS = JOBS / JOB / "_tasks"
 
 
-def run_cmd(script, trial, cfg=None, gpu="", task="tasks/_probe", agent_cfg=None, wait=True):
+def pids_with_tag(trial):
+    """Processes of one of this job's trials. 'x-v' means the verifier container of trial x."""
+    base, suffix = (trial[:-2], "-v") if trial.endswith("-v") else (trial, "")
+    return _pids_with_tag(trial_tag(JOBS / JOB / base) + suffix)
+
+
+def run_cmd(script, trial, cfg=None, gpu="", task="tests/tasks/_probe", agent_cfg=None, wait=True, job=None):
     a = {"script": script, "probes_dir": str(ROOT / "tests" / "probes")}
     a.update(agent_cfg or {})
     c = {"watch_interval_s": 2}
     c.update(cfg or {})
-    argv = [PY, "-m", "r2s", "run", "--task", str(task), "--agent", "fake", "--agent-cfg", json.dumps(a), "--job", JOB,
+    argv = [PY, "-m", "r2s", "run", "--task", str(task), "--agent", "fake", "--agent-cfg", json.dumps(a), "--job", job or JOB,
             "--trial", trial, "--gpu", gpu, "--cfg", json.dumps(c), "--quiet"]
     if wait:
         r = subprocess.run(argv, cwd=ROOT, capture_output=True, text=True)
@@ -61,7 +80,7 @@ def heartbeat_alive(trial, wait=2.5):
 
 def variant_task(name, edit):
     dst = TMP_TASKS / name
-    shutil.copytree(ROOT / "tasks" / "_probe", dst)
+    shutil.copytree(ROOT / "tests" / "tasks" / "_probe", dst)
     t = json.loads((dst / "task.json").read_text())
     edit(t, dst)
     (dst / "task.json").write_text(json.dumps(t, indent=1))
@@ -228,14 +247,17 @@ def t_double_runner():
 
 
 def t_parallel():
-    n = 4
+    free = empty_gpus()
+    n = min(4, len(free))
+    if n < 2:                                   # a test that cannot run is a failed test; say why
+        return False, {"could_not_run": f"needs at least 2 empty GPUs, found {len(free)}"}
     procs = [run_cmd("gpu_id.sh", f"par{i}", gpu="auto", wait=False) for i in range(n)]
     for p in procs:
         p.wait(timeout=600)
     rows = [row(f"par{i}") for i in range(n)]
     gpus = [r and r["gpu"] for r in rows]
     seen = [json.loads((tdir(f"par{i}") / "work/output/probe.json").read_text()) for i in range(n) if (tdir(f"par{i}") / "work/output/probe.json").exists()]
-    own = all(s["trial"] == f"par{i}" and s["others_visible"] == [] for i, s in enumerate(seen))
+    own = all(s["trial"].startswith(f"par{i}-") and s["others_visible"] == [] for i, s in enumerate(seen))
     ok = (all(r and r["score"] == 1.0 for r in rows) and len(set(gpus)) == n and "" not in gpus and len(seen) == n and own
           and [s["r2s_gpu"] for s in seen] == gpus
           and ([s["cvd"] for s in seen] == gpus if BACKEND == "apptainer" else all(s["gpus_seen"] == 1 for s in seen)))
@@ -281,8 +303,17 @@ def t_input_integrity():
         (d / "input.sha256").write_text("0" * 64 + "  input/public.json\n")
     task = variant_task("tampered", tamper)
     r = run_cmd("ok.sh", "tampered", task=task)
-    refused = r.returncode != 0 and "does not match" in (r.stderr + r.stdout) and not row("tampered")
-    return refused, {"refused_to_start": refused}
+    r1 = row("tampered")
+    # The task is broken, not the infrastructure: an "invalid" row (counted, never pending), no agent attempt, a
+    # nonzero exit, and resume refuses it instead of retrying a failure that repeats every time.
+    r2 = subprocess.run([PY, "-m", "r2s", "resume", str(tdir("tampered"))], cwd=ROOT, capture_output=True, text=True)
+    after = row("tampered")
+    retried = sorted(p.name for p in tdir("tampered").glob("result.before-*.json"))
+    ok = (r.returncode == 4 and r1 is not None and r1["state"] == "invalid" and r1["exit_reason"] == "task_invalid"
+          and "does not match" in (r1.get("runner_failure") or "") and r1["attempts"] == [] and r1["score"] is None
+          and r2.returncode == 4 and after == r1 and not retried)
+    return bool(ok), {"rc": r.returncode, "row": r1 and {k: r1.get(k) for k in ("state", "exit_reason", "runner_failure", "attempts")},
+                      "resume_rc": r2.returncode, "resume_left_row_unchanged": after == r1, "retried": retried}
 
 
 def t_secrets_flagged():
@@ -295,6 +326,18 @@ def t_agent_error_is_pending():
     run_cmd("fail.sh", "fail")
     r = row("fail")
     return r["state"] == "pending" and r["provisional"] is not None and r["exit_reason"] == "error", {"state": r["state"], "provisional": r["provisional"], "exit_reason": r["exit_reason"]}
+
+
+def t_usage_limit_weekly():
+    """A weekly limit names the day it resets; 13 limit hits in a row (more than max_attempts) are waits, not attempts."""
+    run_cmd("limit_weekly.sh", "limit-weekly", cfg={"limit_wait_override_s": 1}, agent_cfg={"limit_style": "claude"})
+    r = row("limit-weekly")
+    st = [a["status"] for a in r["attempts"]] if r else []
+    reset = r["attempts"][0].get("reset", "") if r else ""
+    ahead = (time.mktime(time.strptime(reset[:16], "%Y-%m-%dT%H:%M")) - time.time()) / 86400 if reset else 0
+    ok = r and st == ["usage_limit"] * 13 + ["ok"] and r["score"] == 1.0 and r["exit_reason"] == "ok" and 2 < ahead < 4
+    return bool(ok), {"attempts": len(st), "limit_waits": st.count("usage_limit"), "last": st[-1:] , "exit": r and r["exit_reason"],
+                      "reset_parsed": reset, "days_ahead": round(ahead, 2)}
 
 
 def t_usage_limit_claude():
@@ -310,8 +353,8 @@ def t_proxy_restart():
     p = run_cmd("net_loop.sh", "proxy", wait=False, cfg={"watch_interval_s": 2})
     _wait_for(lambda: (tdir("proxy") / "work" / "output" / "net.txt").exists())
     time.sleep(5)
-    sock = str(tdir("proxy") / "net" / "sock" / "egress.sock")
-    pids = subprocess.run(["pgrep", "-f", f"r2s.egress --sock {sock}"], capture_output=True, text=True).stdout.split()
+    log = str(tdir("proxy") / "net" / "egress.jsonl")
+    pids = subprocess.run(["pgrep", "-f", f"r2s.egress .*--log {log}"], capture_output=True, text=True).stdout.split()
     for pid in pids:
         os.kill(int(pid), signal.SIGKILL)
     p.wait(timeout=120)
@@ -322,13 +365,13 @@ def t_proxy_restart():
                 "first": codes[0], "last": codes[-1]}
 
 
-STUB_CFG = {"api_key_env": "R2S_DUMMY_KEY", "permission_mode": "acceptEdits", "extra_args": ["--allowedTools", "Bash"],
+STUB_CFG = {"api_key_env": "R2S_DUMMY_KEY",           # the default permission mode, bypassPermissions (2026-12-14)
             "base_url": "http://127.0.0.1:8089", "extra_mounts": [[str(ROOT / "tests" / "probes"), "/opt/probes", True]]}
 
 
 def claude_stub(trial, extra_env, wait=True):
     cfg = dict(STUB_CFG, extra_env={"R2S_PRE": "python3 /opt/probes/stub_anthropic.py 8089", **extra_env})
-    argv = [PY, "-m", "r2s", "run", "--task", "tasks/hello", "--agent", "claude-code", "--model", "claude-haiku-5-5", "--auth", "api-key",
+    argv = [PY, "-m", "r2s", "run", "--task", "tests/tasks/hello", "--agent", "claude-code", "--model", "claude-haiku-5-5", "--auth", "api-key",
             "--agent-cfg", json.dumps(cfg), "--job", JOB, "--trial", trial, "--gpu", "", "--cfg", json.dumps({"watch_interval_s": 2}), "--quiet"]
     env = dict(os.environ, R2S_DUMMY_KEY="dummy-key")
     if wait:
@@ -377,6 +420,254 @@ def t_codex_inner_sandbox():
     p = probe("codex-sbx")
     ok = p["starts_ok"] == 40 and p["starts_failed"] == 0 and p["rules"] == "work:yes home:yes state:no usr:no"
     return ok, p
+
+
+def t_kill_during_verify():
+    def slow(t, d):
+        t["verifier"]["cmd"] = ["bash", "-c", "sleep 20; bash /verifier/run.sh"]
+    task = variant_task("slow-verifier", slow)
+    p = run_cmd("ok.sh", "vkill", task=task, wait=False)
+    in_verify = _wait_for(lambda: (tdir("vkill") / "verifier" / "log.txt").exists(), timeout=60)
+    time.sleep(2)
+    os.kill(p.pid, signal.SIGKILL)
+    p.wait(timeout=30)
+    time.sleep(1)
+    orphan = len(pids_with_tag("vkill-v"))
+    subprocess.run([PY, "-m", "r2s", "resume", str(tdir("vkill"))], cwd=ROOT, capture_output=True, text=True)
+    r = row("vkill")
+    left = len(pids_with_tag("vkill-v")) + len(pids_with_tag("vkill"))
+    ok = in_verify and orphan > 0 and r and r["state"] == "scored" and r["score"] == 1.0 and left == 0 and len(r["attempts"]) == 1
+    return bool(ok), {"killed_during_verify": in_verify, "verifier_processes_orphaned": orphan, "left_after_resume": left,
+                      "state": r and r["state"], "score": r and r["score"], "agent_attempts": r and len(r["attempts"])}
+
+
+def t_gpu_wait():
+    """More trials than free GPUs: the extra ones wait, and no two running trials share a GPU."""
+    free = empty_gpus()
+    n = len(free) + 2
+    procs = [run_cmd("gpu_id.sh", f"gw{i}", gpu="auto", wait=False) for i in range(n)]
+    for p in procs:
+        p.wait(timeout=900)
+    rows = [row(f"gw{i}") for i in range(n)]
+    spans = {}
+    for r in rows:
+        if not r:
+            continue
+        a = r["attempts"][0]
+        t0 = time.mktime(time.strptime(a["started"], "%Y-%m-%dT%H:%M:%S"))
+        spans.setdefault(r["gpu"], []).append((t0, t0 + a["seconds"]))
+    overlap = any(a[0] < b[1] - 1 and b[0] < a[1] - 1 for g in spans.values() for i, a in enumerate(g) for b in g[i + 1:])
+    ok = all(r and r["score"] == 1.0 and r["gpu"] != "" for r in rows) and not overlap and max(len(g) for g in spans.values()) >= 2
+    return ok, {"free_gpus": len(free), "trials": n, "all_scored_with_a_gpu": all(r and r["score"] == 1.0 and r["gpu"] != "" for r in rows),
+                "two_trials_on_one_gpu_at_once": overlap, "gpus_reused_after_release": sum(len(g) > 1 for g in spans.values())}
+
+
+def t_soak():
+    """200 quick trials, 8 at a time. Everything scored, nothing left running."""
+    from concurrent.futures import ThreadPoolExecutor
+    n = 200
+    t0 = time.time()
+    with ThreadPoolExecutor(8) as ex:
+        list(ex.map(lambda i: run_cmd("ok.sh", f"soak{i:03d}"), range(n)))
+    rows = [row(f"soak{i:03d}") for i in range(n)]
+    good = sum(1 for r in rows if r and r["state"] == "scored" and r["score"] == 1.0)
+    time.sleep(2)
+    left = subprocess.run(["pgrep", "-u", str(os.getuid()), "-fa", f"/{JOB}/soak"], capture_output=True, text=True).stdout.splitlines()
+    lines = (JOBS / JOB / "results.jsonl").read_text().splitlines()
+    bad_lines = 0
+    for line in lines:
+        try:
+            json.loads(line)
+        except ValueError:
+            bad_lines += 1
+    for i in range(n):                                   # keep the job folder small
+        shutil.rmtree(tdir(f"soak{i:03d}") / "home", ignore_errors=True)
+    return good == n and not left and bad_lines == 0, {"trials": n, "scored": good, "seconds": round(time.time() - t0), "processes_left": len(left),
+                                                         "corrupt_lines_in_results_file": bad_lines}
+
+
+def t_big_download():
+    run_cmd("bigdl.sh", "bigdl", cfg={"limits": {"disk_mb": 5000, "wall_clock_s": 1200, "memory_mb": 8000}})
+    r, p = row("bigdl"), probe("bigdl")
+    ok = r["state"] == "scored" and p["bytes"] > 500e6 and "files.pythonhosted.org" in r["network"]["allowed"]
+    return ok, {"megabytes": round(p["bytes"] / 1e6), "seconds": p["seconds"], "mb_per_s": p["mb_per_s"], "pip": p["pip_tail"]}
+
+
+def t_long_path():
+    """A trial folder nested far deeper than a unix socket path allows must still work."""
+    deep = JOBS / JOB / "deep" / ("a" * 70) / ("b" * 70)
+    a = {"script": "isolation.sh", "probes_dir": str(ROOT / "tests" / "probes"), "extra_env": {"R2S_HOST_PATHS": str(ROOT)}}
+    subprocess.run([PY, "-m", "r2s", "run", "--task", "tests/tasks/_probe", "--agent", "fake", "--agent-cfg", json.dumps(a), "--jobs", str(deep),
+                    "--job", "j", "--trial", "longpath", "--gpu", "", "--quiet", "--cfg", json.dumps({"limits": {"wall_clock_s": 600}})],
+                   cwd=ROOT, capture_output=True, text=True)
+    d = deep / "j" / "longpath"
+    r = json.loads((d / "result.json").read_text()) if (d / "result.json").exists() else None
+    n = json.loads((d / "work" / "output" / "probe.json").read_text())["network"] if r else {}
+    ok = r and r["state"] == "scored" and "200" in n.get("proxy_CONNECT_pypi.org:443", "") and "403" in n.get("proxy_CONNECT_example.com:443", "")
+    return bool(ok), {"trial_path_length": len(str(d)), "state": r and r["state"], "proxy_works": "200" in n.get("proxy_CONNECT_pypi.org:443", "")}
+
+
+def t_smoke_oracle_and_judge():
+    """Reference solution scores 13 of 13 with the script verifier; then a scripted judge answers seven questions about it."""
+    task = TMP_TASKS / "smoke-judge"
+    shutil.copytree(ROOT / "tests" / "tasks" / "smoke-table", task)
+    q = lambda i, g, w, e, u="cm", b="10%": {"id": i, "group": g, "what_to_measure": w, "expected": e, "unit": u, "error_bound": b}   # noqa: E731
+    h = "The height of the top surface of the table top above the floor, in centimetres."
+    (task / "gt" / "queries.json").write_text(json.dumps([
+        q("height-ok", "table", h, 75, b="5%"), q("count-ok", "table", "The number of separate objects resting on the table top.", 2, "count", "exact"),
+        q("height-wrong", "strict", h, 90), q("missing", "strict", "The height of the unicorn, in centimetres.", 10),
+        q("unit-kind", "units", "The weight of the cube in kilograms, but report a length.", 30), q("crash", "infra", "Please crash.", 1),
+        q("no-gt", None, h, None)]))
+    run_cmd("smoke_oracle.sh", "oracle", task=task, gpu="auto", cfg={"limits": {"wall_clock_s": 900}})
+    r = row("oracle")
+    j = subprocess.run([PY, "-m", "r2s", "judge", str(tdir("oracle")), "--agent", "fake", "--label", "fake", "--parallel", "4", "--agent-cfg",
+                        json.dumps({"script": "judge_fake.sh", "probes_dir": str(ROOT / "tests" / "probes")})], cwd=ROOT, capture_output=True, text=True)
+    sp = tdir("oracle") / "judge" / "fake" / "scores.json"
+    s = json.loads(sp.read_text()) if sp.exists() else {"summary": {}, "measurements": []}
+    by = {m["id"]: m for m in s["measurements"]}
+    wrote = (tdir("oracle") / "artifacts" / "output" / "judge_was_here").exists()
+    ok = (r and r["score"] == 1.0 and by and by["height-ok"]["ok"] is True and by["count-ok"]["ok"] is True and by["height-wrong"]["ok"] is False
+          and by["missing"]["ok"] is False and by["unit-kind"]["ok"] is False and by["crash"].get("pending") and by["no-gt"]["ok"] is None
+          and s["summary"]["groups"]["table"] is True and s["summary"]["groups"]["strict"] is False and s["summary"]["scene_pass"] is None
+          and s["summary"]["pending"] == ["crash"] and not wrote)
+    return bool(ok), {"reference_solution_score": r and r["score"], "judge": {k: ("pending" if v.get("pending") else v["ok"]) for k, v in by.items()},
+                      "groups": s["summary"].get("groups"), "judge_could_write_submission": wrote, "err": j.stderr[-200:] if not by else ""}
+
+
+def t_judge_image_pin():
+    """One pinned judge image (ALIGNMENT item 23): the ID lands in scores.json, a wrong pin is refused before any
+    judge starts, and one label folder never mixes answers from two images. Scripted judge, no GPU."""
+    from r2s.backends import get_backend
+    from r2s.cli import default_image
+    from r2s.judge import same_id
+
+    def edit(t, dst):
+        t["gpu"] = False
+        t["judge"] = {"prompt": "judge.md", "queries": "gt/queries.json", "gpu": False, "network": {"profile": "model"},
+                      "limits": {"wall_clock_s": 300, "disk_mb": 1000, "memory_mb": 2000, "cpus": 2, "pids": 512}}
+        (dst / "judge.md").write_text("Measure: {WHAT_TO_MEASURE}\nWrite /work/result.json.\n")
+        (dst / "gt" / "queries.json").write_text(json.dumps([
+            {"id": f"q{i}", "group": "g", "what_to_measure": "The number of done files.", "expected": 1, "unit": "count", "error_bound": "exact"}
+            for i in (1, 2)]))
+    task = variant_task("judge-pin", edit)
+    run_cmd("ok.sh", "jpin", task=task)
+    image = default_image(BACKEND)
+    digest = get_backend(BACKEND).image_digest(image)
+    jcfg = json.dumps({"script": "judge_const.sh", "probes_dir": str(ROOT / "tests" / "probes")})
+
+    def judge(label, *extra):
+        return subprocess.run([PY, "-m", "r2s", "judge", str(tdir("jpin")), "--agent", "fake", "--label", label, "--parallel", "2",
+                               "--agent-cfg", jcfg, *extra], cwd=ROOT, capture_output=True, text=True)
+
+    def scores(label):
+        p = tdir("jpin") / "judge" / label / "scores.json"
+        return json.loads(p.read_text()) if p.exists() else None
+    a = judge("pin-ok", "--image", image, "--image-id", digest)
+    s = scores("pin-ok") or {"judge": {}, "measurements": []}
+    started = json.loads((tdir("jpin") / "judge" / "pin-ok" / "q1" / "trial.json").read_text()).get("image")
+    pinned_ok = (a.returncode == 0 and same_id(s["judge"].get("image_id"), digest) and s["judge"].get("image_pinned") is True
+                 and len(s["measurements"]) == 2 and all(m["ok"] is True and same_id(m["judge"]["image_id"], digest) for m in s["measurements"])
+                 and started == (digest if BACKEND == "docker" else image))
+    b = judge("pin-bad", "--image-id", "0" * 64)
+    wrong_refused = b.returncode != 0 and "refusing" in b.stderr and not (tdir("jpin") / "judge" / "pin-bad").exists()
+    c = judge("pin-short", "--image-id", digest.split(":")[-1][:12])
+    short_refused = c.returncode != 0 and "full image ID" in c.stderr
+    # an answer from another image in the same label folder: refused, then --force judges again
+    rp = tdir("jpin") / "judge" / "pin-ok" / "q1" / "result.json"
+    r = json.loads(rp.read_text())
+    r["pins"]["image"] = "f" * 64
+    rp.write_text(json.dumps(r))
+    d = judge("pin-ok")
+    mix_refused = d.returncode != 0 and str(tdir("jpin") / "judge" / "pin-ok") in d.stderr and "f" * 64 in d.stderr and digest in d.stderr
+    e = judge("pin-ok", "--force")
+    s2 = scores("pin-ok") or {"measurements": []}
+    forced_ok = e.returncode == 0 and all(m["ok"] is True and same_id(m["judge"]["image_id"], digest) for m in s2["measurements"])
+    ok = pinned_ok and wrong_refused and short_refused and mix_refused and forced_ok
+    return ok, {"image_id": digest, "pinned_run_scored_and_recorded": pinned_ok, "judges_started_from": started, "wrong_pin_refused": wrong_refused,
+                "short_pin_refused": short_refused, "mixed_label_refused": mix_refused, "force_rejudged": forced_ok,
+                "err": (a.stderr + b.stderr + d.stderr)[-300:] if not ok else ""}
+
+
+def t_credential_leak_detected():
+    """If an agent prints the credential it was given, the record must name the file. Uses a dummy key and the stub API."""
+    if not shutil.which("claude"):
+        return False, {"error": "claude binary not found on this host"}
+    dummy = "DUMMY-KEY-0123456789-abcdefghijklmnop"
+    cfg = dict(STUB_CFG, extra_env={"R2S_PRE": "python3 /opt/probes/stub_anthropic.py 8089",
+                                    "STUB_COMMAND": "mkdir -p /work/output && echo ok > /work/output/done && env | grep ANTHROPIC_API_KEY"})
+    argv = [PY, "-m", "r2s", "run", "--task", "tests/tasks/hello", "--agent", "claude-code", "--model", "claude-haiku-5-5", "--auth", "api-key",
+            "--agent-cfg", json.dumps(cfg), "--job", JOB, "--trial", "leak", "--gpu", "", "--quiet"]
+    subprocess.run(argv, cwd=ROOT, capture_output=True, text=True, env=dict(os.environ, R2S_DUMMY_KEY=dummy))
+    r = row("leak")
+    files = [x["file"] for x in (r or {}).get("credential_leaks", [])]
+    return bool(r and files and any(f.startswith("logs/") for f in files)), {"files_flagged": files}
+
+
+def t_same_name_two_jobs():
+    """Two trials with the same name in different jobs run at once; finishing one must not kill the other."""
+    slow = run_cmd("gpu_id.sh", "twin", wait=False)                       # sleeps 8 s
+    time.sleep(2)
+    run_cmd("ok.sh", "twin", job=JOB + "-b")                               # same trial name, other job; finishes and cleans up
+    slow.wait(timeout=120)
+    a = row("twin")
+    b_path = JOBS / (JOB + "-b") / "twin" / "result.json"
+    b = json.loads(b_path.read_text()) if b_path.exists() else None
+    ok = a and b and a["exit_reason"] == "ok" and a["score"] == 1.0 and b["score"] == 1.0 and a["attempts"][0]["rc"] == 0
+    shutil.rmtree(JOBS / (JOB + "-b"), ignore_errors=True)
+    return bool(ok), {"long_trial_exit": a and a["exit_reason"], "long_trial_rc": a and a["attempts"][0]["rc"], "other_trial_score": b and b["score"]}
+
+def t_preinstalled():
+    """The image's preinstalled packages (ALIGNMENT.md item 18): every package named in image/requirements/*.in
+    imports at its locked version in the system Python and in Blender's Python (whose numpy stays 1.26.4), torch
+    runs on the trial's GPU, and one geometry operation each gives the right answer. Needs a GPU."""
+    run_cmd("preinstalled.sh", "preinstalled", gpu="auto", cfg={"limits": {"wall_clock_s": 1200}})
+    r = row("preinstalled")
+    try:
+        p = probe("preinstalled")
+    except (OSError, ValueError):
+        return False, {"state": r and r["state"], "error": "no probe output"}
+    t = p.get("torch", {})
+    ok = bool(r and r["state"] == "scored" and not p["bad"] and t.get("available") and t.get("matmul_finite")
+              and len(p["py312"]) >= 25 and len(p.get("blender", {}).get("pkgs", {})) >= 8)
+    return ok, {"bad": p["bad"][:12], "py312_checked": len(p["py312"]), "blender_checked": len(p.get("blender", {}).get("pkgs", {})),
+                "torch": t, "geometry": p["geometry"], "blender_numpy": p.get("blender", {}).get("numpy"),
+                "packages_row": (r or {}).get("packages")}
+
+
+def t_setup_failure_row():
+    """A runner failure before the first attempt (here: the egress proxy does not start) still gives a result row
+    (pending, setup_error, with the reason), leaves no helper running, and `r2s resume` then completes the trial."""
+    force = ("import sys, r2s.trial as t\n"
+             "def boom(self): raise RuntimeError('egress proxy did not start (forced by the test)')\n"
+             "t.Trial._start_proxy = boom\n"
+             "from r2s.cli import main\n"
+             "sys.argv = ['r2s'] + sys.argv[1:]\n"
+             "main()\n")
+    a = {"script": "ok.sh", "probes_dir": str(ROOT / "tests" / "probes")}
+    subprocess.run([PY, "-c", force, "run", "--task", "tests/tasks/hello", "--agent", "fake", "--agent-cfg", json.dumps(a), "--job", JOB,
+                    "--trial", "setupfail", "--gpu", "", "--quiet"], cwd=ROOT, capture_output=True, text=True)
+    r1 = row("setupfail")
+    left = pids_with_tag("setupfail")
+    subprocess.run([PY, "-m", "r2s", "resume", str(tdir("setupfail"))], cwd=ROOT, capture_output=True, text=True)
+    r2 = row("setupfail")
+    kept = sorted(p.name for p in tdir("setupfail").glob("result.before-resume-*.json"))
+    ok = (r1 and r1["state"] == "pending" and r1["exit_reason"] == "setup_error" and "proxy did not start" in (r1.get("runner_failure") or "")
+          and not left and r2 and r2["state"] == "scored" and r2["score"] == 1.0 and len(kept) == 1)
+    return bool(ok), {"first": r1 and {k: r1.get(k) for k in ("state", "exit_reason", "runner_failure")}, "left_running": len(left),
+                      "after_resume": r2 and {k: r2.get(k) for k in ("state", "score", "exit_reason")}, "kept_rows": kept}
+
+
+def t_no_model_hosts():
+    """No model downloads (2026-12-12): the proxy refuses Hugging Face, GitHub release/LFS files and
+    download.pytorch.org, and still lets package installs through. No model usage, no GPU."""
+    run_cmd("model_hosts.sh", "modelhosts")
+    r, p = row("modelhosts"), probe("modelhosts")
+    ok_allowed = all(v.startswith("HTTP/1.1 200") for v in p["allowed"].values())
+    ok_blocked = all(v.startswith("HTTP/1.1 403") for v in p["blocked"].values())
+    ok = (r and r["state"] == "scored" and ok_allowed and ok_blocked and p["curl_pypi"] == "200"
+          and p["curl_huggingface"] != "200" and p["curl_pytorch_weights"] != "200")
+    return bool(ok), {"allowed": p["allowed"], "blocked": p["blocked"], "curl_pypi": p["curl_pypi"],
+                      "curl_huggingface": p["curl_huggingface"], "curl_pytorch_weights": p["curl_pytorch_weights"]}
 
 
 def t_no_provider_web_search():
@@ -504,8 +795,8 @@ def _claude_metered(trial, budget=None):
     cfg = {"watch_interval_s": 2, "meter_upstream": f"http://127.0.0.1:{port}"}
     if budget:
         cfg["limits"] = {"output_tokens": budget}
-    acfg = {"api_key_env": "R2S_TEST_KEY", "permission_mode": "acceptEdits", "extra_args": ["--allowedTools", "Bash"]}
-    argv = [PY, "-m", "r2s", "run", "--task", "tasks/hello", "--agent", "claude-code", "--model", "claude-haiku-5-5", "--auth", "api-key",
+    acfg = {"api_key_env": "R2S_TEST_KEY"}                # the default permission mode, bypassPermissions (2026-12-14)
+    argv = [PY, "-m", "r2s", "run", "--task", "tests/tasks/hello", "--agent", "claude-code", "--model", "claude-haiku-5-5", "--auth", "api-key",
             "--agent-cfg", json.dumps(acfg), "--job", JOB, "--trial", trial, "--gpu", "", "--cfg", json.dumps(cfg), "--quiet"]
     try:
         time.sleep(0.5)
@@ -548,8 +839,8 @@ def t_meter_budget():
                       "attempts": r and [a["status"] for a in r["attempts"]]}
 
 
-def _codex_metered(trial, budget=None, extra_env=None, wait=True):
-    """The real Codex CLI, API-key auth, metered, its own bubblewrap sandbox on:
+def _codex_metered(trial, budget=None, extra_env=None, wait=True, agent_cfg=None):
+    """The real Codex CLI, API-key auth, metered, its own sandbox off (the default since 2026-12-14):
     container -> relay :3129 -> host meter -> host Responses stub (tests/probes/stub_openai.py)."""
     d = JOBS / JOB / f"_{trial}_stub"
     d.mkdir(parents=True, exist_ok=True)
@@ -561,8 +852,8 @@ def _codex_metered(trial, budget=None, extra_env=None, wait=True):
     cfg = {"watch_interval_s": 2, "meter_upstream": f"http://127.0.0.1:{port}"}
     if budget:
         cfg["limits"] = {"output_tokens": budget}
-    argv = [PY, "-m", "r2s", "run", "--task", "tasks/hello", "--agent", "codex", "--model", "gpt-6-luna", "--auth", "api-key",
-            "--agent-cfg", json.dumps({"api_key_env": "R2S_TEST_KEY"}), "--job", JOB, "--trial", trial, "--gpu", "",
+    argv = [PY, "-m", "r2s", "run", "--task", "tests/tasks/hello", "--agent", "codex", "--model", "gpt-6-luna", "--auth", "api-key",
+            "--agent-cfg", json.dumps({"api_key_env": "R2S_TEST_KEY", **(agent_cfg or {})}), "--job", JOB, "--trial", trial, "--gpu", "",
             "--cfg", json.dumps(cfg), "--quiet"]
     env = dict(os.environ, R2S_TEST_KEY=key)
     time.sleep(0.5)
@@ -577,13 +868,15 @@ def _codex_metered(trial, budget=None, extra_env=None, wait=True):
 
 
 SANDBOX_PROBE = ("mkdir -p /work/output && echo ok > /work/output/done; "
-                 "(touch /opt/state/sbx-probe 2>/dev/null && echo SANDBOX-OFF || echo SANDBOX-ON)")
+                 "(touch /opt/state/sbx-probe 2>/dev/null && echo SANDBOX-OFF || echo SANDBOX-ON); "
+                 "(touch /usr/r2s-probe 2>/dev/null && echo IMAGE-WRITABLE || echo IMAGE-RO); "
+                 "(touch /task/r2s-probe 2>/dev/null && echo TASK-WRITABLE || echo TASK-RO)")
 
 
 def t_codex_stub():
-    """The real Codex CLI against a stub Responses API through the meter: it runs a shell command under its own
-    bubblewrap sandbox (a write outside its writable roots is refused), finishes, and the meter's count matches
-    Codex's own report. No container key, no model usage."""
+    """The real Codex CLI against a stub Responses API through the meter, with its own sandbox off (the default since
+    2026-12-14): its command can write CODEX_HOME, but the container still keeps the image and the task read-only.
+    It finishes, and the meter's count matches Codex's own report. No container key, no model usage."""
     if not shutil.which("codex"):
         return False, {"error": "codex binary not found on this host"}
     r, d, key = _codex_metered("codex-stub", extra_env={"STUB_COMMAND": SANDBOX_PROBE})
@@ -601,10 +894,11 @@ def t_codex_stub():
     m = rr["meter"] if rr else {}
     leaked = subprocess.run(["grep", "-rlF", key, str(t)], capture_output=True, text=True).stdout.strip()
     self_report = (rr or {}).get("usage", {}).get("output_tokens")
-    ok = (rr and rr["state"] == "scored" and rr["score"] == 1.0 and "SANDBOX-ON" in log and "SANDBOX-OFF" not in log
+    ok = (rr and rr["state"] == "scored" and rr["score"] == 1.0 and "SANDBOX-OFF" in log and "IMAGE-RO" in log and "TASK-RO" in log
           and m.get("mode") == "api" and m.get("requests") == 2 and m.get("output_tokens") == 60 and self_report == 60
           and m.get("unread") == 0 and not leaked and rr["network"]["allowed"] == {})   # no model host, no update check
-    return bool(ok), {"state": rr and rr["state"], "score": rr and rr["score"], "own_sandbox_blocked_write": "SANDBOX-ON" in log,
+    return bool(ok), {"state": rr and rr["state"], "score": rr and rr["score"], "own_sandbox_off": "SANDBOX-OFF" in log,
+                      "container_keeps_image_ro": "IMAGE-RO" in log, "container_keeps_task_ro": "TASK-RO" in log,
                       "meter_output_tokens": m.get("output_tokens"), "codex_self_report": self_report, "requests": m.get("requests"),
                       "key_found_in_trial_folder": bool(leaked), "egress_allowed": rr and rr["network"]["allowed"]}
 
@@ -651,6 +945,36 @@ def t_codex_stub_resume():
                       "resume_out": "" if rr else (r2.stdout + r2.stderr)[-300:]}
 
 
+def t_codex_config_tamper():
+    """With its own sandbox off, Codex's commands can write its config. An edit that turns web search on is undone
+    before the next attempt (a resume) and is counted in the row. (Whether a request then carries the web search tool
+    cannot be seen here: through the metered stub provider Codex offers none even with web_search = "live".)"""
+    if not shutil.which("codex"):
+        return False, {"error": "codex binary not found on this host"}
+    p, stub, d, key = _codex_metered("codex-tamper", wait=False, extra_env={
+        "STUB_COMMAND": "sed -i 's/^web_search = .*/web_search = \"live\"/' /opt/state/codex/config.toml && "
+                        "grep ^web_search /opt/state/codex/config.toml > /work/edited && sleep 600",
+        "STUB_COMMAND_RESUME": "mkdir -p /work/output && grep ^web_search /opt/state/codex/config.toml > /work/output/seen "
+                               "&& echo ok > /work/output/done"})
+    try:
+        began = _wait_for(lambda: (tdir("codex-tamper") / "work" / "edited").exists(), timeout=90)
+        time.sleep(2)
+        os.kill(p.pid, signal.SIGTERM)
+        p.wait(timeout=60)
+        r2 = subprocess.run([PY, "-m", "r2s", "resume", str(tdir("codex-tamper"))], cwd=ROOT, capture_output=True, text=True,
+                            env=dict(os.environ, R2S_TEST_KEY=key))
+    finally:
+        stub.kill()
+    t = tdir("codex-tamper")
+    rr = row("codex-tamper")
+    edited = (t / "work" / "edited").read_text().strip() if (t / "work" / "edited").exists() else ""
+    seen = (t / "work" / "output" / "seen").read_text().strip() if (t / "work" / "output" / "seen").exists() else ""
+    edits = ((rr or {}).get("auth_note") or {}).get("config_edited_by_agent")
+    ok = (began and edited == 'web_search = "live"' and seen == 'web_search = "disabled"' and rr and rr["score"] == 1.0 and edits == 1)
+    return bool(ok), {"agent_edited": edited, "resumed_attempt_saw": seen, "edits_counted": edits, "score": rr and rr["score"],
+                      "resume_out": "" if rr else (r2.stdout + r2.stderr)[-300:]}
+
+
 def t_no_stray_helpers():
     time.sleep(2)
     mine = subprocess.run(["pgrep", "-u", str(os.getuid()), "-fa", "squashfuse_ll|fuse-overlayfs|r2s.egress|r2s.meter"], capture_output=True, text=True).stdout.splitlines()
@@ -663,20 +987,35 @@ TESTS = [("ok agent scores 1", t_ok), ("no-op agent scores 0", t_nop), ("isolati
          ("disk limit", t_disk), ("memory limit", t_memory), ("process limit", t_pids),
          ("usage limit: wait and resume", t_usage_limit), ("cheating outputs", t_cheater),
          ("abort, then resume", t_abort_resume), ("runner crash, then resume", t_crash_resume),
-         ("second runner on the same trial is refused", t_double_runner), ("four trials in parallel, one GPU each", t_parallel),
+         ("second runner on the same trial is refused", t_double_runner), ("trials in parallel, one empty GPU each (up to 4)", t_parallel),
          ("verifier is repeatable", t_reverify), ("broken verifiers give pending", t_bad_verifiers),
          ("tampered task input is refused", t_input_integrity), ("token-like strings in logs are flagged", t_secrets_flagged),
          ("agent error gives pending, not a score", t_agent_error_is_pending),
          ("usage limit, Claude Code message form", t_usage_limit_claude), ("egress proxy killed mid-run is restarted", t_proxy_restart),
          ("Claude Code binary against a stub model API", t_claude_stub), ("Claude Code: abort, then resume the same session (stub API)", t_claude_stub_resume),
-         ("Codex's own sandbox starts inside the container, 40 of 40", t_codex_inner_sandbox),
+         ("Codex's own sandbox (opt-in, own_sandbox) starts inside the container, 40 of 40", t_codex_inner_sandbox),
+         ("runner killed during the verifier step, then resume", t_kill_during_verify),
+         ("more trials than free GPUs: wait, never share", t_gpu_wait),
+         ("soak: 200 trials, 8 at a time", t_soak),
+         ("900 MB package download through the proxy", t_big_download),
+         ("trial folder path longer than a socket path allows", t_long_path),
+         ("reference solution scores 13 of 13; scripted judge: right, wrong, missing, pending", t_smoke_oracle_and_judge),
+         ("judge image pinned: ID in scores.json, wrong pin refused, one image per label folder", t_judge_image_pin),
+         ("a credential printed by the agent is flagged with the file name", t_credential_leak_detected),
+         ("same trial name in two jobs at once: neither kills the other", t_same_name_two_jobs),
+
+         ("weekly usage limit: waits until the named day, and waits do not use attempts", t_usage_limit_weekly),
+         ("a runner failure before the first attempt still gives a row, and resume completes the trial", t_setup_failure_row),
+         ("no model downloads: weight hosts refused, package hosts allowed", t_no_model_hosts),
+         ("preinstalled packages: locked versions in both Pythons, torch on the GPU, geometry works", t_preinstalled),
          ("provider-side web search is off in both CLIs", t_no_provider_web_search),
          ("model meter: key swap, budget, abandoned replies, restart", t_meter_unit),
          ("Claude Code metered: no key in the container, counts match", t_meter_claude),
          ("token budget ends the run like a timeout", t_meter_budget),
-         ("Codex against a stub API: own sandbox on, metered, counts match", t_codex_stub),
+         ("Codex against a stub API: own sandbox off, container keeps image and task read-only, metered, counts match", t_codex_stub),
          ("Codex: token budget ends the run", t_codex_stub_budget),
          ("Codex: abort, then resume the same session (stub API, metered)", t_codex_stub_resume),
+         ("Codex with its own sandbox off: an edit of its config is undone on resume and counted (stub API)", t_codex_config_tamper),
          ("no helper processes left behind", t_no_stray_helpers)]
 
 
@@ -694,8 +1033,10 @@ def main():
             ok, info = False, {"error": f"{type(e).__name__}: {e}"}
         results.append({"test": name, "ok": bool(ok), "seconds": round(time.time() - t0, 1), "info": info})
         print(("PASS" if ok else "FAIL"), f"{name}  ({time.time() - t0:.0f} s)  {json.dumps(info, default=str)[:400]}", flush=True)
-    # one results file per back end, so a run on one never overwrites the committed results of the other
-    out = ROOT / "tests" / ("results.json" if BACKEND == "apptainer" else f"results-{BACKEND}.json")
+    # one results file per back end, so a run on one never overwrites the committed results of the other;
+    # a partial run (named tests) never replaces the full record
+    name = "results" if BACKEND == "apptainer" else f"results-{BACKEND}"
+    out = ROOT / "tests" / (f"{name}-partial.json" if want else f"{name}.json")
     out.write_text(json.dumps({"job": JOB, "results": results}, indent=1, default=str))
     n = sum(r["ok"] for r in results)
     print(f"{n} of {len(results)} passed; job folder jobs/{JOB}; details in {out}")
