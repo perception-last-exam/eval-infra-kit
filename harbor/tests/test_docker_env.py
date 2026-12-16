@@ -43,6 +43,25 @@ def t_harden_compose_pids_and_gpu_ids():
     assert m["deploy"]["resources"]["reservations"]["devices"] == [{"driver": "nvidia", "device_ids": ["5"], "capabilities": ["gpu"]}]
     out = de.harden_compose({"services": {"main": {}}}, 512, None)
     assert out["services"]["main"] == {"pids_limit": 512}
+    out = de.harden_compose({"services": {"main": {}}}, 512, None, quota_mb=1000)
+    assert out["services"]["main"] == {"pids_limit": 512, "storage_opt": {"size": "1000M"}}
+
+
+@case
+def t_disk_checks_come_sooner_near_the_limit():
+    assert de.next_check_s(40000, 0, 30) == 30            # far from the limit: the cap
+    assert de.next_check_s(1000, 0, 30) == 1.0            # 1 GB of headroom at 1 GB/s
+    assert de.next_check_s(1000, 990, 30) == 1.0          # never below 1 s
+    assert de.next_check_s(20000, 5000, 30) == 15.0
+    with tempfile.TemporaryDirectory() as d:
+        (Path(d) / "a").write_bytes(b"x" * (3 << 20))
+        assert 2.9 < de.du_mb([d]) < 3.2
+
+
+@case
+def t_kill_command_stops_then_kills_and_spares_session_1():
+    k = de.KILL_ALL_BUT_KEEPALIVE
+    assert "for sig in STOP KILL" in k and '!= 1 ]' in k and '!= \"$me\"' in k and "kill -9 -1" not in k
 
 
 def _tar(members):
@@ -165,8 +184,12 @@ def _policy(mode, *hosts):
         nft = Path(d) / "nft"
         nft.write_text(f"#!/bin/sh\necho \"nft $*\" >> {d}/calls\nif [ \"$1\" = --file ]; then cat >> {d}/rules; fi\n")
         nft.chmod(0o755)
+        gost = Path(d) / "gost"
+        gost.write_text(f"#!/bin/sh\necho \"gost $*\" >> {d}/calls\n")
+        gost.chmod(0o755)
         r = subprocess.run(["sh", str(PKG / "sidecar" / "network-policy"), mode, *hosts], capture_output=True, text=True,
-                           env={"PATH": f"{d}:/usr/bin:/bin", "R2S_HARBOR_POLICY": str(stub)})
+                           env={"PATH": f"{d}:/usr/bin:/bin", "R2S_HARBOR_POLICY": str(stub), "R2S_GOST": str(gost),
+                                "R2S_DNS_CONF": "/opt/r2s/gost-dns.yaml"})
         assert r.returncode == 0, r.stderr
         calls = (Path(d) / "calls").read_text().splitlines()
         rules = (Path(d) / "rules").read_text() if (Path(d) / "rules").exists() else ""
@@ -177,11 +200,16 @@ def _policy(mode, *hosts):
 def t_sidecar_wrapper_rules_per_mode():
     calls, rules = _policy("deny-all")
     assert calls[0] == "harbor deny-all" and calls[1] == "nft --file -"
-    assert "ip protocol icmp drop" in rules and "ip daddr 127.0.0.11 drop" in rules and "th dport 53 drop" in rules
+    assert "ip protocol icmp drop" in rules and "ip daddr 127.0.0.11 drop" in rules and "th dport { 53, 5353 } drop" in rules
     assert "meta mark 114514 accept" in rules
+    assert "redirect" not in rules and "dns_filter" not in rules
     calls, rules = _policy("allow", "pypi.org", "*.github.com")
     assert calls[0] == "harbor allow pypi.org *.github.com"
-    assert "ip protocol icmp drop" in rules and "127.0.0.11 drop" not in rules and "dport 53" not in rules
+    assert "gost -C /opt/r2s/gost-dns.yaml" in calls                       # the DNS filter is started
+    assert "ip protocol icmp drop" in rules and "dport 53" not in rules
+    assert "type nat hook output priority -150" in rules and "meta mark 114514 return" in rules
+    assert "ip daddr 127.0.0.11 meta l4proto { tcp, udp } redirect to :5353" in rules
+    assert "ip daddr 127.0.0.11 drop" in rules                             # anything not redirected still dropped
     calls, rules = _policy("allow-all")
     assert calls == ["harbor allow-all", "nft delete table inet r2s_strict"] and rules == ""
     calls, rules = _policy("show")
@@ -202,6 +230,15 @@ def t_harbor_code_we_build_on_is_unchanged():
     assert "/usr/local/bin/network-policy" in df
     src = inspect.getsource(DockerEnvironment._apply_network_policy)
     assert '"network-policy"' in src and '"deny-all"' in src
+    # the DNS filter reads Harbor's allow-list file with Harbor's gost binary and mark
+    assert "ALLOWLIST=/opt/egress-sidecar/allowlist.txt" in pol
+    assert "gogost/gost" in df and "/bin/gost" in (EGRESS_CONTROL_SIDECAR_CONTEXT_PATH / "entrypoint.sh").read_text()
+    assert "so_mark: 114514" in (EGRESS_CONTROL_SIDECAR_CONTEXT_PATH / "gost.yaml").read_text()
+    ours = (PKG / "sidecar" / "gost-dns.yaml").read_text()
+    assert "so_mark: 114514" in ours and "/opt/egress-sidecar/allowlist.txt" in ours and "whitelist: true" in ours
+    # leftovers are stopped before Harbor's switch, not after
+    mine = inspect.getsource(de.SaferDockerEnvironment._apply_network_policy)
+    assert mine.index("KILL_ALL_BUT_KEEPALIVE") < mine.index("super()._apply_network_policy")
     assert de.SaferDockerOptions(gpu="auto", pids_limit="4096").pids_limit == 4096
 
 

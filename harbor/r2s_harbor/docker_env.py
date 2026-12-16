@@ -5,10 +5,16 @@ changed, this subclasses its DockerEnvironment (written against Harbor 0.27.0).
 
 1. Network. The egress sidecar is Harbor's own image with one more nftables table (sidecar/network-policy): in the
    allow-list and no-network phases outgoing ICMP is dropped, and in no-network DNS too. Harbor's rules let both
-   through on purpose; a packet dropped by any table is dropped, so Harbor's table stays as it is.
-2. Limits. `pids_limit` on the main service (default 16384). The task's `storage_mb` is watched (the container's
-   writable layer, every `storage_check_s`); above it every process in the container is killed, later commands fail
-   with StorageLimitExceededError, and the output can still be collected.
+   through on purpose; a packet dropped by any table is dropped, so Harbor's table stays as it is. In the allow-list
+   phase every DNS query goes to a resolver in the sidecar (gost, sidecar/gost-dns.yaml) that answers only names on
+   the allow-list, so DNS can no longer carry data out to an arbitrary domain.
+2. Limits. `pids_limit` on the main service (default 16384). The task's `storage_mb`: where Docker can enforce a disk
+   quota (overlay2 on xfs with pquota, btrfs, zfs; tested once per host) the writable layer gets `storage_opt` size, a
+   hard limit; otherwise it is watched, checked sooner as it nears the limit (between 1 s and `storage_check_s`).
+   Harbor's writable bind mounts (log folders) are watched in both cases. Over the limit every process in the
+   container is killed, later commands fail with StorageLimitExceededError, and the output can still be collected.
+   At every network-policy switch (start and end of the agent phase, around the verifier) every process except the
+   keep-alive is stopped, so nothing the agent left running reaches the collection, the verifier or a wider network.
 3. GPU. `--ek gpu=N` (or "N,M") pins those cards; `gpu=auto` waits for cards with no process on them at two looks
    `gpu_quiet_s` apart and holds a lock file per card until the trial stops. Without the option: Harbor's behaviour.
 4. Artifacts. `download_dir` streams a tar out of the container and skips, one by one, members that would land
@@ -42,13 +48,14 @@ LOCK_DIR = Path(os.environ.get("R2S_HARBOR_GPU_LOCK_DIR") or Path.home() / ".cac
 
 # Kills every process in the main container except the keep-alive (PID 1, `sh -c "sleep infinity"`, and its child,
 # both in session 1) and this command's own session. `kill -9 -1` also killed the keep-alive's `sleep infinity`, so
-# PID 1 exited, the container stopped and nothing could be collected (Docker side, 2026-12-15). Two passes catch
-# processes forked during the first.
+# PID 1 exited, the container stopped and nothing could be collected (Docker side, 2026-12-15). Each pass first stops
+# (SIGSTOP) every target, so none can fork while the others die, then kills them; three passes.
 KILL_ALL_BUT_KEEPALIVE = (
-    "me=$(cut -d' ' -f6 /proc/self/stat); for pass in 1 2; do for d in /proc/[0-9]*; do "
+    "me=$(cut -d' ' -f6 /proc/self/stat); for pass in 1 2 3; do for sig in STOP KILL; do for d in /proc/[0-9]*; do "
     "s=$(sed 's/.*) //' $d/stat 2>/dev/null | cut -d' ' -f4); "
-    "[ -n \"$s\" ] && [ \"$s\" != 1 ] && [ \"$s\" != \"$me\" ] && kill -9 ${d#/proc/} 2>/dev/null; done; done; true"
+    "[ -n \"$s\" ] && [ \"$s\" != 1 ] && [ \"$s\" != \"$me\" ] && kill -$sig ${d#/proc/} 2>/dev/null; done; done; done; true"
 )
+_QUOTA_OK: dict = {}       # engine -> whether `--storage-opt size=` works on this host (tested once per process)
 
 
 class StorageLimitExceededError(RuntimeError):
@@ -61,16 +68,20 @@ class SaferDockerOptions(DockerOptions):
     gpu_wait_s: float = 7200         # gpu=auto: give up after this long
     gpu_max_used_mb: int = 500       # gpu=auto: a card using more memory than this is not empty
     pids_limit: int = 16384
-    storage_check_s: float = 30
+    storage_check_s: float = 30      # upper bound; checks come sooner as the limit nears
+    storage_quota: str = "auto"      # "auto": a hard quota where Docker supports it; "off": watch only
+    kill_leftovers: bool = True      # stop the agent's processes at every network-policy switch
 
 
 # ---------------------------------------------------------------- pieces that need no Docker (unit-tested)
 
-def harden_compose(compose: dict, pids_limit: int | None, gpu_ids: list[str] | None) -> dict:
-    """Add pids_limit to the main service, and replace a GPU count with the chosen device ids."""
+def harden_compose(compose: dict, pids_limit: int | None, gpu_ids: list[str] | None, quota_mb: int | None = None) -> dict:
+    """Add pids_limit (and a disk quota) to the main service, and replace a GPU count with the chosen device ids."""
     main = compose.setdefault("services", {}).setdefault(MAIN_SERVICE_NAME, {})
     if pids_limit:
         main["pids_limit"] = int(pids_limit)
+    if quota_mb:
+        main["storage_opt"] = {"size": f"{int(quota_mb)}M"}
     if gpu_ids:
         res = main.setdefault("deploy", {}).setdefault("resources", {}).setdefault("reservations", {})
         res["devices"] = [{"driver": "nvidia", "device_ids": [str(g) for g in gpu_ids], "capabilities": ["gpu"]}]
@@ -96,6 +107,23 @@ def extract_tar_stream(fileobj, target: Path) -> tuple[int, list[str]]:
     with tarfile.open(fileobj=fileobj, mode="r|") as tf:
         tf.extractall(target, filter=keep)
     return n, skipped
+
+
+def next_check_s(limit_mb: float, used_mb: float, cap_s: float) -> float:
+    """Seconds to the next disk check: assume up to 1 GB/s of writes, between 1 s and cap_s."""
+    return min(cap_s, max(1.0, (limit_mb - used_mb) / 1000.0))
+
+
+def du_mb(paths) -> float:
+    total = 0
+    for root in paths:
+        for dp, _, fns in os.walk(root, onerror=lambda e: None):
+            for n in fns:
+                try:
+                    total += os.lstat(os.path.join(dp, n)).st_blocks * 512
+                except OSError:
+                    pass
+    return total / 2**20
 
 
 def nvidia_table(smi="nvidia-smi"):
@@ -188,6 +216,7 @@ class SaferDockerEnvironment(DockerEnvironment):
         self._watchdog = None
         self._storage_task = None
         self._storage_exceeded = None
+        self._quota_mb = None
 
     # -- network: Harbor's sidecar image plus our nftables table
     async def _ensure_egress_control_sidecar_image_built(self) -> None:
@@ -198,12 +227,36 @@ class SaferDockerEnvironment(DockerEnvironment):
             build_args={"BASE": base}, platform=await default_docker_platform(), logger=self.logger)
 
     # -- limits and GPU
+    async def _quota_supported(self) -> bool:
+        """Can this Docker put a size quota on a container's writable layer? Asked once per engine by creating (not
+        starting) a container from the sidecar image, the only image certain to exist at this point."""
+        key = " ".join(type(self)._engine_cmd())
+        if key not in _QUOTA_OK:
+            image = getattr(self._env_vars, "egress_control_sidecar_image_name", None)
+            ok = False
+            if image:
+                p = await asyncio.create_subprocess_exec(*type(self)._engine_cmd("create", "--storage-opt", "size=64M", image, "true"),
+                                                         stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
+                out, err = await p.communicate()
+                ok = p.returncode == 0
+                if ok:
+                    await (await asyncio.create_subprocess_exec(*type(self)._engine_cmd("rm", "-f", out.decode().strip()),
+                                                                stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL)).wait()
+                else:
+                    self.logger.info(f"no disk quota on this Docker ({err.decode().strip()[:200]}); the disk is watched instead")
+            _QUOTA_OK[key] = ok
+        return _QUOTA_OK[key]
+
     async def _write_resources_compose_file(self) -> Path:
         path = await super()._write_resources_compose_file()
         c = json.loads(path.read_text())
         main = c.get("services", {}).get(MAIN_SERVICE_NAME, {})
         has_gpu = bool(main.get("deploy", {}).get("resources", {}).get("reservations", {}).get("devices"))
-        path.write_text(json.dumps(harden_compose(c, self.options.pids_limit, self._gpu_ids if has_gpu else None), indent=2))
+        mb = self._effective_storage_mb
+        if mb and self.options.storage_quota == "auto" and await self._quota_supported():
+            self._quota_mb = int(mb)
+        path.write_text(json.dumps(harden_compose(c, self.options.pids_limit, self._gpu_ids if has_gpu else None,
+                                                  self._quota_mb), indent=2))
         return path
 
     async def _choose_gpus(self):
@@ -253,22 +306,43 @@ class SaferDockerEnvironment(DockerEnvironment):
             raise RuntimeError(f"no running container for service {service}")
         return cid[0]
 
+    def _bind_dirs(self):
+        return [Path(m["source"]) for m in self._host_mounts if m.get("type") == "bind" and not m.get("read_only")]
+
+    async def _used_mb(self) -> float:
+        used = await asyncio.to_thread(du_mb, self._bind_dirs())     # bind mounts: no quota covers them
+        if not self._quota_mb:
+            cid = await self._container_id()
+            p = await asyncio.create_subprocess_exec(*type(self)._engine_cmd("inspect", "--size", "-f", "{{.SizeRw}}", cid),
+                                                     stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
+            out, _ = await p.communicate()
+            used += int(out.decode().strip() or 0) / 2**20
+        return used
+
     async def _watch_storage(self, limit_mb: int):
+        used_mb = 0.0
         while self._storage_exceeded is None:
-            await asyncio.sleep(self.options.storage_check_s)
+            await asyncio.sleep(next_check_s(limit_mb, used_mb, self.options.storage_check_s))
             try:
-                cid = await self._container_id()
-                p = await asyncio.create_subprocess_exec(*type(self)._engine_cmd("inspect", "--size", "-f", "{{.SizeRw}}", cid),
-                                                         stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
-                out, _ = await p.communicate()
-                used_mb = int(out.decode().strip() or 0) / 2**20
+                used_mb = await self._used_mb()
             except (RuntimeError, ValueError, OSError):
                 continue
             if used_mb > limit_mb:
-                self._storage_exceeded = f"the container wrote {used_mb:,.0f} MB, over storage_mb {limit_mb:,}"
+                what = "its log folders" if self._quota_mb else "the container"
+                self._storage_exceeded = f"{what} wrote {used_mb:,.0f} MB, over storage_mb {limit_mb:,}"
                 self.logger.warning(self._storage_exceeded + ": stopping every process in it")
                 await self._compose_exec(KILL_ALL_BUT_KEEPALIVE, service=MAIN_SERVICE_NAME, cwd=None, env=None,
                                          timeout_sec=60, user="root")
+
+    # -- leftovers: Harbor switches network policy at the start and end of the agent phase and around the verifier
+    async def _apply_network_policy(self, network_policy) -> None:
+        if self.options.kill_leftovers and self._storage_exceeded is None:
+            try:
+                await self._compose_exec(KILL_ALL_BUT_KEEPALIVE, service=MAIN_SERVICE_NAME, cwd=None, env=None,
+                                         timeout_sec=120, user="root")
+            except Exception as e:                       # never block the switch itself
+                self.logger.warning(f"could not stop leftover processes: {e}")
+        await super()._apply_network_policy(network_policy)
 
     async def exec(self, command, cwd=None, env=None, timeout_sec=None, user=None) -> ExecResult:
         if self._storage_exceeded:

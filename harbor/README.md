@@ -78,8 +78,8 @@ plug-ins; Harbor itself is unchanged.
 
 | Module | What it does |
 |---|---|
-| `r2s_harbor/env.py` (`ApptainerEnvironment`) | A `--fakeroot` Apptainer container in a `systemd-run --user --scope` (memory, CPU and process limits; an out-of-memory kill ends the process, not the container). No network except through a host proxy (`egress.py`) that applies Harbor's rule for each phase: public, allow-list or none. `--nv` with one GPU (`--ek gpu=N`, or `gpu=auto` to wait for an empty one through r2s's picker). The task's Dockerfile is applied step by step, its `FROM` mapped to a `.sif` by `image_map`. Disk limit watched; outputs read from the writable layer if the container died. |
-| `r2s_harbor/execd.py` | Command server inside the container: no per-command time cap; the process group is killed when Harbor cancels. |
+| `r2s_harbor/env.py` (`ApptainerEnvironment`) | A `--fakeroot` Apptainer container in a `systemd-run --user --scope` (memory, CPU and process limits; an out-of-memory kill ends the process, not the container). Root inside has Docker's default capabilities only. No network except through a host proxy (`egress.py`) that applies Harbor's rule for each phase: public, allow-list or none; the policy file is on the host only. One GPU (`--ek gpu=N`, or `gpu=auto` to wait for an empty one through r2s's picker): only that card's device file is in the container (`sandbox/r2s/nvbinds.py`), so it is the only GPU there, as index 0. The task's Dockerfile is applied step by step, its `FROM` mapped to a `.sif` by `image_map`. Disk: the writable layer, `/tmp` included, is an ext3 image of `storage_mb` (a full disk, "No space left on device"); `/dev/shm` counts as memory; Harbor's writable bind mounts are watched. Outputs read from the writable layer if the container died. |
+| `r2s_harbor/execd.py` | Command server inside the container: no per-command time cap; the process group is killed when Harbor cancels. At every network-policy switch it stops everything the agent started, daemons included (it is a child subreaper). The host refuses to talk to it if its socket was replaced. |
 | `r2s_harbor/watchdog.py` | Stops the container and removes its scratch if the Harbor process itself is killed. |
 | `r2s_harbor/agents.py` | `LimitWaitCodex`, `LimitWaitClaudeCode`: wait out a subscription usage limit and resume the same session; `R2S_HARBOR_ACTIVE_S` caps the working time. `AntigravityLogin`: Antigravity with a Google sign-in; its web search and browser tools are refused. |
 
@@ -98,7 +98,18 @@ Codex, Antigravity and Claude Code each reconstructed IMG_2835 through it and th
 passed the format check in both. Unit tests: `PYTHONPATH=harbor <harbor venv>/bin/python harbor/tests/test_limit_wait.py`
 and `.../test_env_gpu.py`.
 
-## Docker with the measured gaps closed (`r2s_harbor.docker_env`, 2026-12-15, Docker test pending)
+Attack checks, 2026-12-15 (Harbor's oracle agent on two probe tasks; a root "agent" inside):
+
+| Attack | Result |
+|---|---|
+| Rewrite the network policy to public (`/run/hb/policy.json`) | No effect: the policy is on the host only; example.com still refused, PyPI 200. Before this fix the proxy would have read the rewritten file |
+| Leave a `setsid` daemon and a double-forked one writing to `output/` and calling example.com | Stopped at the end of the agent phase (4 processes, 0 left); their last write 0.5 s before the agent ended; no request after the switch to public |
+| Write 3 GB with `storage_mb = 1000`, on `/work` and in `/tmp` | "No space left on device" at 961 MB, both places; writing works again after deleting |
+| List or use other GPUs | One device file, `nvidia-smi` and torch see one H100, the trial's (host GPU 6) |
+| `mount`, `ptrace` the command server, read its environment | Refused (capabilities as Docker's default: `CapEff 00000000a80425fb`; the server is non-dumpable) |
+| Replace the command socket with a fake server | Run stops with `TamperedError`; nothing is sent to the fake server |
+
+## Docker with the measured gaps closed (`r2s_harbor.docker_env`, 2026-12-15)
 
 Same idea for Docker hosts: a subclass of Harbor's own Docker environment, selected with
 `-e r2s_harbor.docker_env:SaferDockerEnvironment`; Harbor itself is unchanged.
@@ -106,12 +117,15 @@ Same idea for Docker hosts: a subclass of Harbor's own Docker environment, selec
 | Gap measured with stock Harbor on Docker | In `SaferDockerEnvironment` |
 |---|---|
 | DNS and ping reach the internet in the no-network phase | The sidecar image is Harbor's plus one nftables table (`sidecar/network-policy`): ICMP dropped in allow-list and no-network, DNS dropped in no-network |
-| No process-count limit; `storage_mb` not applied | `pids_limit` (default 16384); the writable layer is watched and every process is killed above `storage_mb`, output kept |
+| DNS answers any name in the allow-list phase (data can leave as DNS queries) | Every DNS packet for Docker's resolver, whatever the port, goes to a filter in the sidecar (`sidecar/gost-dns.yaml`, Harbor's own gost binary) that answers only names on Harbor's allow-list file; other names never leave (`tests/sidecar_probe/run_dns.sh`). In the no-network phase nothing answers DNS: port 53 and the filter's port are dropped |
+| No process-count limit; `storage_mb` not applied | `pids_limit` (default 16384); a hard disk quota (`storage_opt`) where the host's Docker supports one (tested once per host), else the writable layer is watched, sooner as it nears the limit (1 s to 30 s); log bind mounts watched too; over the limit every process is killed, output kept |
+| Agent processes keep running after the agent phase, into artifact collection and the verifier | Every process except the keep-alive is stopped (frozen, then killed) at each network-policy switch |
 | `gpus = 1` takes the first card, even a busy one | `--ek gpu=N`, or `gpu=auto`: a card with no process at two looks, locked per trial |
 | One link pointing out of `output/` loses the files after it | Output copied as a tar stream; bad members skipped one by one, the rest kept |
 | A killed Harbor leaves its containers running | `docker_watchdog.py` removes the trial's containers and networks |
 | Stock `-a antigravity-cli` keeps `search_web` | `-a r2s_harbor.agents:AntigravityNoWeb` (API key, web tools refused) |
 
-Not fixable from outside Harbor: resume after a crash restarts the trial; in the allow-list phase DNS still answers
-any name (the allow-list needs names resolved). Tests: `harbor/tests/test_docker_env.py` (no Docker needed) and
-`harbor/tests/sidecar_probe/run.sh` (the rules on a real kernel).
+Not fixable from outside Harbor: resume after a crash restarts the trial. Tests: `harbor/tests/test_docker_env.py`
+(no Docker needed), `harbor/tests/sidecar_probe/run.sh` and `run_dns.sh` (the rules on a real kernel), and
+`harbor/tests/test_agents_noweb.py`. The Docker side's live test (ALIGNMENT item 25) covered everything up to the
+storage fix; the DNS filter, the quota and the leftover stop are new since and await a live test on Docker (item 27).

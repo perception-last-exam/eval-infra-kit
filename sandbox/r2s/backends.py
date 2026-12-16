@@ -159,7 +159,10 @@ class ApptainerBackend(Backend):
         if spec.network == "none":
             a += ["--net", "--network", "none"]
         if spec.gpu != "":
-            a += ["--nv"]
+            # Not --nv: it binds every /dev/nvidiaN of the host. The same driver files, and this GPU's device only
+            # (nvbinds.py), so the container sees one card, as index 0, as Docker's --gpus device=N gives it.
+            from . import nvbinds
+            a += nvbinds.bind_args([spec.gpu])
         if spec.memory_mb:
             a += ["--memory", f"{int(spec.memory_mb)}M"]
         if spec.cpus:
@@ -182,8 +185,8 @@ class ApptainerBackend(Backend):
         # so an agent sees the same clock on both back ends (ALIGNMENT.md item 14).
         inner.setdefault("TZ", "UTC")
         if spec.gpu != "":
-            inner["CUDA_VISIBLE_DEVICES"] = spec.gpu
             inner["R2S_GPU"] = spec.gpu                 # the host GPU index, same name on every back end
+            # CUDA_VISIBLE_DEVICES stays unset: the only card in the container is CUDA device 0 (as on Docker)
         for k, v in inner.items():
             env[f"APPTAINERENV_{k}"] = str(v)
         env["R2S_TRIAL"] = spec.name   # tags the launcher too
