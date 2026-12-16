@@ -25,7 +25,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from .backends import sha256_file
-from .trial import ROOT, Trial
+from .trial import DISK_STOPS, ROOT, Trial
 
 # unit -> (kind, factor to the base unit)
 UNITS = {
@@ -159,6 +159,34 @@ def summarise(rows):
             "scene_pass": (None if pending else all(r["ok"] for r in scored)) if scored else None, "pending": pending}
 
 
+SCENE_EXTS = (".blend", ".usd", ".usda", ".usdc", ".usdz", ".glb", ".gltf")
+
+
+def nothing_to_measure(trial_dir, sub_root, scene_task=True):
+    """Why the agent's output cannot be measured at all, or None. Empty output (any task) or, for a scene task, no
+    scene file is the agent's outcome (scored 0). Output that was never collected is ours: refused, so it stays
+    unscored until collected."""
+    trial_dir, sub_root = Path(trial_dir), Path(sub_root)
+    if not sub_root.is_dir():
+        if (trial_dir / "artifacts.manifest.json").exists():          # collection ran and found nothing
+            return "output/ is empty"
+        raise RuntimeError("the trial has no collected output to judge (artifacts/output is missing)")
+    files = [p for p in sub_root.rglob("*") if p.is_file() and not p.is_symlink()]
+    if not files:
+        return "output/ is empty"
+    if not scene_task:
+        return None
+    try:
+        named = json.loads((sub_root / "manifest.json").read_text()).get("scene_file")
+    except (OSError, ValueError, AttributeError):
+        named = None
+    if isinstance(named, str) and named and (sub_root / named).is_file():
+        return None
+    if any(p.suffix.lower() in SCENE_EXTS for p in files):
+        return None                                                   # a scene exists; the judge decides what it shows
+    return f"no scene file (manifest scene_file {named!r}; none of {', '.join(SCENE_EXTS)} in output/)"
+
+
 def run_judges(trial_dir, agent, agent_cfg, parallel=2, only=None, label=None, force=False, quiet=True, image=None, image_id=None):
     parent = Trial(trial_dir)
     jcfg = parent.task.get("judge")
@@ -262,10 +290,30 @@ def run_judges(trial_dir, agent, agent_cfg, parallel=2, only=None, label=None, f
     except (OSError, ValueError):
         solver_image_id = None
     t0 = time.time()
-    if not sub_root.is_dir():
-        raise RuntimeError("the trial has no collected output to judge (artifacts/output is missing)")
-    with ThreadPoolExecutor(max(1, parallel)) as ex:
-        rows = list(ex.map(one, queries))
+    v = parent.task.get("verifier") or {}
+    scene_task = bool(v.get("dir")) and (parent.task_dir / v["dir"] / "check_output.py").is_file()   # r2s prepare's 3D tasks
+    stopped = parent.status.get("exit_reason")
+    nothing = None if stopped in DISK_STOPS else nothing_to_measure(parent.dir, sub_root, scene_task)
+    if stopped in DISK_STOPS:
+        # We stopped the solver for disk: that is never held against the model (Bryan, 2026-12-15), so nothing is
+        # judged or scored until the run is resumed (`r2s resume --disk-mb N`) and finishes.
+        rows = []
+        for q in queries:
+            c = compare(q, {"status": "missing", "value": None})
+            c.update(ok=None if q.get("expected") is None else False, pending=True, result_file=None, judge=None,
+                     why=f"the solver run was stopped for disk ({stopped}), not by the model: resume it, then judge")
+            rows.append(c)
+    elif nothing:
+        # The agent delivered nothing a judge could measure: every question is wrong (0), as BenchCAD scores a part
+        # with no solid. No judge is started. Bryan, 2026-12-15: no format gate; only an unmeasurable output is 0.
+        rows = []
+        for q in queries:
+            c = compare(q, {"status": "missing", "value": None})
+            c.update(why=f"nothing to measure: {nothing}", result_file=None, judge=None)
+            rows.append(c)
+    else:
+        with ThreadPoolExecutor(max(1, parallel)) as ex:
+            rows = list(ex.map(one, queries))
     if image_id and backend_name != "docker":
         # A pinned .sif replaced during the run while keeping an old mtime would fool the cached hash each judge
         # records: hash it again now, and count nothing if it is no longer the pinned image.

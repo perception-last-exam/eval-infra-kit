@@ -158,5 +158,10 @@
   "test": "GPU guard: a run is stopped, with a note, when someone else lands on its GPU; not on one odd reading",
   "ok": true,
   "why": ""
+ },
+ {
+  "test": "Output check: a glTF node may be named by a path that agrees with the hierarchy; a contradicting path fails",
+  "ok": true,
+  "why": ""
  }
 ]

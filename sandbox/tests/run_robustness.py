@@ -125,8 +125,9 @@ def t_isolation():
         "plain HTTP refused": "403" in n["proxy_plain_http_GET"],
         "pip install works": "tomli_w tomli_w" in p["pip_install"],
         "refusals are logged": "example.com" in r["network"]["denied"],
-        "GPU variable set": p["gpu"]["R2S_GPU"] == str(r["gpu"]) and r["gpu"] != ""
-                            and (p["gpu"]["CUDA_VISIBLE_DEVICES"] == str(r["gpu"]) if BACKEND == "apptainer" else p["gpu"]["nvidia_smi_gpus"].strip() == "1"),
+        # Both back ends now give the container this GPU only (Apptainer: r2s/nvbinds.py, 2026-12-15)
+        "GPU variable set, one GPU visible": p["gpu"]["R2S_GPU"] == str(r["gpu"]) and r["gpu"] != ""
+                            and p["gpu"]["nvidia_smi_gpus"].strip() == "1",
         "Blender renders on the GPU": "R2S_RENDER ('" in p["gpu"].get("blender_render", "") and p["gpu"].get("render_written"),
         "verifier has no network": json.loads((tdir("iso") / "verifier/out/result.json").read_text())["verifier_env"]["network"] == "unreachable",
         "verifier cannot write the submission": json.loads((tdir("iso") / "verifier/out/result.json").read_text())["verifier_env"]["submission_read_only"],

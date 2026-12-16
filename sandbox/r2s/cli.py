@@ -10,7 +10,7 @@ import threading
 import time
 from pathlib import Path
 
-from .trial import RESUMABLE_EXITS, ROOT, Trial
+from .trial import DISK_STOPS, RESUMABLE_EXITS, ROOT, Trial, dir_mb
 
 
 _GPU_LOCKS = []        # open lock files; the kernel releases them when this process ends, however it ends
@@ -280,6 +280,17 @@ def cmd_run(a):
 
 def cmd_resume(a):
     t = Trial(a.trial_dir)
+    if a.disk_mb:
+        # A disk stop is ours, not the model's: raise the limit and go on in the same session.
+        t.cfg["limits"] = {**t.cfg.get("limits", {}), "disk_mb": int(a.disk_mb)}
+        t.cfg_path.write_text(json.dumps(t.cfg, indent=1))
+        t.limits["disk_mb"] = int(a.disk_mb)
+        t.log(f"disk limit for the next attempts: {a.disk_mb} MB")
+    if t.status.get("exit_reason") in DISK_STOPS:
+        used = dir_mb([t.dir / "work", t.dir / "home", t.dir / "tmp", t.dir / "state"])
+        if used >= t.limits["disk_mb"]:
+            sys.exit(f"this trial already holds {used} MB, at or over its disk limit of {t.limits['disk_mb']} MB: "
+                     f"resume with a larger --disk-mb")
     if t.status["state"] == "done" and not a.continue_agent:
         try:
             prev = json.loads((t.dir / "result.json").read_text())
@@ -402,6 +413,8 @@ def main():
                    "trial that started with a GPU), an index, or '' for the one the trial started on (the default for a trial "
                    "that started without a GPU)")
     s.add_argument("--gpu-wait", type=int, default=900, help="seconds to wait for an empty GPU with --gpu auto")
+    s.add_argument("--disk-mb", type=int, default=0, help="a new disk limit for the attempts that follow (after a stop "
+                   "for disk, which is never counted against the model)")
     s.set_defaults(fn=cmd_resume)
     v = sub.add_parser("verify", help="collect and score an existing trial again")
     v.add_argument("trial_dir")

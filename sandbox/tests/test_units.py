@@ -873,6 +873,175 @@ def _():
     _with_fake_gpus([(3, 1, 0)], smi_down)
 
 
+# ---------------- judge: an output with nothing to measure scores 0, not pending ----------------
+
+@case("Judge: empty output or no scene file is 0 on every question; never collected is refused; a scene is judged")
+def _():
+    from r2s.judge import compare, nothing_to_measure
+    with tempfile.TemporaryDirectory() as d:
+        t, out = Path(d) / "t", Path(d) / "t" / "artifacts" / "output"
+        t.mkdir()
+        try:                                               # collection never ran: ours, refused
+            nothing_to_measure(t, out)
+            raise AssertionError("not refused")
+        except RuntimeError:
+            pass
+        (t / "artifacts.manifest.json").write_text("{}")   # collection ran, agent left nothing
+        assert nothing_to_measure(t, out) == "output/ is empty"
+        out.mkdir(parents=True)
+        assert nothing_to_measure(t, out) == "output/ is empty"
+        (out / "NOTES.md").write_text("notes")
+        (out / "manifest.json").write_text(json.dumps({"scene_file": "scene.blend"}))
+        assert "no scene file" in nothing_to_measure(t, out)
+        assert nothing_to_measure(t, out, scene_task=False) is None          # a non-scene task: any file will do
+        (out / "scene.blend").write_bytes(b"not really a blend")   # present but maybe corrupt: the judge decides
+        assert nothing_to_measure(t, out) is None
+        (out / "manifest.json").write_text("not json")
+        assert nothing_to_measure(t, out) is None
+        (out / "scene.blend").unlink(); (out / "x.glb").write_bytes(b"glb")
+        assert nothing_to_measure(t, out) is None
+        c = compare({"id": "q", "expected": 4.0, "unit": "cm"}, {"status": "missing", "value": None})
+        assert c["ok"] is False
+
+
+# ---------------- output-format check: units and bbox_m shape ----------------
+
+@case("Output check: units other than meters and a bbox_m not shaped {min, max} are errors")
+def _():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("check_output", ROOT.parent / "tools" / "check_output.py")
+    co = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(co)
+    ok = {"min": [0, 0, 0], "max": [1, 2, 3.5]}
+    assert co.bbox_ok(ok) and co.bbox_ok({"min": [1, 1, 1], "max": [1, 1, 1]})
+    for bad in ([[0, 0, 0], [1, 1, 1]], {"min": [0, 0], "max": [1, 1, 1]}, {"min": [2, 0, 0], "max": [1, 1, 1]},
+                {"min": [0, 0, float("nan")], "max": [1, 1, 1]}, {"min": [0, 0, "0"], "max": [1, 1, 1]},
+                {"max": [1, 1, 1]}, {"min": [True, 0, 0], "max": [1, 1, 1]}, None):
+        assert not co.bbox_ok(bad), bad
+    with tempfile.TemporaryDirectory() as d:
+        def errs(units, bbox):
+            man = {"scene_file": "s.glb", "units": units, "origin": "o", "n_frames": 1, "fps": 30, "up_axis": "Z",
+                   "video_frame_0_scene_frame": 0,
+                   "entities": [{"id": "a", "name": "a", "description": "", "parent": None, "scene_path": "a", "type": "rigid",
+                                 "material": "wood", "mass_kg": 1, "density_kg_m3": 1, "bbox_m": bbox}]}
+            (Path(d) / "manifest.json").write_text(json.dumps(man))
+            return [m for m in co.check(d).errors if "units" in m or "bbox_m is not" in m]
+        assert errs("m", ok) == [] and errs("Meters", ok) == [] and errs(" metre ", ok) == []
+        assert len(errs("cm", ok)) == 1 and len(errs(1.0, ok)) == 1
+        assert len(errs("m", [[0, 0, 0], [1, 1, 1]])) == 1
+
+
+# ---------------- output-format check: glTF nodes named by path ----------------
+
+try:
+    import trimesh  # noqa: F401
+except ImportError:
+    trimesh = None
+    print("SKIP output check glTF path tests: trimesh not installed")
+
+if trimesh is not None:
+    @case("Output check: a glTF node may be named by a path that agrees with the hierarchy; a contradicting path fails")
+    def _():
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("check_output", ROOT.parent / "tools" / "check_output.py")
+        co = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(co)
+        with tempfile.TemporaryDirectory() as d:
+            s = trimesh.Scene()
+            s.add_geometry(trimesh.creation.box((0.5, 0.5, 0.2)), node_name="sink", geom_name="g_sink")
+            s.add_geometry(trimesh.creation.box((0.1, 0.1, 0.05)), node_name="sink_drain_flange", geom_name="g_flange",
+                           parent_node_name="sink")
+            s.add_geometry(trimesh.creation.box((1.0, 1.0, 1.0)), node_name="table", geom_name="g_table")
+            (Path(d) / "scene.glb").write_bytes(s.export(file_type="glb"))
+
+            def run(paths):
+                rep = co.Report()
+                ents = [{"id": f"e{i}", "scene_path": p} for i, p in enumerate(paths)]
+                co.resolve_scene(Path(d), {"scene_file": "scene.glb", "entities": ents}, rep)
+                return rep
+            good = run(["table", "sink_drain_flange", "/table", "/sink", "/sink/sink_drain_flange",
+                        "sink/sink_drain_flange", "/world/sink/sink_drain_flange"])
+            assert not good.errors, good.errors
+            assert good.info["entities_resolved"] == 7 and good.info["gltf_nodes_named_by_path"] == 5, good.info
+            for bad in ("/table/sink_drain_flange", "/sink/nope", "/", "", "/sink_drain_flange/sink", ["sink"], None):
+                rep = run(["table", bad])
+                assert rep.errors and "1 scene_path(s) do not resolve" in rep.errors[0], (bad, rep.errors)
+
+
+
+# ---------------- disk stops are ours, never the model's (Bryan, 2026-12-15) ----------------
+
+def _mini_task(d):
+    td = Path(d) / "task"
+    (td / "input").mkdir(parents=True)
+    (td / "instruction.md").write_text("do it")
+    (td / "judge_prompt.md").write_text("measure {QUERY}")
+    (td / "gt").mkdir()
+    (td / "gt" / "queries.json").write_text(json.dumps([{"id": "q1", "phrase": "x", "expected": 2.0, "unit": "cm"},
+                                                        {"id": "q2", "phrase": "y", "expected": 5.0, "unit": "cm"}]))
+    (td / "task.json").write_text(json.dumps({"id": "mini", "instruction": "instruction.md", "limits": {"disk_mb": 5},
+                                              "judge": {"prompt": "judge_prompt.md", "queries": "gt/queries.json"}}))
+    return td
+
+
+def _mini_trial(d, exit_reason, name="trial"):
+    from r2s.trial import Trial
+    img = Path(d) / "img.sif"
+    img.write_bytes(b"not an image")
+    t = Trial(Path(d) / name, {"trial_id": name, "task_dir": str(Path(d) / "task"), "agent": "fake", "agent_cfg": {},
+                               "image": str(img), "backend": "apptainer", "gpu": ""})
+    (t.dir / "logs").mkdir()
+    t.status["exit_reason"] = exit_reason
+    t._save_status()
+    return t
+
+
+@case("Disk: a run stopped for disk (its limit or a nearly full shared disk) is not scored; a finished run is")
+def _():
+    from r2s.trial import DISK_STOPS, RESUMABLE_EXITS, DEFAULT_LIMITS
+    from r2s.prepare import LIMITS
+    assert DEFAULT_LIMITS["disk_mb"] >= 100000 and LIMITS["disk_mb"] >= 100000
+    assert set(DISK_STOPS) == {"disk_limit", "host_disk_low"} and set(DISK_STOPS) <= set(RESUMABLE_EXITS)
+    with tempfile.TemporaryDirectory() as d:
+        _mini_task(d)
+        verdict = {"state": "scored", "score": 0.25, "all_pass": False}
+        for reason, word in (("disk_limit", "--disk-mb"), ("host_disk_low", "shared disk")):
+            t = _mini_trial(d, reason, name=reason)
+            row = t.finish({"files": [], "bytes": 0, "skipped": 0}, verdict)
+            assert row["state"] == "pending" and row["score"] is None and row["all_pass"] is None, row
+            assert row["provisional"]["score"] == 0.25 and word in row["provisional"]["why"], row["provisional"]
+            assert row["agent_errored"] is True and row["exit_reason"] == reason
+        row = _mini_trial(d, "ok", name="ok").finish({"files": [], "bytes": 0, "skipped": 0}, verdict)
+        assert row["state"] == "scored" and row["score"] == 0.25 and row["provisional"] is None, row
+
+
+@case("Disk: the judge judges nothing and scores nothing for a run stopped for disk; resume refuses a limit still exceeded")
+def _():
+    import argparse
+    from r2s.cli import cmd_resume
+    from r2s.judge import run_judges
+    with tempfile.TemporaryDirectory() as d:
+        _mini_task(d)
+        t = _mini_trial(d, "disk_limit")
+        out = run_judges(t.dir, "fake", {})
+        assert [m["pending"] for m in out["measurements"]] == [True, True], out["measurements"]
+        assert all("stopped for disk" in m["why"] for m in out["measurements"])
+        assert out["summary"]["accuracy"] is None and out["summary"]["pending"] == ["q1", "q2"]
+        assert not [p for p in (t.dir / "judge").rglob("*") if p.is_dir() and p.name in ("q1", "q2")], "a judge was started"
+        (t.dir / "work").mkdir()
+        (t.dir / "work" / "big.bin").write_bytes(b"\0" * (3 << 20))
+        t.status["state"] = "done"
+        t._save_status()
+        (t.dir / "result.json").write_text(json.dumps({"exit_reason": "disk_limit"}))
+        try:
+            cmd_resume(argparse.Namespace(trial_dir=str(t.dir), disk_mb=2, continue_agent=False, gpu=None, gpu_wait=0,
+                                          message=""))
+            raise AssertionError("resumed while still over the new limit")
+        except SystemExit as e:
+            assert "--disk-mb" in str(e), e
+        assert json.loads((t.dir / "trial.json").read_text())["limits"]["disk_mb"] == 2
+
+
 ok = sum(1 for _, good, _ in results if good)
 for name, good, why in results:
     print(("PASS " if good else "FAIL ") + name + ("" if good else f"   [{why}]"))

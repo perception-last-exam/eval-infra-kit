@@ -1,9 +1,13 @@
 #!/bin/bash
-# Stands in front of the real nvidia-smi inside the container. Apptainer shows every GPU of the host to
-# the container, and CUDA_VISIBLE_DEVICES is only a default that an agent can change. An agent that lists
-# the GPUs and picks an "idle" one can land on somebody else's card or a faulty one. This wrapper shows
-# only the GPU the trial was given unless the caller names a GPU itself. It steers; it does not enforce.
+# Stands in front of the real nvidia-smi inside the container. Where the container can see several GPUs (Apptainer
+# --nv did, before r2s/nvbinds.py), an agent that lists the GPUs and picks an "idle" one can land on somebody else's
+# card. Then this wrapper shows only the GPU the trial was given unless the caller names a GPU itself.
 REAL=/usr/bin/nvidia-smi
+# With only one card's device file in the container (Docker's --gpus device=N, and Apptainer since 2026-12-15 through
+# r2s/nvbinds.py) there is nothing to steer: the card is index 0 inside, and "-i $R2S_GPU" would name a card that
+# does not exist there.
+n=0; for d in /dev/nvidia[0-9]*; do [ -e "$d" ] && n=$((n + 1)); done
+[ "$n" -le 1 ] && exec "$REAL" "$@"
 case " $* " in
   *" -i "*|*" --id="*|*" -i="*|*" -L "*|*" --list-gpus "*) exec "$REAL" "$@" ;;
 esac

@@ -3,9 +3,10 @@
 
   python check_output.py path/to/output [--video path/to/input.mp4] [--json]
 
-Checks: required files; manifest fields, unique ids, parent/relation targets; camera.json has one valid
+Checks: required files; manifest fields, units in meters, bbox_m shaped {min, max}, unique ids, parent/relation targets; camera.json has one valid
 entry per video frame; render.mp4 matches the video's frame count, size and rate; particle arrays;
-and that every manifest scene_path resolves in the scene file (USD via pxr, .blend via `blender`, .glb via trimesh)
+and that every manifest scene_path resolves in the scene file (USD via pxr, .blend via `blender`, .glb via trimesh;
+a glTF node may also be named by its path, "/parent/node", when the path agrees with the node hierarchy)
 with a bbox close to the declared bbox_m. Exit code 1 if any error.
 """
 import argparse
@@ -77,6 +78,22 @@ def ffprobe(path):
     return {"w": s["width"], "h": s["height"], "fps": float(num) / float(den), "n": int(s["nb_read_frames"])}
 
 
+METERS = ("m", "meter", "meters", "metre", "metres")
+
+
+def bbox_ok(b):
+    """bbox_m as the prompt gives it: {"min": [x, y, z], "max": [x, y, z]}, finite numbers, min <= max on every axis."""
+    import math
+    if not isinstance(b, dict) or set(("min", "max")) - set(b):
+        return False
+    lo, hi = b["min"], b["max"]
+    if not all(isinstance(v, list) and len(v) == 3 for v in (lo, hi)):
+        return False
+    if not all(isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) for x in lo + hi):
+        return False
+    return all(l <= h for l, h in zip(lo, hi))
+
+
 def bbox_close(a, b, tol):
     return all(abs(x - y) <= tol for x, y in zip(a[0] + a[1], b[0] + b[1]))
 
@@ -144,11 +161,28 @@ def resolve_scene(out, man, rep):
         sc = trimesh.load(str(scene), force="scene")
         children = getattr(sc.graph.transforms, "children", {}) or {}
         geom_nodes = set(sc.graph.nodes_geometry)
+        nodes = set(sc.graph.nodes)
+        parent_of = {c: p for p, cs in children.items() for c in cs}
+        by_path = 0
         for e in ents:
             sp = e.get("scene_path")
-            if sp not in sc.graph.nodes:
+            if not isinstance(sp, str):
                 got[e.get("id")] = "missing"
                 continue
+            if sp not in nodes:
+                # A path such as "/sink/sink_drain_flange" names the node whose name is its last part (the prompt allows
+                # "object name, prim path or glTF node name"). Its earlier parts must be that node's ancestors, in
+                # order; the root and in-between nodes may be left out. A path that contradicts the hierarchy fails.
+                parts = [x for x in sp.split("/") if x]
+                anc, a = [], parent_of.get(parts[-1]) if parts else None
+                while a is not None and len(anc) <= len(nodes):
+                    anc.append(a)
+                    a = parent_of.get(a)
+                up = iter(reversed(anc))
+                if not parts or parts[-1] not in nodes or not all(x in up for x in parts[:-1]):
+                    got[e.get("id")] = "missing"
+                    continue
+                sp, by_path = parts[-1], by_path + 1
             todo, sub = [sp], []
             while todo:
                 n = todo.pop()
@@ -164,6 +198,8 @@ def resolve_scene(out, man, rep):
                 got[e.get("id")] = [v.min(0).tolist(), v.max(0).tolist()]
             else:
                 got[e.get("id")] = None
+        if by_path:
+            rep.info["gltf_nodes_named_by_path"] = by_path
     else:
         rep.err(f"scene_file extension {ext} is not OpenUSD, .blend or .glb")
         return
@@ -205,6 +241,9 @@ def check(out, video=None):
         for k in ("scene_file", "units", "origin", "n_frames", "fps"):
             if k not in man:
                 rep.err(f"manifest lacks {k}")
+        u = man.get("units")
+        if "units" in man and not (isinstance(u, str) and u.strip().lower() in METERS):
+            rep.err(f"manifest units {u!r} is not meters (the prompt asks for \"m\")")
         if "up_axis" not in man and "up" not in man:
             rep.err("manifest gives neither up_axis nor up")
         if "video_frame_0_scene_frame" not in man:
@@ -217,6 +256,8 @@ def check(out, video=None):
         lack = [k for k in REQUIRED if k not in e]
         if lack:
             rep.err(f"entity {e.get('id')!r} lacks {lack}")
+        if "bbox_m" in e and not bbox_ok(e["bbox_m"]):
+            rep.err(f"entity {e.get('id')!r} bbox_m is not {{\"min\": [x, y, z], \"max\": [x, y, z]}} with min <= max")
         if e.get("parent") and e["parent"] not in idset:
             rep.err(f"entity {e.get('id')!r} has unknown parent {e['parent']!r}")
         for r in e.get("relations") or []:

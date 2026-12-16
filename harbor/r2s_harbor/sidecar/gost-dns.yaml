@@ -1,0 +1,42 @@
+# r2s_harbor DNS filter for the allow-list phase (started by network-policy). It answers only names on Harbor's own
+# allow-list file (the same file Harbor's proxy reads, reloaded every second) and forwards them to Docker's resolver;
+# any other name gets no answer. Its own queries carry Harbor's proxy mark (114514), so they pass Harbor's rules and
+# ours. network-policy sends every unmarked packet for 127.0.0.11 here (port 5353).
+services:
+  - name: r2s-dns-udp
+    addr: "127.0.0.1:5353"
+    bypass: r2s-dns-allow
+    metadata:
+      so_mark: 114514
+    handler:
+      type: dns
+    forwarder:
+      nodes:
+        - name: docker-resolver
+          addr: udp://127.0.0.11:53
+    listener:
+      type: dns
+      metadata:
+        mode: udp
+  - name: r2s-dns-tcp
+    addr: "127.0.0.1:5353"
+    bypass: r2s-dns-allow
+    metadata:
+      so_mark: 114514
+    handler:
+      type: dns
+    forwarder:
+      nodes:
+        - name: docker-resolver
+          addr: udp://127.0.0.11:53
+    listener:
+      type: dns
+      metadata:
+        mode: tcp
+
+bypasses:
+  - name: r2s-dns-allow
+    whitelist: true
+    reload: 1s
+    file:
+      path: /opt/egress-sidecar/allowlist.txt

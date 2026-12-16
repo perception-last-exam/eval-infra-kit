@@ -1,0 +1,75 @@
+#!/bin/sh
+# r2s_harbor wrapper around Harbor's sidecar network-policy (Harbor 0.27.0). Harbor's script runs first, unchanged.
+# Then one more nftables table, r2s_strict, drops what Harbor's rules let through on purpose:
+#   allow (allow-list) and deny-all (no-network): outgoing ICMP (IPv6 neighbour discovery kept);
+#   deny-all only: DNS, to Docker's resolver at 127.0.0.11 (after Docker's port rewrite) and to any port 53.
+#   allow only: every unmarked packet for 127.0.0.11, whatever the port (Docker's resolver also listens on a random
+#     port that /proc/net/udp shows), is redirected to a DNS filter (gost, gost-dns.yaml, 127.0.0.1:5353) that answers
+#     only allow-listed names. Harbor's own rules let any name resolve, so DNS could carry data out.
+#   allow-all (public): the table is removed.
+# A packet dropped by any table is dropped, so Harbor's own table needs no change. GOST_MARK must match Harbor's
+# gost.yaml so the proxy's own connections pass.
+set -eu
+HARBOR_POLICY="${R2S_HARBOR_POLICY:-/usr/local/bin/network-policy.harbor}"
+GOST_MARK=114514
+T=r2s_strict
+DNS_CONF="${R2S_DNS_CONF:-/opt/r2s/gost-dns.yaml}"
+GOST="${R2S_GOST:-/bin/gost}"
+
+dns_filter_up() {
+  # Start the DNS filter once (it lives as long as the sidecar) and wait until it listens on 5353 (hex 14E9).
+  if ! pgrep -f "$DNS_CONF" >/dev/null 2>&1; then
+    nohup "$GOST" -C "$DNS_CONF" >/tmp/r2s-dns.log 2>&1 &
+  fi
+  i=0
+  while [ $i -lt 50 ]; do
+    grep -q "0100007F:14E9" /proc/net/udp 2>/dev/null && return 0
+    i=$((i + 1)); sleep 0.1
+  done
+  echo "r2s: DNS filter did not start; DNS stays blocked" >&2
+}
+
+"$HARBOR_POLICY" "$@"
+
+strict() {
+  dns="    ip daddr 127.0.0.11 drop"
+  redirect=""
+  if [ "$1" = deny-all ]; then
+    dns="$dns
+    meta l4proto { tcp, udp } th dport { 53, 5353 } drop"
+  else
+    redirect="  chain dns_filter {
+    type nat hook output priority -150; policy accept;
+    meta mark $GOST_MARK return
+    ip daddr 127.0.0.11 meta l4proto { tcp, udp } redirect to :5353
+  }"
+  fi
+  nft --file - <<RULES
+add table inet $T
+flush table inet $T
+delete table inet $T
+table inet $T {
+$redirect
+  chain egress {
+    type filter hook output priority 10; policy accept;
+    meta mark $GOST_MARK accept
+    oifname "lo" ip daddr != 127.0.0.11 accept
+    ip protocol icmp drop
+    icmpv6 type != { nd-neighbor-solicit, nd-neighbor-advert, nd-router-solicit, nd-router-advert } drop
+$dns
+  }
+}
+RULES
+}
+
+case "${1:-}" in
+  allow-all)
+    nft delete table inet "$T" 2>/dev/null || true
+    echo "ok: r2s_strict removed"
+    ;;
+  deny-all|allow)
+    [ "$1" = allow ] && dns_filter_up
+    strict "$1"
+    echo "ok: r2s_strict applied ($1)"
+    ;;
+esac

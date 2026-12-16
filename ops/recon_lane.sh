@@ -58,7 +58,7 @@ for V in "$@"; do
   # starts, and the kernel drops it when both are gone.
   exec 9>"jobs/$JOB/.$T.lane-lock"
   if ! flock -n 9; then say "$T: another lane is on it already; skipping"; exec 9>&-; continue; fi
-  # A run usually needs 10 to 20 GB while it works (its cap is 40 GB), so do not start one unless that much is free. Space comes back when
+  # A run usually needs 10 to 25 GB while it works (its cap is 100 GB), so do not start one unless that much is free. Space comes back when
   # another run finishes and is pruned, or when someone frees the disk: wait for it instead of giving up.
   waited=0
   while :; do
