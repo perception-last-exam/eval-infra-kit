@@ -873,6 +873,37 @@ def _():
     _with_fake_gpus([(3, 1, 0)], smi_down)
 
 
+# ---------------- judge: an output with nothing to measure scores 0, not pending ----------------
+
+@case("Judge: empty output or no scene file is 0 on every question; never collected is refused; a scene is judged")
+def _():
+    from r2s.judge import compare, nothing_to_measure
+    with tempfile.TemporaryDirectory() as d:
+        t, out = Path(d) / "t", Path(d) / "t" / "artifacts" / "output"
+        t.mkdir()
+        try:                                               # collection never ran: ours, refused
+            nothing_to_measure(t, out)
+            raise AssertionError("not refused")
+        except RuntimeError:
+            pass
+        (t / "artifacts.manifest.json").write_text("{}")   # collection ran, agent left nothing
+        assert nothing_to_measure(t, out) == "output/ is empty"
+        out.mkdir(parents=True)
+        assert nothing_to_measure(t, out) == "output/ is empty"
+        (out / "NOTES.md").write_text("notes")
+        (out / "manifest.json").write_text(json.dumps({"scene_file": "scene.blend"}))
+        assert "no scene file" in nothing_to_measure(t, out)
+        assert nothing_to_measure(t, out, scene_task=False) is None          # a non-scene task: any file will do
+        (out / "scene.blend").write_bytes(b"not really a blend")   # present but maybe corrupt: the judge decides
+        assert nothing_to_measure(t, out) is None
+        (out / "manifest.json").write_text("not json")
+        assert nothing_to_measure(t, out) is None
+        (out / "scene.blend").unlink(); (out / "x.glb").write_bytes(b"glb")
+        assert nothing_to_measure(t, out) is None
+        c = compare({"id": "q", "expected": 4.0, "unit": "cm"}, {"status": "missing", "value": None})
+        assert c["ok"] is False
+
+
 # ---------------- output-format check: glTF nodes named by path ----------------
 
 try:
