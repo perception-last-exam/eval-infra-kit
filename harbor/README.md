@@ -35,7 +35,7 @@
 cd sandbox
 python -m r2s prepare ../examples/collected-scene/demo-yuzhou-s01 --out <r2s tasks>/demo-yuzhou-s01
 cd ..
-python harbor/export.py <r2s tasks>/demo-yuzhou-s01 --out <harbor tasks>/demo-yuzhou-s01 --image r2s-base:0.3.1
+python harbor/export.py <r2s tasks>/demo-yuzhou-s01 --out <harbor tasks>/demo-yuzhou-s01 --image r2s-base:0.3.2
 harbor lint <harbor tasks>/demo-yuzhou-s01
 ```
 
@@ -67,7 +67,7 @@ Our Docker add-ons do not apply there; the service's own isolation does.
 ```
 export HARBOR_TELEMETRY=off PYTHONPATH=<kit>/harbor
 harbor run -p <harbor task> -e r2s_harbor.env:ApptainerEnvironment --ek auto_mounting=true \
-  --ek image_map=r2s-base:0.3.1=<path>/r2s-base.sif --ek gpu=auto \
+  --ek image_map=r2s-base:0.3.2=<path>/r2s-base.sif --ek gpu=auto \
   -a r2s_harbor.agents:LimitWaitCodex -m openai/<model> --ak version=<pinned Codex version> \
   --ae CODEX_FORCE_AUTH_JSON=1 --allow-agent-host chatgpt.com --allow-agent-host auth.openai.com
 ```

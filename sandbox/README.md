@@ -89,9 +89,9 @@ python -m r2s judge <trial folder> --agent claude-code --model claude-haiku-5-5 
   ```
   # record once. Apptainer: the sha256 of the .sif. Docker: the local image ID (our images are never pushed, so there is no registry digest)
   sha256sum image/<judge image>.sif
-  docker image inspect --format '{{.Id}}' r2s-base:0.3.1
+  docker image inspect --format '{{.Id}}' r2s-base:0.3.2
 
-  export R2S_JUDGE_IMAGE=image/<judge image>.sif            # Docker: r2s-base:0.3.1
+  export R2S_JUDGE_IMAGE=image/<judge image>.sif            # Docker: r2s-base:0.3.2
   export R2S_JUDGE_IMAGE_ID=<the 64-hex ID recorded above>
   python -m r2s judge <trial folder> --agent codex --model <model>
   ```
@@ -234,7 +234,7 @@ ALIGNMENT.md      decisions shared by the Apptainer and Docker back ends, open d
 - **Apptainer:** `image/build.sh` builds `image/r2s-base.sif` from `image/r2s-base.def` (about half an hour, 5.7 GB).
   Base image by digest, apt from a dated snapshot, Blender 4.5.3 checked by sha256, Python packages from the pinned
   lists in `image/requirements/`. Then build the GPU kernel cache with `tests/warm_gpu_cache.sh`.
-- **Docker:** `docker build -t r2s-base:0.3.1 -f image/Dockerfile image/`, then `tests/warm_gpu_cache_docker.sh`.
+- **Docker:** `docker build -t r2s-base:0.3.2 -f image/Dockerfile image/`, then `tests/warm_gpu_cache_docker.sh`.
 
 Not in the repository: the built image, `image/gpu-cache/`, `jobs/`, `tasks/`, videos, and the stored
 reconstructions for the replay test.

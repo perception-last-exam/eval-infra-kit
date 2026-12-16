@@ -11,7 +11,8 @@ MOD = {"mapbox-earcut": "mapbox_earcut"}
 L = {m.group(1).lower().replace("_", "-"): m.group(2)
      for m in re.finditer(r"^([A-Za-z0-9][\w.-]*)==(\S+)", open(REQ + "/blender-py311.lock").read(), re.M)}
 out = {"numpy": numpy.__version__, "python": sys.version.split()[0], "pkgs": {}, "bad": []}
-for n in [l.strip() for l in open(REQ + "/blender-py311.in") if l.strip() and not l.startswith("#")]:
+# The package name only: a line may also carry a version range and a comment ("mujoco>=3,<4  # ...").
+for n in [re.match(r"[A-Za-z0-9][\w.-]*", l.strip()).group(0) for l in open(REQ + "/blender-py311.in") if l.strip() and not l.startswith("#")]:
     try:
         importlib.import_module(MOD.get(n, n.replace("-", "_")))
         v = md.version(n)
@@ -38,7 +39,8 @@ REQ = "/opt/r2s-pkgs/requirements"
 MOD = {"opencv-python-headless": "cv2", "pillow": "PIL", "scikit-image": "skimage", "scikit-learn": "sklearn",
        "usd-core": "pxr", "mapbox-earcut": "mapbox_earcut", "imageio-ffmpeg": "imageio_ffmpeg", "python-fcl": "fcl"}
 def names(f):
-    return [l.split("==")[0].strip() for l in open(f"{REQ}/{f}") if l.strip() and not l.startswith("#")]
+    # The package name only: a line may also carry a version range and a comment ("mujoco>=3,<4  # ...").
+    return [re.match(r"[A-Za-z0-9][\w.-]*", l.strip()).group(0) for l in open(f"{REQ}/{f}") if l.strip() and not l.startswith("#")]
 def lock(f):
     return {m.group(1).lower().replace("_", "-"): m.group(2)
             for m in re.finditer(r"^([A-Za-z0-9][\w.-]*)==(\S+)", open(f"{REQ}/{f}").read(), re.M)}

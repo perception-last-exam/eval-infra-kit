@@ -198,7 +198,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("task", help="an r2s task folder (python -m r2s prepare ...)")
     ap.add_argument("--out", required=True, help="the Harbor task folder to write")
-    ap.add_argument("--image", required=True, help="the r2s base image, e.g. r2s-base:0.3.1 or repo@sha256:<digest> for a release")
+    ap.add_argument("--image", required=True, help="the r2s base image, e.g. r2s-base:0.3.2 or repo@sha256:<digest> for a release")
     ap.add_argument("--cpu", action="store_true", help="no GPU (gpus = 0), for a CPU-only variant")
     ap.add_argument("--solution", default="", help="a stored output/ folder to ship as the oracle (pipeline tests only)")
     ap.add_argument("--org", default="perception-last-exam")

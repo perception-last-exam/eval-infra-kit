@@ -3,7 +3,7 @@ back end lacks (harbor 0.27.0: no GPU, no network control, no CPU limit, every a
 
   PYTHONPATH=<kit>/harbor harbor run -p <task> -a codex -m openai/<model> \
       -e r2s_harbor.env:ApptainerEnvironment --ek gpu=4 --ek auto_mounting=true \
-      --ek image_map='r2s-base:0.3.1=/path/r2s-base.sif'
+      --ek image_map='r2s-base:0.3.2=/path/r2s-base.sif'
 
 One trial = one container, held open by a small command server inside it (execd.py), so every command shares the
 container's limits:

@@ -38,7 +38,7 @@ pyrender
 moderngl
 mitsuba
 pybullet
-mujoco
+mujoco>=3,<4  # MuJoCo 3, not 4 (Bryan, 2026-12-15)
 meshio
 pymeshfix
 python-fcl

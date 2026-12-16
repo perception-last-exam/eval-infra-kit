@@ -21,7 +21,7 @@ from r2s.trial import Trial  # noqa: E402
 
 PY = sys.executable
 BACKEND = os.environ.get("R2S_BACKEND", "docker")
-IMAGE = os.environ.get("R2S_IMAGE", "r2s-base:0.3.1")
+IMAGE = os.environ.get("R2S_IMAGE", "r2s-base:0.3.2")
 JOB = "det-eval-" + time.strftime("%m%d-%H%M%S")
 JOBS = ROOT / "jobs"
 TASK = ROOT / "tests" / "tasks" / "det-kitchen"
