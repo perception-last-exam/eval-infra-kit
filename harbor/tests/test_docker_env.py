@@ -190,9 +190,9 @@ def _policy(mode, *hosts):
         gost.chmod(0o755)
         r = subprocess.run(["sh", str(PKG / "sidecar" / "network-policy"), mode, *hosts], capture_output=True, text=True,
                            env={"PATH": f"{d}:/usr/bin:/bin", "R2S_HARBOR_POLICY": str(stub), "R2S_GOST": str(gost),
-                                "R2S_DNS_CONF": "/opt/r2s/gost-dns.yaml"})
+                                "R2S_DNS_CONF": f"{d}/gost-dns.yaml"})   # own path: a live sidecar's gost on this host must not match
         assert r.returncode == 0, r.stderr
-        calls = (Path(d) / "calls").read_text().splitlines()
+        calls = [c.replace(d, "<tmp>") for c in (Path(d) / "calls").read_text().splitlines()]
         rules = (Path(d) / "rules").read_text() if (Path(d) / "rules").exists() else ""
         return calls, rules
 
@@ -206,7 +206,7 @@ def t_sidecar_wrapper_rules_per_mode():
     assert "redirect" not in rules and "dns_filter" not in rules
     calls, rules = _policy("allow", "pypi.org", "*.github.com")
     assert calls[0] == "harbor allow pypi.org *.github.com"
-    assert "gost -C /opt/r2s/gost-dns.yaml" in calls                       # the DNS filter is started
+    assert "gost -C <tmp>/gost-dns.yaml" in calls                          # the DNS filter is started
     assert "ip protocol icmp drop" in rules and "dport 53" not in rules
     assert "type nat hook output priority -150" in rules and "meta mark 114514 return" in rules
     assert "ip daddr 127.0.0.11 meta l4proto { tcp, udp } redirect to :5353" in rules
