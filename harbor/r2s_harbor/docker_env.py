@@ -40,6 +40,17 @@ SIDECAR_NAME = "harbor-prebuilt:r2s-harbor-egress-sidecar"
 LOCK_DIR = Path(os.environ.get("R2S_HARBOR_GPU_LOCK_DIR") or Path.home() / ".cache" / "r2s-harbor" / "gpu-locks")
 
 
+# Kills every process in the main container except the keep-alive (PID 1, `sh -c "sleep infinity"`, and its child,
+# both in session 1) and this command's own session. `kill -9 -1` also killed the keep-alive's `sleep infinity`, so
+# PID 1 exited, the container stopped and nothing could be collected (Docker side, 2026-12-15). Two passes catch
+# processes forked during the first.
+KILL_ALL_BUT_KEEPALIVE = (
+    "me=$(cut -d' ' -f6 /proc/self/stat); for pass in 1 2; do for d in /proc/[0-9]*; do "
+    "s=$(sed 's/.*) //' $d/stat 2>/dev/null | cut -d' ' -f4); "
+    "[ -n \"$s\" ] && [ \"$s\" != 1 ] && [ \"$s\" != \"$me\" ] && kill -9 ${d#/proc/} 2>/dev/null; done; done; true"
+)
+
+
 class StorageLimitExceededError(RuntimeError):
     pass
 
@@ -256,13 +267,16 @@ class SaferDockerEnvironment(DockerEnvironment):
             if used_mb > limit_mb:
                 self._storage_exceeded = f"the container wrote {used_mb:,.0f} MB, over storage_mb {limit_mb:,}"
                 self.logger.warning(self._storage_exceeded + ": stopping every process in it")
-                await self._compose_exec("kill -9 -1 || true", service=MAIN_SERVICE_NAME, cwd=None, env=None,
+                await self._compose_exec(KILL_ALL_BUT_KEEPALIVE, service=MAIN_SERVICE_NAME, cwd=None, env=None,
                                          timeout_sec=60, user="root")
 
     async def exec(self, command, cwd=None, env=None, timeout_sec=None, user=None) -> ExecResult:
         if self._storage_exceeded:
             raise StorageLimitExceededError(self._storage_exceeded)
-        return await super().exec(command, cwd=cwd, env=env, timeout_sec=timeout_sec, user=user)
+        r = await super().exec(command, cwd=cwd, env=env, timeout_sec=timeout_sec, user=user)
+        if self._storage_exceeded:          # the command was killed by the storage watcher while it ran
+            raise StorageLimitExceededError(self._storage_exceeded)
+        return r
 
     # -- artifacts
     async def download_dir(self, source_dir: str, target_dir: Path | str):
