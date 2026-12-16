@@ -1,87 +1,68 @@
-# Harbor export (pilot, 2026-12-14)
+# Running the benchmark with Harbor
 
-Labs that run Terminal-Bench 4.1 already have Harbor, its agent adapters, API keys and cloud sandboxes. These two
-scripts let them run our scenes with that tool, and let us judge their runs centrally.
+[Harbor](https://harborframework.com) (0.27.0) is the one way to run this benchmark, for outside labs and for us
+(decided 2026-12-15). This folder holds everything needed on top of stock Harbor. Harbor's own code is never changed.
+
+| File | What it is for |
+|---|---|
+| [`export.py`](export.py) | Turns an r2s task (`python -m r2s prepare`) into a Harbor task. The ground truth stays out. |
+| [`r2s_harbor/docker_env.py`](r2s_harbor/docker_env.py) | `SaferDockerEnvironment`: Harbor's Docker environment with the gaps we measured closed. **Use this on Docker.** |
+| [`r2s_harbor/env.py`](r2s_harbor/env.py) | `ApptainerEnvironment`: runs Harbor tasks on a server with Apptainer and no Docker (our H100). |
+| [`r2s_harbor/agents.py`](r2s_harbor/agents.py) | Agent wrappers for subscription logins and for Antigravity without web search. |
+| [`to_r2s_trial.py`](to_r2s_trial.py) | Turns a finished Harbor trial into an r2s trial, so that we can judge it against the private ground truth. |
+| [`tests/`](tests/) | Unit tests (no Docker needed) and network-rule probes. |
+
+## How a run works
 
 ```
-# 1. Make an r2s task from a collected scene, then export it as a Harbor task (no ground truth goes in)
-python -m r2s prepare examples/collected-scene/demo-yuzhou-s01 --out /path/r2s-tasks/demo-yuzhou-s01      # in sandbox/
-python harbor/export.py /path/r2s-tasks/demo-yuzhou-s01 --out /path/harbor-tasks/demo-yuzhou-s01 --image r2s-base:0.3.1
-harbor lint /path/harbor-tasks/demo-yuzhou-s01
-
-# 2. A lab runs it (any Harbor back end with GPUs and allow-lists: Docker, Modal, Beam, Daytona, ...)
-harbor run -p /path/harbor-tasks/demo-yuzhou-s01 -a codex -m openai/<model> -e docker
-#    with a ChatGPT subscription login instead of an API key, Harbor cannot tell the model host: add it
-#    --ae CODEX_FORCE_AUTH_JSON=1 --allow-agent-host chatgpt.com --allow-agent-host auth.openai.com
-
-# 3. We judge the returned run centrally, against the private ground truth
-python harbor/to_r2s_trial.py <harbor trial dir> --task /path/r2s-tasks/demo-yuzhou-s01 --out /path/central/<run>
-python -m r2s judge /path/central/<run> --agent codex --model <judge model>      # in sandbox/
+ us                              lab (or us)                                   us
+ ───────────────────────         ─────────────────────────────────────         ─────────────────────────────
+ scene ─► r2s prepare ─► export  harbor run  (sealed container, 1 GPU)        to_r2s_trial.py ─► r2s judge
+          (task + truth)  (no      agent watches input.mp4, builds the   ───►  one judge per question,
+                          truth)   3D scene in /work/output                    compared with the ground truth
+                                   verifier: output format check only          (within 10% = correct)
 ```
 
-What the exported task keeps from the r2s task:
+- The Harbor task holds the prompt, the video, the limits and the network allow-list. It never holds the ground truth.
+- Harbor's own reward is only the **format check** (`format_ok` 1 or 0). The real score comes from central judging.
+- Whoever runs the task sends back each trial's `artifacts/` folder and `result.json`.
 
-| r2s | Harbor task |
-|---|---|
-| inference prompt | `instruction.md`, unchanged |
-| image, video staged in `/work` | `environment/Dockerfile`: `FROM` the base image (pin `repo@sha256:…` for a release); no `/task` copy (root could write it; grading uses the verifier's own copy) |
-| limits (CPUs, memory, disk, GPU, wall clock) | `task.toml` `[environment]` and `[agent] timeout_sec`; `--cpu` exports a GPU-less variant |
-| "installs" network profile | `[agent] network_mode = "allowlist"` with the same six hosts; Harbor adds the agent's model host |
-| separate, no-network verifier | `tests/Dockerfile` (separate image), `network_mode = "no-network"` |
-| output-format check (`check_output.py`) | `tests/test.sh`, reward `format_ok` 1 or 0 in `/logs/verifier/reward.json` |
-| measurements judged by `r2s judge` | not in the Harbor task: `to_r2s_trial.py`, then `r2s judge`, run by us |
+## Quick start
 
-Agents run the way Harbor runs them (their own sandboxes off, root), which is how r2s runs them too since
-2026-12-14.
+### 1. Make and export a task (us)
 
-Notes from the first Docker run (2026-12-14, Docker side):
-- The example video is not in git (see `examples/README.md`); the first run used a synthetic stand-in, so it tested the
-  plumbing only.
-- The allow-list starts with the agent phase. Setup is public by design, so an installed agent can download itself.
-  In the agent phase PyPI and GitHub answered and Hugging Face, download.pytorch.org and example.com were refused.
-- On a shared host, `gpus = 1` takes the first GPU even if someone is using it. Pass an overlay that names an empty
-  card, `--extra-docker-compose gpu.yaml` (Harbor then drops its own `count: 1`; the verifier has no GPU anyway).
-  For runs that need no GPU (oracle, nop), `--override-gpus 0` is simpler. Dedicated nodes need neither.
-  ```yaml
-  services:
-    main:
-      deploy:
-        resources:
-          reservations:
-            devices:
-              - driver: nvidia
-                device_ids: ["3"]
-                capabilities: [gpu]
-  ```
-- The artifact is the whole `/work/output`, with no `exclude` (changed 2026-12-15). With an `exclude`, Harbor 0.27.0
-  collects the folder as a tar, and one link pointing outside it aborts the extraction: the whole output was lost in
-  a test. Blender's backups (`*.blend1`) now come back too.
-- What to send back for judging: `artifacts/` and `result.json` of each trial. Codex session logs carry the
-  ChatGPT account id (not a credential); we read only `artifacts/work/output`.
+```
+cd sandbox
+python -m r2s prepare ../examples/collected-scene/demo-yuzhou-s01 --out <r2s tasks>/demo-yuzhou-s01
+cd ..
+python harbor/export.py <r2s tasks>/demo-yuzhou-s01 --out <harbor tasks>/demo-yuzhou-s01 --image r2s-base:0.3.1
+harbor lint <harbor tasks>/demo-yuzhou-s01
+```
 
-A stored reconstruction can be shipped as the oracle with `--solution <output dir>` for pipeline tests; never publish one.
+For a release, pin the image by digest: `--image <repo>@sha256:<digest>`. `--cpu` exports a variant without a GPU.
 
-Checked so far:
-- Apptainer server (no Docker): `harbor lint` passes on three exported scenes; the s04 oracle passes the format check
-  against the newly prepared video; `to_r2s_trial.py` skips a planted symlink; `r2s judge` with a scripted judge scores
-  the converted trial against the ground truth.
-- Docker host, harbor 0.27.0 (synthetic video): nop gives `format_ok` 0 ("output/ is missing or empty"); a real Codex
-  run (gpt-6-luna, low) installed itself during setup (53 s), worked 7 min, and its output came back as an artifact
-  and was checked in the separate verifier (20 s); allow-list held; GPU visible; `to_r2s_trial.py` + scripted judge
-  scored it. Not yet run: the oracle (`format_ok` 1) on Docker.
+### 2a. Run it on Docker (outside labs, our Docker host)
 
-## Harbor on a server without Docker (`r2s_harbor`, 2026-12-15)
+```
+pip install harbor==0.27.0
+git clone https://github.com/perception-last-exam/eval-infra-kit
+export PYTHONPATH=<kit>/harbor
+harbor run -p <harbor task> -e r2s_harbor.docker_env:SaferDockerEnvironment --ek gpu=auto \
+  -a codex -m openai/<model>
+```
 
-Harbor's own `singularity` back end cannot run this task: it refuses per-phase network rules, needs a prebuilt
-`docker_image`, has no GPU, and stops every agent command after 600 s. `r2s_harbor` adds the missing parts as Harbor
-plug-ins; Harbor itself is unchanged.
+- With an API key, use Harbor's stock agents (`-a codex`, `-a claude-code`, ...).
+- With a ChatGPT subscription login instead of an API key, add
+  `--ae CODEX_FORCE_AUTH_JSON=1 --allow-agent-host chatgpt.com --allow-agent-host auth.openai.com`.
+- `--ek gpu=auto` waits for a card that nobody is using. On a dedicated machine it can be left out.
 
-| Module | What it does |
-|---|---|
-| `r2s_harbor/env.py` (`ApptainerEnvironment`) | A `--fakeroot` Apptainer container in a `systemd-run --user --scope` (memory, CPU and process limits; an out-of-memory kill ends the process, not the container). Root inside has Docker's default capabilities only. No network except through a host proxy (`egress.py`) that applies Harbor's rule for each phase: public, allow-list or none; the policy file is on the host only. One GPU (`--ek gpu=N`, or `gpu=auto` to wait for an empty one through r2s's picker): only that card's device file is in the container (`sandbox/r2s/nvbinds.py`), so it is the only GPU there, as index 0. The task's Dockerfile is applied step by step, its `FROM` mapped to a `.sif` by `image_map`. Disk: the writable layer, `/tmp` included, is an ext3 image of `storage_mb` (a full disk, "No space left on device"); `/dev/shm` counts as memory; Harbor's writable bind mounts are watched. Outputs read from the writable layer if the container died. |
-| `r2s_harbor/execd.py` | Command server inside the container: no per-command time cap; the process group is killed when Harbor cancels. At every network-policy switch it stops everything the agent started, daemons included (it is a child subreaper). The host refuses to talk to it if its socket was replaced. |
-| `r2s_harbor/watchdog.py` | Stops the container and removes its scratch if the Harbor process itself is killed. |
-| `r2s_harbor/agents.py` | `LimitWaitCodex`, `LimitWaitClaudeCode`: wait out a subscription usage limit and resume the same session; `R2S_HARBOR_ACTIVE_S` caps the working time. `AntigravityLogin`: Antigravity with a Google sign-in; its web search and browser tools are refused. |
+### 2b. Run it on a cloud sandbox
+
+Any Harbor environment with GPUs works (for example Modal, Prime Intellect, GKE), with Harbor's own options for that
+service. Exported tasks ask for a 100 GB disk. If the service gives less, add `--override-storage-mb <size>`.
+Our Docker add-ons do not apply there; the service's own isolation does.
+
+### 2c. Run it on a server without Docker (Apptainer)
 
 ```
 export HARBOR_TELEMETRY=off PYTHONPATH=<kit>/harbor
@@ -91,50 +72,144 @@ harbor run -p <harbor task> -e r2s_harbor.env:ApptainerEnvironment --ek auto_mou
   --ae CODEX_FORCE_AUTH_JSON=1 --allow-agent-host chatgpt.com --allow-agent-host auth.openai.com
 ```
 
-**Disk (2026-12-15).** Exported tasks ask for `storage_mb = 100000`: generous on purpose, since the limit only stops a
-runaway writer and is never part of the challenge; real runs used up to about 25 GB. The container's writable layer
-and `/tmp` are in the trial's folder on disk (before, in `/dev/shm`, every file also counted as memory). A trial is
-stopped with `StorageLimitExceededError` over the limit, or `HostDiskLowError` when the disk under it has under
-`host_free_mb` (default 3000) free. Harbor still records a reward for such a trial; ignore it: `to_r2s_trial.py`
-marks it as stopped for disk and `r2s judge` scores nothing for it. Run it again with a larger
-`--override-storage-mb`, or once there is room. On a cloud service whose disk is smaller than 100 GB, lower it with
-`--override-storage-mb`. pip keeps no download cache (`ENV PIP_NO_CACHE_DIR=1` in the exported image).
+### 3. Judge the returned runs (us)
 
-Checked on the H100 server (Harbor 0.27.0): isolation, the allow-list per phase, CPU, memory and disk limits,
-commands longer than 10 minutes, agent timeouts, 2 GB outputs, all three agents, the s04 oracle (`format_ok` 1, same
-files, same central judge answers), regrade, resume (restarts the trial from zero), and clean-up after a killed run.
-Codex, Antigravity and Claude Code each reconstructed IMG_2835 through it and through r2s; Codex and Antigravity
-passed the format check in both. Unit tests: `PYTHONPATH=harbor <harbor venv>/bin/python harbor/tests/test_limit_wait.py`
-and `.../test_env_gpu.py`.
+```
+python harbor/to_r2s_trial.py <harbor trial dir> --task <r2s tasks>/demo-yuzhou-s01 --out <central>/<run>
+cd sandbox
+python -m r2s judge <central>/<run> --agent codex --model <judge model> --image <pinned judge image> --image-id <id>
+```
 
-Attack checks, 2026-12-15 (Harbor's oracle agent on two probe tasks; a root "agent" inside):
+`to_r2s_trial.py` reads only `artifacts/work/output`. It copies regular files and keeps links as links, and r2s's
+collect step then skips links and special files and caps the size. Everything a lab sends is treated as untrusted.
 
-| Attack | Result |
+## Agents
+
+| `-a` | Login | What it adds |
+|---|---|---|
+| `codex`, `claude-code`, ... | API key | Harbor's stock agents, unchanged |
+| `r2s_harbor.agents:LimitWaitCodex` | ChatGPT subscription | Waits out a usage limit and resumes the same session |
+| `r2s_harbor.agents:LimitWaitClaudeCode` | Claude subscription | The same, for Claude Code |
+| `r2s_harbor.agents:AntigravityLogin` | Google sign-in | Antigravity with its web search and browser tools refused |
+| `r2s_harbor.agents:AntigravityNoWeb` | API key | Antigravity with its web search tools refused |
+
+Agents run the way Harbor runs them: as root, with their own sandboxes off. The container is the sandbox.
+`R2S_HARBOR_ACTIVE_S` caps the working time of the limit-waiting agents; `R2S_HARBOR_MAX_LIMIT_WAITS` caps how many
+times they wait.
+
+## What every run is held to
+
+**Network, by phase.**
+- Setup is public, so an installed agent can download itself.
+- During the agent phase only the allow-list is reachable: PyPI, GitHub, Blender's downloads, plus the agent's model
+  host. Hugging Face and other model-weight hosts are refused.
+- The verifier gets no network at all.
+- At every switch between phases, every process the agent started is stopped, daemons included.
+
+**Limits** (from the task): 16 CPUs, 64 GB memory, 100 GB disk, one GPU, 6 hours of agent time.
+
+**Disk is generous on purpose.** The limit only stops a runaway writer before it fills a shared machine. It is never
+part of the challenge; real runs used up to about 25 GB. A trial stopped for disk ends with
+`StorageLimitExceededError` (over the task's limit) or `HostDiskLowError` (the disk under it has less than
+`host_free_mb` free). Harbor still records a reward for such a trial. Ignore it: `to_r2s_trial.py` marks the trial as
+stopped for disk and `r2s judge` scores nothing for it. Run it again with a larger `--override-storage-mb`, or once
+there is room. pip keeps no download cache (`ENV PIP_NO_CACHE_DIR=1` in the exported image).
+
+**GPU.** With `gpu=auto` a trial takes only a card with no process on it, and locks it until the trial ends. Inside,
+the container sees that one card, as index 0.
+
+**Output.** The artifact is the whole `/work/output`. Files are copied one by one, and members that would land
+outside the target (links pointing out, absolute paths, devices) are skipped without losing the rest.
+
+## What the exported task contains
+
+| From the r2s task | In the Harbor task |
 |---|---|
-| Rewrite the network policy to public (`/run/hb/policy.json`) | No effect: the policy is on the host only; example.com still refused, PyPI 200. Before this fix the proxy would have read the rewritten file |
-| Leave a `setsid` daemon and a double-forked one writing to `output/` and calling example.com | Stopped at the end of the agent phase (4 processes, 0 left); their last write 0.5 s before the agent ended; no request after the switch to public |
-| Write 3 GB with `storage_mb = 1000`, on `/work` and in `/tmp` | "No space left on device" at 961 MB, both places; writing works again after deleting |
-| List or use other GPUs | One device file, `nvidia-smi` and torch see one H100, the trial's (host GPU 6) |
-| `mount`, `ptrace` the command server, read its environment | Refused (capabilities as Docker's default: `CapEff 00000000a80425fb`; the server is non-dumpable) |
-| Replace the command socket with a fake server | Run stops with `TamperedError`; nothing is sent to the fake server |
+| Inference prompt | `instruction.md`, byte for byte |
+| Base image and video | `environment/Dockerfile`: `FROM` the base image, the video copied to `/work` |
+| Limits | `task.toml` `[environment]` (`cpus`, `memory_mb`, `storage_mb`, `gpus`) and `[agent] timeout_sec` |
+| Network profile "installs" | `[agent] network_mode = "allowlist"` with the same hosts |
+| Output-format check | `tests/`: a separate verifier image without network; reward `format_ok` in `/logs/verifier/reward.json` |
+| Ground truth and judge | Not exported. Run by us with `to_r2s_trial.py` and `r2s judge` |
 
-## Docker with the measured gaps closed (`r2s_harbor.docker_env`, 2026-12-15)
+`--solution <output dir>` ships a stored reconstruction as Harbor's oracle, for pipeline tests only. Never publish
+one.
 
-Same idea for Docker hosts: a subclass of Harbor's own Docker environment, selected with
-`-e r2s_harbor.docker_env:SaferDockerEnvironment`; Harbor itself is unchanged.
+## Environment options (`--ek name=value`)
 
-| Gap measured with stock Harbor on Docker | In `SaferDockerEnvironment` |
+`SaferDockerEnvironment`:
+
+| Option | Default | Meaning |
+|---|---|---|
+| `gpu` | Harbor's choice (the first card) | `N`, `N,M` or `auto` (a card with no process at two looks, locked per trial) |
+| `gpu_quiet_s`, `gpu_wait_s`, `gpu_max_used_mb` | 30, 7200, 500 | How `auto` decides that a card is empty, and how long it waits |
+| `pids_limit` | 16384 | Process limit of the agent's container |
+| `storage_quota` | `auto` | A hard disk quota where Docker supports one (overlay2 on xfs with `pquota`, btrfs, zfs); `off`: watch only |
+| `storage_check_s` | 30 | Longest gap between disk checks; checks come sooner near the limit |
+| `host_free_mb` | 3000 | Stop the trial before Docker's disk has less free than this |
+| `kill_leftovers` | true | Stop the agent's processes at every network-policy switch |
+
+`ApptainerEnvironment` (`image_map`, `gpu` and `scratch_root` can also come from `R2S_HARBOR_IMAGE_MAP`,
+`R2S_HARBOR_GPU` and `R2S_HARBOR_SCRATCH_ROOT`):
+
+| Option | Default | Meaning |
+|---|---|---|
+| `image_map` | none | `ref=/path/a.sif;...`: the `.sif` file for each Dockerfile `FROM` |
+| `image_cache` | none | Where `apptainer pull` puts images that are not mapped |
+| `gpu` | none | A host GPU index, or `auto` |
+| `scratch_root` | the trial's folder | Where the container's writable layer and `/tmp` live. Keep it on disk: in `/dev/shm` every file also counts as memory |
+| `storage_mode` | `watch` | `watch`: a folder checked as it fills. `image`: a fixed-size ext3 layer, an exact limit but 6-9x slower for small files |
+| `storage_check_s` | 30 | Longest gap between disk checks |
+| `host_free_mb` | 3000 | Stop the trial before the disk holding it has less free than this |
+| `keep_scratch` | false | Keep the writable layer after the trial |
+| `kill_leftovers` | true | Stop the agent's processes at every network-policy switch |
+
+## Why the add-ons exist
+
+Stock Harbor on Docker, measured on 2026-12-15, and what `SaferDockerEnvironment` does instead:
+
+| Stock Harbor on Docker | `SaferDockerEnvironment` |
 |---|---|
-| DNS and ping reach the internet in the no-network phase | The sidecar image is Harbor's plus one nftables table (`sidecar/network-policy`): ICMP dropped in allow-list and no-network, DNS dropped in no-network |
-| DNS answers any name in the allow-list phase (data can leave as DNS queries) | Every DNS packet for Docker's resolver, whatever the port, goes to a filter in the sidecar (`sidecar/gost-dns.yaml`, Harbor's own gost binary) that answers only names on Harbor's allow-list file; other names never leave (`tests/sidecar_probe/run_dns.sh`). In the no-network phase nothing answers DNS: port 53 and the filter's port are dropped |
-| No process-count limit; `storage_mb` not applied | `pids_limit` (default 16384); a hard disk quota (`storage_opt`) where the host's Docker supports one (tested once per host), else the writable layer is watched, sooner as it nears the limit (1 s to 30 s); log bind mounts watched too; over the limit every process is killed, output kept |
-| Agent processes keep running after the agent phase, into artifact collection and the verifier | Every process except the keep-alive is stopped (frozen, then killed) at each network-policy switch |
-| `gpus = 1` takes the first card, even a busy one | `--ek gpu=N`, or `gpu=auto`: a card with no process at two looks, locked per trial |
-| One link pointing out of `output/` loses the files after it | Output copied as a tar stream; bad members skipped one by one, the rest kept |
-| A killed Harbor leaves its containers running | `docker_watchdog.py` removes the trial's containers and networks |
-| Stock `-a antigravity-cli` keeps `search_web` | `-a r2s_harbor.agents:AntigravityNoWeb` (API key, web tools refused) |
+| DNS and ping reach the internet in the no-network phase | ICMP dropped in the allow-list and no-network phases; nothing answers DNS in no-network |
+| DNS answers any name in the allow-list phase, so data can leave as DNS queries | DNS answers only names on the allow-list, whatever port is used ([`sidecar/`](r2s_harbor/sidecar)) |
+| No process limit; `storage_mb` ignored | `pids_limit`; disk quota where possible, otherwise the disk is watched and the trial stopped over the limit |
+| The agent's processes keep running into collection and the verifier | Stopped at every network-policy switch |
+| `gpus = 1` takes the first card, even a busy one | `gpu=auto` takes only an empty card |
+| One link pointing out of `output/` loses every file after it | Bad members skipped one by one |
+| A killed Harbor leaves its containers running | `docker_watchdog.py` removes them |
 
-Not fixable from outside Harbor: resume after a crash restarts the trial. Tests: `harbor/tests/test_docker_env.py`
-(no Docker needed), `harbor/tests/sidecar_probe/run.sh` and `run_dns.sh` (the rules on a real kernel), and
-`harbor/tests/test_agents_noweb.py`. The Docker side's live test (ALIGNMENT item 25) covered everything up to the
-storage fix; the DNS filter, the quota and the leftover stop are new since and await a live test on Docker (item 27).
+Harbor's own `singularity` environment cannot run these tasks at all: no per-phase network rules, no GPU, a prebuilt
+image only, and a 600 s cap on every agent command. `ApptainerEnvironment` adds all four.
+
+## Tested
+
+- **Docker** (A6000 host, Docker 25.0.3, 2026-12-15): DNS allow-list (pypi.org answered; huggingface.co, made-up names
+  and 8.8.8.8 refused; Docker's resolver ports probed directly, still filtered), nothing answers in the no-network
+  phase, the disk watcher, leftover processes stopped, `pids_limit`, empty-GPU choice, clean-up after `kill -9` of
+  Harbor, one real Codex run.
+- **Apptainer** (H100, 2026-12-15): isolation, network per phase, CPU, memory and disk limits, commands longer than
+  10 minutes, 2 GB outputs, Codex, Claude Code and Antigravity, regrade, clean-up after a killed run. Attack checks
+  with a root "agent" inside: rewriting the network policy, leaving daemons behind, filling the disk, reaching other
+  GPUs, `mount` and `ptrace`, replacing the command socket. Every one was stopped.
+- **Disk rules** (2026-12-15): a 3 GB write with `storage_mb = 2000` stopped at 2,056 MB; a `host_free_mb` above the
+  free space stopped with `HostDiskLowError`; both converted trials were left unscored by `r2s judge`.
+- Unit tests, no Docker needed:
+  ```
+  PYTHONPATH=harbor <harbor venv>/bin/python harbor/tests/test_docker_env.py    # also test_disk, test_env_gpu,
+                                                                                # test_limit_wait, test_agents_noweb
+  ```
+  Network rules on a real kernel: `harbor/tests/sidecar_probe/run.sh` and `run_dns.sh`.
+
+The item-by-item record of both servers is in [`sandbox/ALIGNMENT.md`](../sandbox/ALIGNMENT.md).
+
+## Known limits
+
+- **No cloud service has been tested yet.** Modal gives every sandbox a fixed 512 GiB disk and ignores `storage_mb`.
+  Daytona allows 10 GiB per sandbox until support raises it. Runloop, E2B and boxd have no GPUs in Harbor.
+- **The disk limit is checked on a timer.** Writes can overshoot it a little (56 MB on Apptainer, about 600 MB on
+  Docker in tests). An exact limit needs a disk quota on Docker or `storage_mode=image` on Apptainer.
+- **Resume restarts a trial from zero** after a crash. Harbor has no way to continue an agent's session.
+- **Labs' results are self-reported.** A trial reported as stopped for disk is not scored, so it has to be run again
+  before the lab's results are complete.
+- The Docker add-on's newest checks (`HostDiskLowError`, pip's cache off) are unit-tested and await a live test on
+  Docker.
