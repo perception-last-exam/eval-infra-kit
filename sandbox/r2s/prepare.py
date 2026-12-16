@@ -197,4 +197,4 @@ def prepare(scene_path, variant="any", out=None, how="image", backend_name="appt
     os.replace(part, out)
     return {"task": str(out), "scene_id": sid, "variant": variant, "measurements": len(queries),
             "scored_measurements": sum(1 for q in queries if q["expected"] is not None),
-            "video_seconds": round(time.time() - t0, 1)}
+            "prepare_seconds": round(time.time() - t0, 1)}
