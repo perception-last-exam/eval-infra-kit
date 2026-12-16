@@ -47,7 +47,7 @@ def toml_str(s):
     return json.dumps(str(s))          # a JSON string is a valid TOML basic string
 
 
-def export(src, out, image, cpu=False, solution=None, org="perception-last-exam"):
+def export(src, out, image, cpu=False, solution=None, org="perception-last-exam", gpu_type="H100"):
     src, out = Path(src).resolve(), Path(out).resolve()
     t = json.loads((src / "task.json").read_text())
     lim = t["limits"]
@@ -65,6 +65,10 @@ def export(src, out, image, cpu=False, solution=None, org="perception-last-exam"
     if any(h.startswith(".") for h in hosts):           # r2s writes ".example.com" for a whole domain
         hosts = [("*" + h) if h.startswith(".") else h for h in hosts]
     gpus = 0 if cpu or not t.get("gpu") else 1
+    # Official runs use one H100 80 GB. Cloud environments (Modal, GKE, Daytona) start that card from gpu_types;
+    # Docker and Apptainer cannot choose a card type and ignore it. "any" leaves the line out (internal tests).
+    gpu_line = f'gpu_types = ["{gpu_type}"]  # official runs: one H100 80 GB; other cards are for internal tests only\n' \
+        if gpus and gpu_type.lower() != "any" else ""
     cpus = int(lim["cpus"])
 
     # ---- instruction: the r2s prompt as it is
@@ -174,7 +178,7 @@ cpus = {cpus}
 memory_mb = {int(lim["memory_mb"])}
 storage_mb = {int(lim.get("disk_mb", 100000))}  # only stops a runaway writer; real runs used up to about 25 GB. A stop for disk is never scored
 gpus = {gpus}
-network_mode = "public"           # setup only: an installed agent downloads itself before the agent phase
+{gpu_line}network_mode = "public"           # setup only: an installed agent downloads itself before the agent phase
 
 [verifier]
 timeout_sec = {float(t["verifier"].get("timeout_s", 2400))}
@@ -200,10 +204,12 @@ def main():
     ap.add_argument("--out", required=True, help="the Harbor task folder to write")
     ap.add_argument("--image", required=True, help="the r2s base image, e.g. r2s-base:0.3.2 or repo@sha256:<digest> for a release")
     ap.add_argument("--cpu", action="store_true", help="no GPU (gpus = 0), for a CPU-only variant")
+    ap.add_argument("--gpu-type", default="H100", help='the card the task asks for (task.toml gpu_types; default H100, '
+                    'the official card); "any" leaves it out, for internal tests on other cards such as A6000, A100 or L40S')
     ap.add_argument("--solution", default="", help="a stored output/ folder to ship as the oracle (pipeline tests only)")
     ap.add_argument("--org", default="perception-last-exam")
     a = ap.parse_args()
-    print(json.dumps(export(a.task, a.out, a.image, a.cpu, a.solution or None, a.org)))
+    print(json.dumps(export(a.task, a.out, a.image, a.cpu, a.solution or None, a.org, a.gpu_type)))
 
 
 if __name__ == "__main__":

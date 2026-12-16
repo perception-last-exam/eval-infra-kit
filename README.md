@@ -49,6 +49,10 @@ the judge sees only the model's output and one measurement phrase; neither sees 
 ## Requirements
 
 - Linux with an NVIDIA GPU (Blender and CUDA work inside the container).
+  - **Official runs: one NVIDIA H100 80 GB per trial.** Report official results from H100 runs only.
+  - **Internal testing: other NVIDIA cards are fine**, for example A6000, A100 or L40S.
+  - Render speed differs by card, so results from other cards are not comparable with official ones
+    ([details](harbor/README.md#which-gpu)).
 - Python 3.10 or newer on the host (tested with 3.12; the runner uses the standard library only).
 - Apptainer (tested 1.5.4) or Docker (tested 25.0.3), and the image built from `sandbox/image/` (see
   [`sandbox/README.md`](sandbox/README.md#building-the-image)).

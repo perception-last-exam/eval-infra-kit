@@ -40,6 +40,7 @@ harbor lint <harbor tasks>/demo-yuzhou-s01
 ```
 
 For a release, pin the image by digest: `--image <repo>@sha256:<digest>`. `--cpu` exports a variant without a GPU.
+`--gpu-type any` drops the H100 request, for internal tests on other cards ([Which GPU](#which-gpu)).
 
 ### 2a. Run it on Docker (outside labs, our Docker host)
 
@@ -112,7 +113,8 @@ times they wait.
 - The verifier gets no network at all.
 - At every switch between phases, every process the agent started is stopped, daemons included.
 
-**Limits** (from the task): 16 CPUs, 64 GB memory, 100 GB disk, one GPU, 6 hours of agent time.
+**Limits** (from the task): 16 CPUs, 64 GB memory, 100 GB disk, one GPU (an H100 80 GB for official runs), 6 hours
+of agent time.
 
 **Disk is generous on purpose.** The limit only stops a runaway writer before it fills a shared machine. It is never
 part of the challenge; real runs used up to about 25 GB. A trial stopped for disk ends with
@@ -124,6 +126,18 @@ there is room. pip keeps no download cache (`ENV PIP_NO_CACHE_DIR=1` in the expo
 **GPU.** With `gpu=auto` a trial takes only a card with no process on it, and locks it until the trial ends. Inside,
 the container sees that one card, as index 0.
 
+### Which GPU
+
+- **Official runs: one NVIDIA H100 80 GB per trial.** Report official results from H100 runs only.
+- **Internal testing: other NVIDIA cards are fine**, for example A6000, A100 or L40S.
+- Why one card type: render speed differs by card, so the same 6 hours buy different amounts of work. On the same
+  scenes, EEVEE ran 2.6 to 6.8 times slower on an H100 than on an A6000, and Cycles 1.2 to 1.3 times faster.
+- The exported `task.toml` asks for the card: `gpu_types = ["H100"]`. Cloud environments that choose the card from
+  it (Modal, GKE, Daytona) start an H100.
+- Docker and Apptainer cannot choose a card type: Docker logs that it ignores `gpu_types`, Apptainer ignores it
+  silently. On your own machine, pick the card yourself (`--ek gpu=N`).
+- For a cloud test on another card, export with `--gpu-type any` (no `gpu_types` line).
+
 **Output.** The artifact is the whole `/work/output`. Files are copied one by one, and members that would land
 outside the target (links pointing out, absolute paths, devices) are skipped without losing the rest.
 
@@ -133,7 +147,7 @@ outside the target (links pointing out, absolute paths, devices) are skipped wit
 |---|---|
 | Inference prompt | `instruction.md`, byte for byte |
 | Base image and video | `environment/Dockerfile`: `FROM` the base image, the video copied to `/work` |
-| Limits | `task.toml` `[environment]` (`cpus`, `memory_mb`, `storage_mb`, `gpus`) and `[agent] timeout_sec` |
+| Limits | `task.toml` `[environment]` (`cpus`, `memory_mb`, `storage_mb`, `gpus`, `gpu_types`) and `[agent] timeout_sec` |
 | Network profile "installs" | `[agent] network_mode = "allowlist"` with the same hosts |
 | Output-format check | `tests/`: a separate verifier image without network; reward `format_ok` in `/logs/verifier/reward.json` |
 | Ground truth and judge | Not exported. Run by us with `to_r2s_trial.py` and `r2s judge` |
