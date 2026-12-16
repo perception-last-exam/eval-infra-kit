@@ -170,6 +170,11 @@
   "why": ""
  },
  {
+  "test": "Output check: a glTF node may be named by a path that agrees with the hierarchy; a contradicting path fails",
+  "ok": true,
+  "why": ""
+ },
+ {
   "test": "Disk: a run stopped for disk (its limit or a nearly full shared disk) is not scored; a finished run is",
   "ok": true,
   "why": ""
