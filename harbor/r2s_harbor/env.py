@@ -20,8 +20,11 @@ container's limits:
     sooner as they near the limit (1 s to storage_check_s), the container stopped when over. With --ek
     storage_mode=image the writable layer, /tmp included, is an ext3 image of that size instead: a full disk is a full
     disk ("No space left on device"), as with Docker's quota, but small files are 6-9x slower to write (fuse2fs): Codex's
-    install did not finish within Harbor's 360 s setup limit (4 min 46 s with a folder). scratch_root in /dev/shm (the default) is RAM: everything written there
-    also counts against the memory limit, so it can never exceed MemoryMax; /dev/shm inside is RAM too;
+    install did not finish within Harbor's 360 s setup limit (4 min 46 s with a folder). The writable layer and /tmp
+    are in the trial's folder, on disk, unless scratch_root says otherwise (a scratch_root in /dev/shm is RAM:
+    everything written there also counts against the memory limit); /dev/shm inside is RAM. The trial is also
+    stopped when the disk under it has under host_free_mb free (HostDiskLowError). A stop for disk is never the
+    agent's failure: to_r2s_trial.py marks it as not scored;
   - one GPU (--ek gpu=<index>, or auto): only that card's device file is in the container (nvbinds.py), so the
     container sees one GPU, as index 0, as with Docker's --gpus device=N. R2S_GPU carries the host index.
 The image comes from environment/Dockerfile, interpreted here (FROM, COPY, RUN, WORKDIR, ENV, ARG, USER):
@@ -63,7 +66,13 @@ THREAD_VARS = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NU
 
 
 class StorageLimitExceededError(RuntimeError):
-    pass
+    """The trial wrote more than the task's storage_mb. A stop for disk is never the agent's failure (Bryan,
+    2026-12-15): to_r2s_trial.py marks such a trial as not scored, to be run again with a larger limit."""
+
+
+class HostDiskLowError(RuntimeError):
+    """The disk that holds the trial had under host_free_mb free: stopped before a shared disk fills. Ours, not the
+    agent's; run the trial again once there is room."""
 
 
 class TamperedError(RuntimeError):
@@ -74,7 +83,8 @@ class ApptainerOptions(EnvironmentOptions):
     image_map: str | None = None        # "ref=/path/a.sif;ref2=/path/b.sif" for Dockerfile FROM lines
     image_cache: str | None = None      # where `apptainer pull` puts .sif files for unmapped FROM images
     gpu: str | int | None = None        # host GPU index for tasks with gpus > 0, or "auto": an EMPTY one, picked as r2s does
-    scratch_root: str | None = None     # writable layer and /tmp of each container (default /dev/shm/<user>-harbor)
+    scratch_root: str | None = None     # writable layer and /tmp of each container (default: in the trial's folder, on disk)
+    host_free_mb: int = 3000            # stop the trial before the disk holding it has less free than this
     keep_scratch: bool = False
     storage_check_s: int = 30           # upper bound; checks come sooner as a watched folder nears the limit
     storage_mode: str = "watch"         # "watch": a folder, checked by du; "image": a fixed-size ext3 layer (slower)
@@ -120,6 +130,9 @@ class ApptainerEnvironment(BaseEnvironment):
             o.gpu = os.environ.get("R2S_HARBOR_GPU")
         if o.scratch_root is None:
             o.scratch_root = os.environ.get("R2S_HARBOR_SCRATCH_ROOT")
+        # Sockets, the network policy, GPU locks: small, in RAM. The writable layer and /tmp of the container: on disk,
+        # in the trial's own folder, unless scratch_root is given. In RAM (/dev/shm, the default before 2026-12-15)
+        # every file the agent wrote also counted against its memory limit, so disk use could end a run.
         self._scratch_root = Path(o.scratch_root or f"/dev/shm/{os.environ.get('USER', 'user')}-harbor")
         self._image_map = {}
         for part in (o.image_map or "").split(";"):
@@ -130,13 +143,15 @@ class ApptainerEnvironment(BaseEnvironment):
         self._proxy = None
         self._watch = None
         self._storage_exceeded = None
+        self._storage_error = StorageLimitExceededError
         self._dockerfile = None
         self._workdir = "/"
         self._docker_env = {}
         self._user = None
         tag = hashlib.sha256(f"{self.session_id}-{self.environment_name}-{id(self)}".encode()).hexdigest()[:12]
         self._tag = f"hb-{tag}"
-        self._scratch = self._scratch_root / self._tag
+        self._scratch = (self._scratch_root / self._tag if o.scratch_root else
+                         Path(self.trial_paths.trial_dir).resolve() / f"scratch-{self.environment_name or 'main'}")
         self._run = self._scratch_root / "s" / tag[:8]          # short path: unix socket names are limited
         self._ctl = self._scratch_root / "c" / tag[:8]          # host only: the network policy (never mounted)
         self._image = None                                       # the ext3 writable layer, in storage_mode "image"
@@ -457,21 +472,49 @@ class ApptainerEnvironment(BaseEnvironment):
             paths += [self._scratch / "ovl", self._scratch / "tmp"]
         return paths
 
+    def _free_bytes(self, paths):
+        free = []
+        for p in paths:
+            try:
+                free.append(shutil.disk_usage(p).free)
+            except OSError:
+                pass
+        return min(free) if free else None
+
+    async def _stop_for(self, error, why, note):
+        self._storage_exceeded, self._storage_error = why, error
+        self.logger.warning(why)
+        (self._log_dir() / note).write_text(why + "\n")
+        await self._kill_container()
+
     async def _storage_watchdog(self):
-        limit = self._effective_storage_mb
-        if not limit:
-            return
+        """Stops the container when the trial writes more than storage_mb, or when the disk under it gets nearly full.
+        Checks come sooner as either nears (assuming up to 1 GB/s of writes), between 1 s and storage_check_s."""
+        limit, floor = self._effective_storage_mb, self.options.host_free_mb
         paths = self._watched_paths()
-        while paths:
-            used = await asyncio.to_thread(_du_bytes, paths)
-            # sooner as the limit nears: assume up to 1 GB/s of writes; between 1 s and storage_check_s
-            await asyncio.sleep(min(self.options.storage_check_s, max(1.0, (limit * 1024 * 1024 - used) / 1e9)))
-            used = await asyncio.to_thread(_du_bytes, paths)
-            if used > limit * 1024 * 1024:
-                self._storage_exceeded = f"storage {used >> 20} MB over the {limit} MB limit"
-                self.logger.warning(self._storage_exceeded)
-                (self._log_dir() / "storage-exceeded.txt").write_text(self._storage_exceeded + "\n")
-                await self._kill_container()
+        disks = paths + [self._scratch]
+        if not (limit and paths) and not floor:
+            return
+        used = 0
+        while True:
+            wait = float(self.options.storage_check_s)
+            if limit and paths:
+                wait = min(wait, max(1.0, (limit * 2**20 - used) / 1e9))
+            free = self._free_bytes(disks) if floor else None
+            if free is not None:
+                wait = min(wait, max(1.0, (free - floor * 2**20) / 1e9))
+            await asyncio.sleep(wait)
+            if limit and paths:
+                used = await asyncio.to_thread(_du_bytes, paths)
+                if used > limit * 2**20:
+                    await self._stop_for(StorageLimitExceededError, f"storage {used >> 20} MB over the {limit} MB limit",
+                                         "storage-exceeded.txt")
+                    return
+            free = self._free_bytes(disks) if floor else None
+            if free is not None and free < floor * 2**20:
+                await self._stop_for(HostDiskLowError, f"the disk that holds this trial has {free >> 20} MB free, under "
+                                     f"host_free_mb {floor}: stopped before it fills (not the agent's doing)",
+                                     "host-disk-low.txt")
                 return
 
     async def _kill_container(self):
@@ -537,7 +580,7 @@ class ApptainerEnvironment(BaseEnvironment):
     async def exec(self, command: str, cwd: str | None = None, env: dict[str, str] | None = None,
                    timeout_sec: int | None = None, user: str | int | None = None) -> ExecResult:
         if self._storage_exceeded:
-            raise StorageLimitExceededError(self._storage_exceeded)
+            raise self._storage_error(self._storage_exceeded)
         if not self._proc or self._proc.poll() is not None:
             raise RuntimeError("the Apptainer environment is not running")
         u = self._resolve_user(user)
@@ -550,7 +593,7 @@ class ApptainerEnvironment(BaseEnvironment):
             res = await self._request(req)
         except (ConnectionError, OSError, ValueError):
             if self._storage_exceeded:
-                raise StorageLimitExceededError(self._storage_exceeded)
+                raise self._storage_error(self._storage_exceeded)
             raise
         if res.get("timed_out"):
             raise asyncio.TimeoutError(f"command timed out after {timeout_sec} s")

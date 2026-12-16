@@ -78,7 +78,10 @@ def export(src, out, image, cpu=False, solution=None, org="perception-last-exam"
     lines += [f"COPY input/{n} /work/{n}" for n in stage]
     lines += ["RUN mkdir -p /work/output",
               "WORKDIR /work",
-              "ENV " + " ".join(f"{k}={cpus}" for k in THREAD_VARS)]
+              "ENV " + " ".join(f"{k}={cpus}" for k in THREAD_VARS),
+              # pip's download cache is a second copy of every package (about 6.5 GB after a PyTorch install), counted
+              # against the disk limit for nothing; off on every back end, cloud ones included.
+              "ENV PIP_NO_CACHE_DIR=1"]
     (out / "environment" / "Dockerfile").write_text("\n".join(lines) + "\n")
 
     # ---- the verifier: format check only, separate image, no network, no ground truth
@@ -169,7 +172,7 @@ build_timeout_sec = 1800.0
 os = "linux"
 cpus = {cpus}
 memory_mb = {int(lim["memory_mb"])}
-storage_mb = {int(lim.get("disk_mb", 40000))}
+storage_mb = {int(lim.get("disk_mb", 100000))}  # only stops a runaway writer; real runs used up to about 25 GB. A stop for disk is never scored
 gpus = {gpus}
 network_mode = "public"           # setup only: an installed agent downloads itself before the agent phase
 

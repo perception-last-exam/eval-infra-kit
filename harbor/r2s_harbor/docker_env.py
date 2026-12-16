@@ -13,6 +13,10 @@ changed, this subclasses its DockerEnvironment (written against Harbor 0.27.0).
    hard limit; otherwise it is watched, checked sooner as it nears the limit (between 1 s and `storage_check_s`).
    Harbor's writable bind mounts (log folders) are watched in both cases. Over the limit every process in the
    container is killed, later commands fail with StorageLimitExceededError, and the output can still be collected.
+   The same happens, with HostDiskLowError, when the disk under Docker's data or the log folders has under
+   `host_free_mb` free. A stop for disk is never the agent's failure (Bryan, 2026-12-15): to_r2s_trial.py marks it as
+   not scored. pip keeps no download cache (PIP_NO_CACHE_DIR=1): a second copy of every package, about 6.5 GB in a
+   run that installed PyTorch, counted against the limit for nothing.
    At every network-policy switch (start and end of the agent phase, around the verifier) every process except the
    keep-alive is stopped, so nothing the agent left running reaches the collection, the verifier or a wider network.
 3. GPU. `--ek gpu=N` (or "N,M") pins those cards; `gpu=auto` waits for cards with no process on them at two looks
@@ -59,7 +63,11 @@ _QUOTA_OK: dict = {}       # engine -> whether `--storage-opt size=` works on th
 
 
 class StorageLimitExceededError(RuntimeError):
-    pass
+    """The trial wrote more than the task's storage_mb. Never the agent's failure: run it again with a larger limit."""
+
+
+class HostDiskLowError(RuntimeError):
+    """The disk under Docker's data (or the trial's log folders) had under host_free_mb free. Ours, not the agent's."""
 
 
 class SaferDockerOptions(DockerOptions):
@@ -70,14 +78,22 @@ class SaferDockerOptions(DockerOptions):
     pids_limit: int = 16384
     storage_check_s: float = 30      # upper bound; checks come sooner as the limit nears
     storage_quota: str = "auto"      # "auto": a hard quota where Docker supports it; "off": watch only
+    host_free_mb: int = 3000         # stop the trial before Docker's disk (or the log folders' disk) has less free
     kill_leftovers: bool = True      # stop the agent's processes at every network-policy switch
 
 
 # ---------------------------------------------------------------- pieces that need no Docker (unit-tested)
 
 def harden_compose(compose: dict, pids_limit: int | None, gpu_ids: list[str] | None, quota_mb: int | None = None) -> dict:
-    """Add pids_limit (and a disk quota) to the main service, and replace a GPU count with the chosen device ids."""
+    """Add pids_limit (and a disk quota) to the main service, turn pip's download cache off, and replace a GPU count
+    with the chosen device ids."""
     main = compose.setdefault("services", {}).setdefault(MAIN_SERVICE_NAME, {})
+    env = main.get("environment")
+    if isinstance(env, list):
+        if not any(str(e).split("=", 1)[0] == "PIP_NO_CACHE_DIR" for e in env):
+            env.append("PIP_NO_CACHE_DIR=1")
+    else:
+        main["environment"] = {**(env or {}), "PIP_NO_CACHE_DIR": "1"}
     if pids_limit:
         main["pids_limit"] = int(pids_limit)
     if quota_mb:
@@ -216,7 +232,9 @@ class SaferDockerEnvironment(DockerEnvironment):
         self._watchdog = None
         self._storage_task = None
         self._storage_exceeded = None
+        self._storage_error = StorageLimitExceededError
         self._quota_mb = None
+        self._docker_root = None
 
     # -- network: Harbor's sidecar image plus our nftables table
     async def _ensure_egress_control_sidecar_image_built(self) -> None:
@@ -285,8 +303,8 @@ class SaferDockerEnvironment(DockerEnvironment):
         except BaseException:
             self._gpu_locks.release()
             raise
-        if self._effective_storage_mb:
-            self._storage_task = asyncio.create_task(self._watch_storage(int(self._effective_storage_mb)))
+        if self._effective_storage_mb or self.options.host_free_mb:
+            self._storage_task = asyncio.create_task(self._watch_storage(int(self._effective_storage_mb or 0)))
 
     async def stop(self, delete: bool):
         try:
@@ -319,20 +337,51 @@ class SaferDockerEnvironment(DockerEnvironment):
             used += int(out.decode().strip() or 0) / 2**20
         return used
 
-    async def _watch_storage(self, limit_mb: int):
-        used_mb = 0.0
-        while self._storage_exceeded is None:
-            await asyncio.sleep(next_check_s(limit_mb, used_mb, self.options.storage_check_s))
+    async def _host_free_mb(self) -> float | None:
+        """Free space on the disk under Docker's data and the trial's log folders; None if it cannot be seen (a remote
+        Docker, say)."""
+        if self._docker_root is None:
+            p = await asyncio.create_subprocess_exec(*type(self)._engine_cmd("info", "-f", "{{.DockerRootDir}}"),
+                                                     stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
+            out, _ = await p.communicate()
+            self._docker_root = out.decode().strip() if p.returncode == 0 else ""
+        free = []
+        for d in ([Path(self._docker_root)] if self._docker_root else []) + self._bind_dirs():
             try:
-                used_mb = await self._used_mb()
-            except (RuntimeError, ValueError, OSError):
-                continue
-            if used_mb > limit_mb:
-                what = "its log folders" if self._quota_mb else "the container"
-                self._storage_exceeded = f"{what} wrote {used_mb:,.0f} MB, over storage_mb {limit_mb:,}"
-                self.logger.warning(self._storage_exceeded + ": stopping every process in it")
-                await self._compose_exec(KILL_ALL_BUT_KEEPALIVE, service=MAIN_SERVICE_NAME, cwd=None, env=None,
-                                         timeout_sec=60, user="root")
+                free.append(shutil.disk_usage(d).free / 2**20)
+            except OSError:
+                pass
+        return min(free) if free else None
+
+    async def _stop_for(self, error, why):
+        self._storage_exceeded, self._storage_error = why, error
+        self.logger.warning(why + ": stopping every process in it")
+        await self._compose_exec(KILL_ALL_BUT_KEEPALIVE, service=MAIN_SERVICE_NAME, cwd=None, env=None,
+                                 timeout_sec=60, user="root")
+
+    async def _watch_storage(self, limit_mb: int):
+        used_mb, floor = 0.0, self.options.host_free_mb
+        cap = self.options.storage_check_s
+        while self._storage_exceeded is None:
+            wait = next_check_s(limit_mb, used_mb, cap) if limit_mb else cap
+            free = await self._host_free_mb() if floor else None
+            if free is not None:
+                wait = min(wait, max(1.0, (free - floor) / 1000.0))
+            await asyncio.sleep(wait)
+            if limit_mb:
+                try:
+                    used_mb = await self._used_mb()
+                except (RuntimeError, ValueError, OSError):
+                    used_mb = 0.0
+                if used_mb > limit_mb:
+                    what = "its log folders" if self._quota_mb else "the container"
+                    await self._stop_for(StorageLimitExceededError, f"{what} wrote {used_mb:,.0f} MB, over storage_mb {limit_mb:,}")
+                    return
+            free = await self._host_free_mb() if floor else None
+            if free is not None and free < floor:
+                await self._stop_for(HostDiskLowError, f"the disk under this trial has {free:,.0f} MB free, under "
+                                     f"host_free_mb {floor:,}: stopped before it fills (not the agent's doing)")
+                return
 
     # -- leftovers: Harbor switches network policy at the start and end of the agent phase and around the verifier
     async def _apply_network_policy(self, network_policy) -> None:
@@ -346,10 +395,10 @@ class SaferDockerEnvironment(DockerEnvironment):
 
     async def exec(self, command, cwd=None, env=None, timeout_sec=None, user=None) -> ExecResult:
         if self._storage_exceeded:
-            raise StorageLimitExceededError(self._storage_exceeded)
+            raise self._storage_error(self._storage_exceeded)
         r = await super().exec(command, cwd=cwd, env=env, timeout_sec=timeout_sec, user=user)
         if self._storage_exceeded:          # the command was killed by the storage watcher while it ran
-            raise StorageLimitExceededError(self._storage_exceeded)
+            raise self._storage_error(self._storage_exceeded)
         return r
 
     # -- artifacts

@@ -42,9 +42,10 @@ def t_harden_compose_pids_and_gpu_ids():
     assert m["pids_limit"] == 16384 and m["cpus"] == 16.0
     assert m["deploy"]["resources"]["reservations"]["devices"] == [{"driver": "nvidia", "device_ids": ["5"], "capabilities": ["gpu"]}]
     out = de.harden_compose({"services": {"main": {}}}, 512, None)
-    assert out["services"]["main"] == {"pids_limit": 512}
+    assert out["services"]["main"] == {"pids_limit": 512, "environment": {"PIP_NO_CACHE_DIR": "1"}}
     out = de.harden_compose({"services": {"main": {}}}, 512, None, quota_mb=1000)
-    assert out["services"]["main"] == {"pids_limit": 512, "storage_opt": {"size": "1000M"}}
+    assert out["services"]["main"] == {"pids_limit": 512, "storage_opt": {"size": "1000M"},
+                                   "environment": {"PIP_NO_CACHE_DIR": "1"}}
 
 
 @case

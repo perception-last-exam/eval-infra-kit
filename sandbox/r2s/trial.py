@@ -41,7 +41,9 @@ PROFILES = {
     "installs": ["pypi.org", "files.pythonhosted.org", "github.com", "codeload.github.com", "raw.githubusercontent.com",
                  "download.blender.org"],
 }
-DEFAULT_LIMITS = {"wall_clock_s": 3600, "disk_mb": 20000, "memory_mb": 32000, "cpus": 8, "pids": 4096,
+# disk_mb only stops a runaway writer before it harms the machine; it is never a difficulty knob. Real runs used up
+# to about 25 GB (Gemini 4 Neon, Dec 2026), so 100 GB leaves wide room (Bryan, 2026-12-15: be generous with disk).
+DEFAULT_LIMITS = {"wall_clock_s": 3600, "disk_mb": 100000, "memory_mb": 32000, "cpus": 8, "pids": 4096,
                   # max_attempts counts attempts in which the agent worked; an attempt that ended on a usage limit
                   # is a wait and counts toward max_limit_waits instead. One wait may last up to max_limit_wait_s,
                   # long enough for a weekly limit (Claude Code names the day it resets).
@@ -105,7 +107,12 @@ class TaskInvalid(RuntimeError):
     resume does not retry it."""
 
 
-RESUMABLE_EXITS = ("setup_error", "runner_error")
+# A disk stop is ours, never the model's (Bryan, 2026-12-15: "not penalize agents for using much space"): the
+# run is not scored (its numbers are kept aside as provisional) and can be resumed once the limit is raised
+# (`r2s resume --disk-mb N`) or the shared disk has room again.
+DISK_STOPS = ("disk_limit", "host_disk_low")
+INFRA_EXITS = ("error", "runner_error", "setup_error", "attempt_limit", "aborted", "flake") + DISK_STOPS
+RESUMABLE_EXITS = ("setup_error", "runner_error") + DISK_STOPS
 
 
 class Trial:
@@ -365,7 +372,7 @@ class Trial:
                     reason = "disk_limit"
                 elif shutil.disk_usage(d).free >> 20 < self.limits["host_free_mb"]:
                     self.log(f"the disk that holds this trial has under {self.limits['host_free_mb']} MB free")
-                    reason = "disk_limit"
+                    reason = "host_disk_low"
             if reason:
                 verdict["reason"] = reason
                 self.log(f"stopping the container: {reason}")
@@ -695,12 +702,17 @@ class Trial:
         kept = text_files + [p for p in (d / "state").rglob("*") if p.is_file()]
         leaks = [{"file": str(Path(h["file"]).relative_to(d)), "count": h["count"]} for h in find_values(kept, self.agent.secrets)]
         self.status["credential_leaks"] = leaks
-        infra = self.status.get("exit_reason") in ("error", "runner_error", "setup_error", "attempt_limit", "aborted", "flake")
+        infra = self.status.get("exit_reason") in INFRA_EXITS
         meter = {"mode": self._meter_mode(), **(self.meter_state() or {})}
         state, score, provisional = verdict.get("state", "pending"), verdict.get("score"), None
         if infra and state != "pending":
-            # The agent ended on an error it did not get past: keep the numbers, but do not count them.
+            # The agent ended on an error it did not get past, or we stopped it for disk: keep the numbers, but do
+            # not count them.
             provisional = {"state": state, "score": score, "all_pass": verdict.get("all_pass")}
+            if self.status.get("exit_reason") in DISK_STOPS:
+                provisional["why"] = ("stopped for disk, which is never held against the model: resume with a larger "
+                                      "--disk-mb" if self.status["exit_reason"] == "disk_limit" else
+                                      "stopped because the shared disk was nearly full: free space, then resume")
             state, score = "pending", None
         if meter.get("unread") and state != "pending":
             # The meter could not read the usage of a reply, so the budget is not known to hold: not counted.

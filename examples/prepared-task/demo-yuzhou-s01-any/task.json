@@ -15,7 +15,7 @@
  },
  "limits": {
   "wall_clock_s": 21600,
-  "disk_mb": 40000,
+  "disk_mb": 100000,
   "memory_mb": 64000,
   "cpus": 16,
   "pids": 8192

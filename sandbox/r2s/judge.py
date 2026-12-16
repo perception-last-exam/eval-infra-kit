@@ -25,7 +25,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from .backends import sha256_file
-from .trial import ROOT, Trial
+from .trial import DISK_STOPS, ROOT, Trial
 
 # unit -> (kind, factor to the base unit)
 UNITS = {
@@ -292,8 +292,18 @@ def run_judges(trial_dir, agent, agent_cfg, parallel=2, only=None, label=None, f
     t0 = time.time()
     v = parent.task.get("verifier") or {}
     scene_task = bool(v.get("dir")) and (parent.task_dir / v["dir"] / "check_output.py").is_file()   # r2s prepare's 3D tasks
-    nothing = nothing_to_measure(parent.dir, sub_root, scene_task)
-    if nothing:
+    stopped = parent.status.get("exit_reason")
+    nothing = None if stopped in DISK_STOPS else nothing_to_measure(parent.dir, sub_root, scene_task)
+    if stopped in DISK_STOPS:
+        # We stopped the solver for disk: that is never held against the model (Bryan, 2026-12-15), so nothing is
+        # judged or scored until the run is resumed (`r2s resume --disk-mb N`) and finishes.
+        rows = []
+        for q in queries:
+            c = compare(q, {"status": "missing", "value": None})
+            c.update(ok=None if q.get("expected") is None else False, pending=True, result_file=None, judge=None,
+                     why=f"the solver run was stopped for disk ({stopped}), not by the model: resume it, then judge")
+            rows.append(c)
+    elif nothing:
         # The agent delivered nothing a judge could measure: every question is wrong (0), as BenchCAD scores a part
         # with no solid. No judge is started. Bryan, 2026-12-15: no format gate; only an unmeasurable output is 0.
         rows = []

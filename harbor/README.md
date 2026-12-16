@@ -91,6 +91,15 @@ harbor run -p <harbor task> -e r2s_harbor.env:ApptainerEnvironment --ek auto_mou
   --ae CODEX_FORCE_AUTH_JSON=1 --allow-agent-host chatgpt.com --allow-agent-host auth.openai.com
 ```
 
+**Disk (2026-12-15).** Exported tasks ask for `storage_mb = 100000`: generous on purpose, since the limit only stops a
+runaway writer and is never part of the challenge; real runs used up to about 25 GB. The container's writable layer
+and `/tmp` are in the trial's folder on disk (before, in `/dev/shm`, every file also counted as memory). A trial is
+stopped with `StorageLimitExceededError` over the limit, or `HostDiskLowError` when the disk under it has under
+`host_free_mb` (default 3000) free. Harbor still records a reward for such a trial; ignore it: `to_r2s_trial.py`
+marks it as stopped for disk and `r2s judge` scores nothing for it. Run it again with a larger
+`--override-storage-mb`, or once there is room. On a cloud service whose disk is smaller than 100 GB, lower it with
+`--override-storage-mb`. pip keeps no download cache (`ENV PIP_NO_CACHE_DIR=1` in the exported image).
+
 Checked on the H100 server (Harbor 0.27.0): isolation, the allow-list per phase, CPU, memory and disk limits,
 commands longer than 10 minutes, agent timeouts, 2 GB outputs, all three agents, the s04 oracle (`format_ok` 1, same
 files, same central judge answers), regrade, resume (restarts the trial from zero), and clean-up after a killed run.

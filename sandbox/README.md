@@ -41,7 +41,13 @@ On Docker, add `--backend docker` (or set `R2S_BACKEND=docker`) and name the ima
 | `task.json` | Limits, network, GPU, and the hash of every file above with where it came from | The runner |
 
 The default variant `any` lets the model deliver OpenUSD, `.blend` or `.glb`. `--limits '{"wall_clock_s": 3600}'`
-changes the limits (default 6 h, 16 CPUs, 64 GB, 40 GB disk, one GPU). The model never sees `gt/`.
+changes the limits (default 6 h, 16 CPUs, 64 GB, 100 GB disk, one GPU). The model never sees `gt/`.
+
+**Disk is generous on purpose.** The disk limit only stops a runaway writer before it harms the machine; it is
+never part of the challenge (Bryan, 2026-12-15). Real runs used up to about 25 GB. A run stopped for disk, by its
+own limit (`disk_limit`) or because the shared disk was nearly full (`host_disk_low`), is not scored: its numbers
+are kept aside as provisional and `r2s judge` judges nothing. Continue it in the same session with
+`r2s resume <trial> --disk-mb <more>` (or once the disk has room). pip keeps no download cache in the container.
 
 ## What one trial does
 

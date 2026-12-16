@@ -35,7 +35,7 @@ SAFE_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,99}")
 VIDEO_EXT = (".mov", ".mp4", ".m4v")
 ERROR_BOUND = re.compile(r"(\d+(\.\d+)?%|exact|abs:\d+(\.\d+)?)")
 # The reconstruction runs of earlier rounds used these; change them per task with --limits.
-LIMITS = {"wall_clock_s": 21600, "disk_mb": 40000, "memory_mb": 64000, "cpus": 16, "pids": 8192}
+LIMITS = {"wall_clock_s": 21600, "disk_mb": 100000, "memory_mb": 64000, "cpus": 16, "pids": 8192}
 VERIFIER = {"dir": "verifier", "gt_dir": "gt", "cmd": ["bash", "/verifier/run.sh"], "timeout_s": 2400, "gpu": False,
             "memory_mb": 32000, "cpus": 8, "needs_task_input": True}
 

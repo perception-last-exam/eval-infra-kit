@@ -968,6 +968,80 @@ if trimesh is not None:
                 assert rep.errors and "1 scene_path(s) do not resolve" in rep.errors[0], (bad, rep.errors)
 
 
+
+# ---------------- disk stops are ours, never the model's (Bryan, 2026-12-15) ----------------
+
+def _mini_task(d):
+    td = Path(d) / "task"
+    (td / "input").mkdir(parents=True)
+    (td / "instruction.md").write_text("do it")
+    (td / "judge_prompt.md").write_text("measure {QUERY}")
+    (td / "gt").mkdir()
+    (td / "gt" / "queries.json").write_text(json.dumps([{"id": "q1", "phrase": "x", "expected": 2.0, "unit": "cm"},
+                                                        {"id": "q2", "phrase": "y", "expected": 5.0, "unit": "cm"}]))
+    (td / "task.json").write_text(json.dumps({"id": "mini", "instruction": "instruction.md", "limits": {"disk_mb": 5},
+                                              "judge": {"prompt": "judge_prompt.md", "queries": "gt/queries.json"}}))
+    return td
+
+
+def _mini_trial(d, exit_reason, name="trial"):
+    from r2s.trial import Trial
+    img = Path(d) / "img.sif"
+    img.write_bytes(b"not an image")
+    t = Trial(Path(d) / name, {"trial_id": name, "task_dir": str(Path(d) / "task"), "agent": "fake", "agent_cfg": {},
+                               "image": str(img), "backend": "apptainer", "gpu": ""})
+    (t.dir / "logs").mkdir()
+    t.status["exit_reason"] = exit_reason
+    t._save_status()
+    return t
+
+
+@case("Disk: a run stopped for disk (its limit or a nearly full shared disk) is not scored; a finished run is")
+def _():
+    from r2s.trial import DISK_STOPS, RESUMABLE_EXITS, DEFAULT_LIMITS
+    from r2s.prepare import LIMITS
+    assert DEFAULT_LIMITS["disk_mb"] >= 100000 and LIMITS["disk_mb"] >= 100000
+    assert set(DISK_STOPS) == {"disk_limit", "host_disk_low"} and set(DISK_STOPS) <= set(RESUMABLE_EXITS)
+    with tempfile.TemporaryDirectory() as d:
+        _mini_task(d)
+        verdict = {"state": "scored", "score": 0.25, "all_pass": False}
+        for reason, word in (("disk_limit", "--disk-mb"), ("host_disk_low", "shared disk")):
+            t = _mini_trial(d, reason, name=reason)
+            row = t.finish({"files": [], "bytes": 0, "skipped": 0}, verdict)
+            assert row["state"] == "pending" and row["score"] is None and row["all_pass"] is None, row
+            assert row["provisional"]["score"] == 0.25 and word in row["provisional"]["why"], row["provisional"]
+            assert row["agent_errored"] is True and row["exit_reason"] == reason
+        row = _mini_trial(d, "ok", name="ok").finish({"files": [], "bytes": 0, "skipped": 0}, verdict)
+        assert row["state"] == "scored" and row["score"] == 0.25 and row["provisional"] is None, row
+
+
+@case("Disk: the judge judges nothing and scores nothing for a run stopped for disk; resume refuses a limit still exceeded")
+def _():
+    import argparse
+    from r2s.cli import cmd_resume
+    from r2s.judge import run_judges
+    with tempfile.TemporaryDirectory() as d:
+        _mini_task(d)
+        t = _mini_trial(d, "disk_limit")
+        out = run_judges(t.dir, "fake", {})
+        assert [m["pending"] for m in out["measurements"]] == [True, True], out["measurements"]
+        assert all("stopped for disk" in m["why"] for m in out["measurements"])
+        assert out["summary"]["accuracy"] is None and out["summary"]["pending"] == ["q1", "q2"]
+        assert not [p for p in (t.dir / "judge").rglob("*") if p.is_dir() and p.name in ("q1", "q2")], "a judge was started"
+        (t.dir / "work").mkdir()
+        (t.dir / "work" / "big.bin").write_bytes(b"\0" * (3 << 20))
+        t.status["state"] = "done"
+        t._save_status()
+        (t.dir / "result.json").write_text(json.dumps({"exit_reason": "disk_limit"}))
+        try:
+            cmd_resume(argparse.Namespace(trial_dir=str(t.dir), disk_mb=2, continue_agent=False, gpu=None, gpu_wait=0,
+                                          message=""))
+            raise AssertionError("resumed while still over the new limit")
+        except SystemExit as e:
+            assert "--disk-mb" in str(e), e
+        assert json.loads((t.dir / "trial.json").read_text())["limits"]["disk_mb"] == 2
+
+
 ok = sum(1 for _, good, _ in results if good)
 for name, good, why in results:
     print(("PASS " if good else "FAIL ") + name + ("" if good else f"   [{why}]"))
