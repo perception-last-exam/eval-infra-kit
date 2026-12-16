@@ -93,6 +93,12 @@ collect step then skips links and special files and caps the size. Everything a 
 | `r2s_harbor.agents:AntigravityLogin` | Google sign-in | Antigravity with its web search and browser tools refused |
 | `r2s_harbor.agents:AntigravityNoWeb` | API key | Antigravity with its web search tools refused |
 
+**Antigravity flags.**
+- Give the model without a provider prefix: `-m gemini-4-carbon-high`, not `google/gemini-4-carbon-high`. Harbor passes
+  the name to agy as written, and agy rejects the prefixed name ("is not recognized as a known model").
+- With `AntigravityLogin`, also pass `--skip-credential-checks`. Harbor's start-up check otherwise stops the run for want
+  of a Google API key, which this agent does not use: it uses the host's Google sign-in.
+
 Agents run the way Harbor runs them: as root, with their own sandboxes off. The container is the sandbox.
 `R2S_HARBOR_ACTIVE_S` caps the working time of the limit-waiting agents; `R2S_HARBOR_MAX_LIMIT_WAITS` caps how many
 times they wait.
