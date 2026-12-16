@@ -904,6 +904,33 @@ def _():
         assert c["ok"] is False
 
 
+# ---------------- output-format check: units and bbox_m shape ----------------
+
+@case("Output check: units other than meters and a bbox_m not shaped {min, max} are errors")
+def _():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("check_output", ROOT.parent / "tools" / "check_output.py")
+    co = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(co)
+    ok = {"min": [0, 0, 0], "max": [1, 2, 3.5]}
+    assert co.bbox_ok(ok) and co.bbox_ok({"min": [1, 1, 1], "max": [1, 1, 1]})
+    for bad in ([[0, 0, 0], [1, 1, 1]], {"min": [0, 0], "max": [1, 1, 1]}, {"min": [2, 0, 0], "max": [1, 1, 1]},
+                {"min": [0, 0, float("nan")], "max": [1, 1, 1]}, {"min": [0, 0, "0"], "max": [1, 1, 1]},
+                {"max": [1, 1, 1]}, {"min": [True, 0, 0], "max": [1, 1, 1]}, None):
+        assert not co.bbox_ok(bad), bad
+    with tempfile.TemporaryDirectory() as d:
+        def errs(units, bbox):
+            man = {"scene_file": "s.glb", "units": units, "origin": "o", "n_frames": 1, "fps": 30, "up_axis": "Z",
+                   "video_frame_0_scene_frame": 0,
+                   "entities": [{"id": "a", "name": "a", "description": "", "parent": None, "scene_path": "a", "type": "rigid",
+                                 "material": "wood", "mass_kg": 1, "density_kg_m3": 1, "bbox_m": bbox}]}
+            (Path(d) / "manifest.json").write_text(json.dumps(man))
+            return [m for m in co.check(d).errors if "units" in m or "bbox_m is not" in m]
+        assert errs("m", ok) == [] and errs("Meters", ok) == [] and errs(" metre ", ok) == []
+        assert len(errs("cm", ok)) == 1 and len(errs(1.0, ok)) == 1
+        assert len(errs("m", [[0, 0, 0], [1, 1, 1]])) == 1
+
+
 # ---------------- output-format check: glTF nodes named by path ----------------
 
 try:

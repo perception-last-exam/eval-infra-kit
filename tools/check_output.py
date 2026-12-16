@@ -3,7 +3,7 @@
 
   python check_output.py path/to/output [--video path/to/input.mp4] [--json]
 
-Checks: required files; manifest fields, unique ids, parent/relation targets; camera.json has one valid
+Checks: required files; manifest fields, units in meters, bbox_m shaped {min, max}, unique ids, parent/relation targets; camera.json has one valid
 entry per video frame; render.mp4 matches the video's frame count, size and rate; particle arrays;
 and that every manifest scene_path resolves in the scene file (USD via pxr, .blend via `blender`, .glb via trimesh;
 a glTF node may also be named by its path, "/parent/node", when the path agrees with the node hierarchy)
@@ -76,6 +76,22 @@ def ffprobe(path):
     s = json.loads(out)["streams"][0]
     num, den = s["r_frame_rate"].split("/")
     return {"w": s["width"], "h": s["height"], "fps": float(num) / float(den), "n": int(s["nb_read_frames"])}
+
+
+METERS = ("m", "meter", "meters", "metre", "metres")
+
+
+def bbox_ok(b):
+    """bbox_m as the prompt gives it: {"min": [x, y, z], "max": [x, y, z]}, finite numbers, min <= max on every axis."""
+    import math
+    if not isinstance(b, dict) or set(("min", "max")) - set(b):
+        return False
+    lo, hi = b["min"], b["max"]
+    if not all(isinstance(v, list) and len(v) == 3 for v in (lo, hi)):
+        return False
+    if not all(isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) for x in lo + hi):
+        return False
+    return all(l <= h for l, h in zip(lo, hi))
 
 
 def bbox_close(a, b, tol):
@@ -225,6 +241,9 @@ def check(out, video=None):
         for k in ("scene_file", "units", "origin", "n_frames", "fps"):
             if k not in man:
                 rep.err(f"manifest lacks {k}")
+        u = man.get("units")
+        if "units" in man and not (isinstance(u, str) and u.strip().lower() in METERS):
+            rep.err(f"manifest units {u!r} is not meters (the prompt asks for \"m\")")
         if "up_axis" not in man and "up" not in man:
             rep.err("manifest gives neither up_axis nor up")
         if "video_frame_0_scene_frame" not in man:
@@ -237,6 +256,8 @@ def check(out, video=None):
         lack = [k for k in REQUIRED if k not in e]
         if lack:
             rep.err(f"entity {e.get('id')!r} lacks {lack}")
+        if "bbox_m" in e and not bbox_ok(e["bbox_m"]):
+            rep.err(f"entity {e.get('id')!r} bbox_m is not {{\"min\": [x, y, z], \"max\": [x, y, z]}} with min <= max")
         if e.get("parent") and e["parent"] not in idset:
             rep.err(f"entity {e.get('id')!r} has unknown parent {e['parent']!r}")
         for r in e.get("relations") or []:
