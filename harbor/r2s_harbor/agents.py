@@ -188,17 +188,47 @@ class AntigravityLogin(_LimitWait, AntigravityCli):
         await environment.exec(f"mkdir -p {state} {home}/.gemini/config && chmod 700 {home}/.gemini", user="root")
         await environment.upload_file(self.TOKEN_SRC, f"{state}/antigravity-oauth-token")
         await environment.exec(f"chmod 600 {state}/antigravity-oauth-token", user="root")
-        out = json.dumps({"decision": "deny", "reason": self.DENY_REASON})
-        cmd = "cat >/dev/null; printf '%s' '" + out.replace("'", "") + "'"
-        hooks = {"r2s-no-web-tools": {"PreToolUse": [{"matcher": m, "hooks": [{"type": "command", "command": cmd, "timeout": 10}]}
-                                                     for m in self.DENY_TOOLS]}}
-        local = Path(self.logs_dir) / "hooks.json"
-        local.write_text(json.dumps(hooks, indent=1))
-        await environment.upload_file(local, f"{home}/.gemini/config/hooks.json")
+        local = await _install_no_web_hooks(self, environment, home)
         try:
             await super().run(instruction, environment, context)
         finally:
             await environment.exec(f"rm -f {state}/antigravity-oauth-token", user="root")
-            r = await environment.exec(f"cat {home}/.gemini/config/hooks.json 2>/dev/null", user="root")
-            if (r.stdout or "") != local.read_text():
+            if await _hooks_edited(environment, home, local):
                 self._record({"t": time.strftime("%Y-%m-%dT%H:%M:%S"), "hooks_edited_by_agent": True})
+
+
+async def _install_no_web_hooks(agent, environment, home):
+    """Write agy's user-level hooks.json that refuses its web tools (search_web runs on Google's side, where an
+    allow-list cannot see it). Returns the local copy, to compare with what is there after the run."""
+    out = json.dumps({"decision": "deny", "reason": AntigravityLogin.DENY_REASON})
+    cmd = "cat >/dev/null; printf '%s' '" + out.replace("'", "") + "'"
+    hooks = {"r2s-no-web-tools": {"PreToolUse": [{"matcher": m, "hooks": [{"type": "command", "command": cmd, "timeout": 10}]}
+                                                 for m in AntigravityLogin.DENY_TOOLS]}}
+    local = Path(agent.logs_dir) / "hooks.json"
+    local.write_text(json.dumps(hooks, indent=1))
+    await environment.exec(f"mkdir -p {home}/.gemini/config", user="root")
+    await environment.upload_file(local, f"{home}/.gemini/config/hooks.json")
+    return local
+
+
+async def _hooks_edited(environment, home, local):
+    r = await environment.exec(f"cat {home}/.gemini/config/hooks.json 2>/dev/null", user="root")
+    return (r.stdout or "") != local.read_text()
+
+
+class AntigravityNoWeb(AntigravityCli):
+    """Harbor's own Antigravity agent (API key, as Harbor runs it) with agy's web tools refused by the same hook as
+    AntigravityLogin. Stock `-a antigravity-cli` leaves search_web on. Use: -a r2s_harbor.agents:AntigravityNoWeb"""
+
+    @staticmethod
+    def name() -> str:
+        return "antigravity-cli"
+
+    async def run(self, instruction, environment, context):
+        home = (await environment.exec("printf %s \"$HOME\"")).stdout.strip() or "/root"
+        local = await _install_no_web_hooks(self, environment, home)
+        try:
+            await super().run(instruction, environment, context)
+        finally:
+            if await _hooks_edited(environment, home, local):
+                (Path(self.logs_dir) / "hooks-edited-by-agent.txt").write_text("the agent changed hooks.json during the run\n")

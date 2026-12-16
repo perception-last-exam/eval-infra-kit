@@ -1,0 +1,47 @@
+#!/bin/sh
+# r2s_harbor wrapper around Harbor's sidecar network-policy (Harbor 0.27.0). Harbor's script runs first, unchanged.
+# Then one more nftables table, r2s_strict, drops what Harbor's rules let through on purpose:
+#   allow (allow-list) and deny-all (no-network): outgoing ICMP (IPv6 neighbour discovery kept);
+#   deny-all only: DNS, to Docker's resolver at 127.0.0.11 (after Docker's port rewrite) and to any port 53.
+#   allow-all (public): the table is removed.
+# A packet dropped by any table is dropped, so Harbor's own table needs no change. GOST_MARK must match Harbor's
+# gost.yaml so the proxy's own connections pass.
+set -eu
+HARBOR_POLICY="${R2S_HARBOR_POLICY:-/usr/local/bin/network-policy.harbor}"
+GOST_MARK=114514
+T=r2s_strict
+
+"$HARBOR_POLICY" "$@"
+
+strict() {
+  dns=""
+  if [ "$1" = deny-all ]; then
+    dns="    ip daddr 127.0.0.11 drop
+    meta l4proto { tcp, udp } th dport 53 drop"
+  fi
+  nft --file - <<RULES
+add table inet $T
+flush table inet $T
+table inet $T {
+  chain egress {
+    type filter hook output priority 10; policy accept;
+    meta mark $GOST_MARK accept
+    oifname "lo" ip daddr != 127.0.0.11 accept
+    ip protocol icmp drop
+    icmpv6 type != { nd-neighbor-solicit, nd-neighbor-advert, nd-router-solicit, nd-router-advert } drop
+$dns
+  }
+}
+RULES
+}
+
+case "${1:-}" in
+  allow-all)
+    nft delete table inet "$T" 2>/dev/null || true
+    echo "ok: r2s_strict removed"
+    ;;
+  deny-all|allow)
+    strict "$1"
+    echo "ok: r2s_strict applied ($1)"
+    ;;
+esac

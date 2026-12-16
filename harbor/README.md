@@ -61,6 +61,15 @@ Notes from the first Docker run (2026-12-14, Docker side):
 
 A stored reconstruction can be shipped as the oracle with `--solution <output dir>` for pipeline tests; never publish one.
 
+Checked so far:
+- Apptainer server (no Docker): `harbor lint` passes on three exported scenes; the s04 oracle passes the format check
+  against the newly prepared video; `to_r2s_trial.py` skips a planted symlink; `r2s judge` with a scripted judge scores
+  the converted trial against the ground truth.
+- Docker host, harbor 0.27.0 (synthetic video): nop gives `format_ok` 0 ("output/ is missing or empty"); a real Codex
+  run (gpt-6-luna, low) installed itself during setup (53 s), worked 7 min, and its output came back as an artifact
+  and was checked in the separate verifier (20 s); allow-list held; GPU visible; `to_r2s_trial.py` + scripted judge
+  scored it. Not yet run: the oracle (`format_ok` 1) on Docker.
+
 ## Harbor on a server without Docker (`r2s_harbor`, 2026-12-15)
 
 Harbor's own `singularity` back end cannot run this task: it refuses per-phase network rules, needs a prebuilt
@@ -89,11 +98,20 @@ Codex, Antigravity and Claude Code each reconstructed IMG_2835 through it and th
 passed the format check in both. Unit tests: `PYTHONPATH=harbor <harbor venv>/bin/python harbor/tests/test_limit_wait.py`
 and `.../test_env_gpu.py`.
 
-Checked so far:
-- Apptainer server (no Docker): `harbor lint` passes on three exported scenes; the s04 oracle passes the format check
-  against the newly prepared video; `to_r2s_trial.py` skips a planted symlink; `r2s judge` with a scripted judge scores
-  the converted trial against the ground truth.
-- Docker host, harbor 0.27.0 (synthetic video): nop gives `format_ok` 0 ("output/ is missing or empty"); a real Codex
-  run (gpt-6-luna, low) installed itself during setup (53 s), worked 7 min, and its output came back as an artifact
-  and was checked in the separate verifier (20 s); allow-list held; GPU visible; `to_r2s_trial.py` + scripted judge
-  scored it. Not yet run: the oracle (`format_ok` 1) on Docker.
+## Docker with the measured gaps closed (`r2s_harbor.docker_env`, 2026-12-15, Docker test pending)
+
+Same idea for Docker hosts: a subclass of Harbor's own Docker environment, selected with
+`-e r2s_harbor.docker_env:SaferDockerEnvironment`; Harbor itself is unchanged.
+
+| Gap measured with stock Harbor on Docker | In `SaferDockerEnvironment` |
+|---|---|
+| DNS and ping reach the internet in the no-network phase | The sidecar image is Harbor's plus one nftables table (`sidecar/network-policy`): ICMP dropped in allow-list and no-network, DNS dropped in no-network |
+| No process-count limit; `storage_mb` not applied | `pids_limit` (default 16384); the writable layer is watched and every process is killed above `storage_mb`, output kept |
+| `gpus = 1` takes the first card, even a busy one | `--ek gpu=N`, or `gpu=auto`: a card with no process at two looks, locked per trial |
+| One link pointing out of `output/` loses the files after it | Output copied as a tar stream; bad members skipped one by one, the rest kept |
+| A killed Harbor leaves its containers running | `docker_watchdog.py` removes the trial's containers and networks |
+| Stock `-a antigravity-cli` keeps `search_web` | `-a r2s_harbor.agents:AntigravityNoWeb` (API key, web tools refused) |
+
+Not fixable from outside Harbor: resume after a crash restarts the trial; in the allow-list phase DNS still answers
+any name (the allow-list needs names resolved). Tests: `harbor/tests/test_docker_env.py` (no Docker needed) and
+`harbor/tests/sidecar_probe/run.sh` (the rules on a real kernel).
