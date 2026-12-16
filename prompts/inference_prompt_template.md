@@ -251,6 +251,7 @@ Add these when they apply:
 - **Human exclusion.** No real people or human body parts may appear in any rendered frame, even if they appear in the corresponding input frame.
 - **Match the input.** Same frame count, frame rate and resolution as `input.mp4`; check both with `ffprobe -count_frames`.
 - **Engine.** Any render engine and quality.
+- **Denoising.** Use OIDN for denoising.
 
 ### particles/<id>.npz
 For each liquid or granular material that moves:
