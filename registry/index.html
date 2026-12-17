@@ -353,6 +353,7 @@ pre { margin: 10px 0 0; padding: 12px; border-radius: var(--r-sm); background: v
 "use strict";
 const THRESH = 0.10;
 const KNOWN_SCENE = new Set(["schema", "demo", "difficulty_anchor", "scene_id", "collector", "status", "environment", "summary", "scope", "dynamic", "input_video", "device", "resolution", "fps", "duration_s", "n_frames", "calibration_video", "evidence_dir", "queries", "notes", "drive", "thumb_asset", "video_asset", "synced_at"]);
+// "scope" (the old reconstruction bound) is listed only so older scenes that keep it don't show it as an extra field; it is not shown or used.
 const UNIT_LABEL = { degC: "°C", deg: "°", percent: "%" };
 const unitLabel = (u) => UNIT_LABEL[u] || u || "";
 const KNOWN_Q = new Set(["query_id", "metric_domain", "kind", "point_a", "point_b", "point_c", "object", "definition", "what_to_measure", "moment", "frame_index", "gt_value", "gt_unit", "gt_uncertainty", "how_measured", "evidence", "challenges", "robotics_link", "why_hard", "pilot", "results", "notes"]);
@@ -541,10 +542,9 @@ function renderDetail() {
   const shape = shapeOf(rw, rh);
   const clean = { ...s }; delete clean.thumb_asset; delete clean.video_asset; delete clean.synced_at; delete clean.drive;
   const videoMeta = [rw && rh ? `${rw} × ${rh}` : null, s.fps ? `${s.fps} fps` : null, isNum(s.duration_s) ? `${fmt(s.duration_s)} s` : null, isNum(s.n_frames) ? `${s.n_frames} frames` : null].filter(Boolean).join(" · ");
-  // The agent picks its own coordinate system, so the top shows only what to rebuild and from which video.
-  const facts = [["Reconstruction scope", s.scope ? `<span class="cap">${esc(s.scope)}</span>` : MISS],
-    ["Video input", s.input_video ? `<span class="mono">${esc(s.input_video)}</span>${videoMeta ? `<span class="faint"> · ${esc(videoMeta)}</span>` : ""}` : MISS]];
-  const allRows = [["collector", s.collector], ["status", s.status], ["environment", s.environment], ["dynamic", s.dynamic], ["summary", s.summary], ["scope", s.scope],
+  // The agent picks its own coordinate system and rebuilds everything visible, so the top shows only the video.
+  const facts = [["Video input", s.input_video ? `<span class="mono">${esc(s.input_video)}</span>${videoMeta ? `<span class="faint"> · ${esc(videoMeta)}</span>` : ""}` : MISS]];
+  const allRows = [["collector", s.collector], ["status", s.status], ["environment", s.environment], ["dynamic", s.dynamic], ["summary", s.summary],
     ["input_video", s.input_video], ["device", s.device], ["resolution", rw && rh ? `${rw} × ${rh}` : null], ["fps", s.fps], ["duration_s", s.duration_s], ["n_frames", s.n_frames],
     ["calibration_video", s.calibration_video], ["evidence_dir", s.evidence_dir], ["notes", s.notes], ["drive", d.path || d.folder_url], ...extrasOf(s, KNOWN_SCENE)];
   const ar = rw && rh ? ` style="aspect-ratio:${rw} / ${rh}"` : "";

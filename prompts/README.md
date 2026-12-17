@@ -9,7 +9,7 @@ What the AI models are told. Two prompts:
 The judge's number is compared with the collector's ground truth. It is correct if it is within 10% of it.
 
 ```
-input.mp4 + the scene's scope ──► model + inference prompt ──► output/
+input.mp4 ──────────────────────► model + inference prompt ──► output/
                                   scene file, manifest.json, camera.json, render.mp4, particles/, src/, NOTES.md
 output/ + one measurement phrase ──► judge + judge prompt ──► result.json: a value in the asked unit
 value vs ground truth ──► relative error ≤ 10 % = correct
@@ -53,13 +53,13 @@ asks for.
 
 ## Variables
 
-**Inference prompt:** the only variable is `{RECONSTRUCTION_BOUND}`.
-- It is filled from the scene's `scope` field, shown as "Reconstruction scope" in the registry, e.g. "the desk top and every object on it".
+**Inference prompt:** no per-scene variable. The model rebuilds every object and surface visible in the video; there is
+no reconstruction bound. Older scene.json files may still have a `scope` field; `r2s prepare` ignores it.
 - The paths are fixed: `input.mp4` and `output/` in the run folder.
 
 ```
 python build_prompts.py inference --variant blender --scene path/to/scene.json > prompt.md
-python build_prompts.py inference --variant openusd --bound "the vase" --option up=vector > prompt.md
+python build_prompts.py inference --variant openusd --option up=vector > prompt.md
 ```
 
 **Judge:** one measurement per run, in two versions.

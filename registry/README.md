@@ -46,7 +46,7 @@ collectors ──upload──► Google Drive: Second-Round-Data-Collection/<nam
 
 Drive layout: each folder at the top of Second-Round-Data-Collection is one person (its name becomes the scene's
 `collector`; a different name written in scene.json is kept as `collector_as_written`). Files directly at the top are
-ignored. The viewer's scene header shows only Reconstruction scope and Video input; scenes carry no origin, axis or
+ignored. The viewer's scene header shows only the video input; scenes carry no origin, axis or
 capture fields because the agent defines its own coordinate system.
 
 ## Playback copies and full sync (Claude Code)

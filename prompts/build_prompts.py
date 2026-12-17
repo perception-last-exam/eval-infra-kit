@@ -9,9 +9,9 @@ is what the judge agent gets for one measurement.
         inference_prompt_any.md, inference_prompt_blender.md, inference_prompt_openusd.md
         judge_prompt.md, judge_prompt_with_marks.md                        (default choices)
 
-  python build_prompts.py inference --variant any --scene path/to/scene.json [--bound "..."] [--option up=vector ...]
-      Print the solver prompt for one scene. {RECONSTRUCTION_BOUND} is filled from the scene's
-      `scope` field ("Reconstruction scope" in the registry), or from --bound.
+  python build_prompts.py inference --variant any [--option up=vector ...]
+      Print the solver prompt. It is the same for every scene: the model rebuilds everything visible in the video
+      (there is no per-scene reconstruction bound).
 
   python build_prompts.py judge --scene path/to/scene.json --query <query_id> [--som] [--option parts=strict]
   python build_prompts.py judge --what "the gap in mm between ..." [--som]
@@ -141,14 +141,9 @@ def load_scene(path):
     return json.loads(Path(path).read_text())
 
 
-def fill_solver(variant, scene_path=None, bound=None, opts=None):
-    if bound is None:
-        if not scene_path:
-            raise SystemExit("give --scene or --bound")
-        bound = (load_scene(scene_path).get("scope") or "").strip()
-    if not bound:
-        raise SystemExit("the scene has no `scope` (Reconstruction scope); give --bound")
-    return solver_text(variant, opts).replace("{RECONSTRUCTION_BOUND}", bound)
+def fill_solver(variant, opts=None):
+    """The inference prompt. It has no per-scene part: the model rebuilds every object and surface in the video."""
+    return solver_text(variant, opts)
 
 
 def compose_what(q):
@@ -203,10 +198,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("build")
-    s = sub.add_parser("inference", aliases=["solver"], help="the inference (solver) prompt for one scene")
+    s = sub.add_parser("inference", aliases=["solver"], help="the inference (solver) prompt (the same for every scene)")
     s.add_argument("--variant", choices=VARIANTS, required=True)
-    s.add_argument("--scene")
-    s.add_argument("--bound")
     s.add_argument("--option", action="append", metavar="KEY=VALUE")
     j = sub.add_parser("judge")
     j.add_argument("--scene")
@@ -220,7 +213,7 @@ def main(argv=None):
     if a.cmd == "build":
         build()
     elif a.cmd in ("inference", "solver"):
-        sys.stdout.write(fill_solver(a.variant, a.scene, a.bound, parse_options(a.option, SOLVER_OPTIONS)))
+        sys.stdout.write(fill_solver(a.variant, parse_options(a.option, SOLVER_OPTIONS)))
     else:
         sys.stdout.write(fill_judge(a.scene, a.query, parse_options(a.option, JUDGE_OPTIONS), a.what, a.som))
 
