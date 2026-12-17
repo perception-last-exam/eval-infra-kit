@@ -7,7 +7,7 @@
  "summary": "A table with two robot arms, a small humanoid, a toy train on a round track, a grill pan, candles, cans and small cubes; the camera moves around the table.",
  "scope": "the table area with the white cloth and everything on and beside it: the robot arms with their grippers, the small humanoid, the moving toy train with its track, and all the objects",
  "dynamic": true,
- "input_video": "input.MOV",
+ "input_video": "input/input.mp4",
  "resolution": [
   1920,
   1080
