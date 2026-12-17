@@ -38,6 +38,8 @@ No coordinate frame is given: the agent defines its own coordinate system (no or
 | `calibration_video` | path | collector (optional) | Checkerboard clip with the same phone, lens and settings; enables intrinsics GT |
 | `evidence_dir` | path | collector | Photos or video of measurement readings |
 
+There is no reconstruction bound: the model rebuilds every object and surface visible in the video, so queries can be about anything the video shows. Older scene.json files may still have a `scope` field; it is ignored. New scenes don't need it.
+
 ## Query fields
 
 | Field | Type | Notes |

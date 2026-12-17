@@ -153,9 +153,9 @@ def prepare(scene_path, variant="any", out=None, how="image", backend_name="appt
         raise SystemExit(f"scene_id {sid!r} is missing or has characters other than letters, digits, . _ -")
     if variant not in prompts.VARIANTS:
         raise SystemExit(f"variant must be one of {', '.join(prompts.VARIANTS)}")
-    if "scope" in scene:
-        raise SystemExit("scene.json has a `scope` field. The benchmark has no reconstruction bound any more: the model rebuilds "
-                         "every object and surface visible in the video. Delete the field (and query only what the video shows).")
+    if "scope" in scene:   # older scenes keep this field; there is no reconstruction bound, so it is never used
+        print("note: the `scope` field in scene.json (the old reconstruction bound) is ignored; the model rebuilds every "
+              "object and surface visible in the video", file=sys.stderr)
     video = find_video(scene_dir, scene)
     instruction = prompts.fill_solver(variant)
     queries = judge_queries(scene, prompts)

@@ -379,9 +379,12 @@ def _():
             assert "scene_id" in refused(scene_path=scene, out=d / "t3")
             bad = dict(rec, queries=[dict(rec["queries"][0], query_id="q/1")]); (scene / "scene.json").write_text(json.dumps(bad))
             assert "query id" in refused(scene_path=scene, out=d / "t4")
-            bad = dict(rec, scope="the desk and everything on it"); (scene / "scene.json").write_text(json.dumps(bad))
-            assert "no reconstruction bound" in refused(scene_path=scene, out=d / "t5")              # a bound is refused, not ignored
-            assert not (d / "t2").exists() and not (d / "t3").exists() and not (d / "t4").exists() and not (d / "t5").exists()
+            assert not (d / "t2").exists() and not (d / "t3").exists() and not (d / "t4").exists()
+            old = dict(rec, scope="the desk and everything on it"); (scene / "scene.json").write_text(json.dumps(old))
+            P.prepare(scene, out=d / "t5")                                                   # an old scope field is ignored
+            ins = (d / "t5" / "instruction.md").read_text()
+            assert "the desk and everything on it" not in ins and not re.search(r"\bbound\b|scope", ins, re.I)
+            assert "the desk and everything on it" not in "".join(f.read_text() for f in (d / "t5").rglob("*.json"))
     finally:
         P.normalize = real
 

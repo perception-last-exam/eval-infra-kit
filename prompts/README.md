@@ -54,7 +54,7 @@ asks for.
 ## Variables
 
 **Inference prompt:** no per-scene variable. The model rebuilds every object and surface visible in the video; there is
-no reconstruction bound, so a scene.json with a `scope` field is refused by `r2s prepare`.
+no reconstruction bound. Older scene.json files may still have a `scope` field; `r2s prepare` ignores it.
 - The paths are fixed: `input.mp4` and `output/` in the run folder.
 
 ```
