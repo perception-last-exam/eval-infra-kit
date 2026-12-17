@@ -5,8 +5,8 @@ the formats, or to try the whole flow on a real video. It is an example, not par
 
 | Folder | What it is |
 |---|---|
-| `collected-scene/demo-yuzhou-s01/` | A scene as a collector hands it in: `scene.json` (scope, 5 measurements with ground truth) and `thumbnail.jpg`. A demo record (`"demo": true`) from the first collection round. |
-| `prepared-task/demo-yuzhou-s01-any/` | What `python -m r2s prepare ../examples/collected-scene/demo-yuzhou-s01` wrote: `instruction.md` (the inference prompt with this scene's scope), `judge_prompt.md`, `gt/queries.json`, `verifier/`, `task.json`. For reading. |
+| `collected-scene/demo-yuzhou-s01/` | A scene as a collector hands it in: `scene.json` (5 measurements with ground truth) and `thumbnail.jpg`. A demo record (`"demo": true`) from the first collection round. |
+| `prepared-task/demo-yuzhou-s01-any/` | What `python -m r2s prepare ../examples/collected-scene/demo-yuzhou-s01` wrote: `instruction.md` (the inference prompt), `judge_prompt.md`, `gt/queries.json`, `verifier/`, `task.json`. For reading. |
 
 The video is not in git (`IMG_1568.MOV`, 33 MB, iPhone, 30 s). To run the example, get it from the collector, put it
 at `collected-scene/demo-yuzhou-s01/input/IMG_1568.MOV`, and make the task yourself:

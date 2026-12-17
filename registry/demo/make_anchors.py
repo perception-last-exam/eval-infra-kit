@@ -27,10 +27,10 @@ def q(scene, n, domain, kind, what, definition, gt, unit, unc, how, challenges, 
     }
 
 
-def scene(sid, env, summary, scope, dynamic, video, n_frames, duration, queries):
+def scene(sid, env, summary, dynamic, video, n_frames, duration, queries):
     return {
         "schema": "r2s-scene/0.1", "demo": True, "difficulty_anchor": True, "scene_id": sid, "collector": "Yu Zhou",
-        "status": "tested", "environment": env, "summary": summary, "scope": scope, "dynamic": dynamic,
+        "status": "tested", "environment": env, "summary": summary, "dynamic": dynamic,
         "input_video": f"input/{video}", "device": "iPhone 16 Pro Max", "resolution": [1080, 1920], "fps": 30,
         "duration_s": duration, "n_frames": n_frames, "calibration_video": None, "evidence_dir": "evidence/",
         "notes": "Difficulty anchor for Round 2: a deliberately hard scene other collectors can compare theirs against. "
@@ -42,7 +42,7 @@ def scene(sid, env, summary, scope, dynamic, video, n_frames, duration, queries)
 S2 = "demo-yuzhou-s02"
 s2 = scene(S2, "home",
     "A standing desk crowded with produce, supplement jars, chocolate bars, a tangled pink soft tape measure, wipes and a water bottle; halfway through, the phone turns sideways.",
-    "the desk top and every object on it, including the monitor, the laptop on its stand and the keyboard", False,
+    False,
     "IMG_1580.MOV", 1073, 35.767, [
     q(S2, 1, "object_weight", "mass",
       "The total mass in grams of the bunch of yellow bananas lying next to the black water bottle.",
@@ -93,7 +93,7 @@ s2 = scene(S2, "home",
 S3 = "demo-yuzhou-s03"
 s3 = scene(S3, "kitchen",
     "A French-door fridge opened by hand: door bins with sauces, a lemon and an orange carton; shelves of bagged vegetables, meat and kiwis; the freezer drawer is pulled out near the end and everything is closed again.",
-    "the refrigerator, both French doors, the freezer drawer and everything inside them", True,
+    True,
     "IMG_1583.MOV", 1629, 54.31, [
     q(S3, 1, "temperature", "declared",
       "The air temperature in °C at the center of the middle shelf of the fresh-food compartment, 15 minutes after the doors were closed.",
@@ -143,7 +143,7 @@ s3 = scene(S3, "kitchen",
 S4 = "demo-yuzhou-s04"
 s4 = scene(S4, "kitchen",
     "A crowded drying rack with glass lids, knives and utensils next to a steel kettle and a rice cooker; the dishwasher is opened, both racks are pulled out to show stacked bowls, pans and spatulas, then it is closed again.",
-    "the drying rack and everything in it, the kettle, the rice cooker, and the dishwasher with both racks and every dish in them", True,
+    True,
     "IMG_1587.MOV", 1242, 41.407, [
     q(S4, 1, "rigid_distance", "gap",
       "The gap in mm between the two glass pot lids standing in the drying rack, at their closest point.",

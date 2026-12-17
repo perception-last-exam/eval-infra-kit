@@ -18,10 +18,10 @@ world (correct within 10%).
 ## How an evaluation runs
 
 ```
-your scene folder: scene.json (scope, measurements, ground truth) + the phone video
+your scene folder: scene.json (measurements, ground truth) + the phone video
     │  python -m r2s prepare <scene folder>                         (in sandbox/)
     ▼
-task folder: the inference prompt with your scope, the normalised video, your measurements (hidden from the model)
+task folder: the inference prompt, the normalised video, your measurements (hidden from the model)
     │  python -m r2s run --task <task folder> --agent codex|claude-code|antigravity --model <model>
     ▼
 trial folder: the model's 3D scene (output/), a format check, logs, usage

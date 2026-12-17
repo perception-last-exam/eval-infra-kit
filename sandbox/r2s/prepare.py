@@ -5,7 +5,7 @@
 The scene folder is what a collector hands in (docs/data-format.md): `scene.json` plus the phone video it names in
 `input_video`. The task folder this writes (default `tasks/<scene_id>-<variant>/`):
 
-  instruction.md      the inference prompt (prompts/inference_prompt_template.md) with the scene's scope filled in
+  instruction.md      the inference prompt (prompts/inference_prompt_template.md); the same for every scene
   input/input.mp4     the video, normalised by tools/normalize_video.py: the only file the agent is given
   input.sha256        the hash of that input; a changed input makes a run "invalid"
   verifier/           the output-format check (tools/check_output.py), run after the agent stops
@@ -153,8 +153,11 @@ def prepare(scene_path, variant="any", out=None, how="image", backend_name="appt
         raise SystemExit(f"scene_id {sid!r} is missing or has characters other than letters, digits, . _ -")
     if variant not in prompts.VARIANTS:
         raise SystemExit(f"variant must be one of {', '.join(prompts.VARIANTS)}")
+    if "scope" in scene:
+        raise SystemExit("scene.json has a `scope` field. The benchmark has no reconstruction bound any more: the model rebuilds "
+                         "every object and surface visible in the video. Delete the field (and query only what the video shows).")
     video = find_video(scene_dir, scene)
-    instruction = prompts.fill_solver(variant, scene_json)
+    instruction = prompts.fill_solver(variant)
     queries = judge_queries(scene, prompts)
 
     out = Path(out).resolve() if out else ROOT / "tasks" / f"{sid}-{variant}"
@@ -181,7 +184,7 @@ def prepare(scene_path, variant="any", out=None, how="image", backend_name="appt
         "limits": {**LIMITS, **(limits or {})}, "verifier": VERIFIER,
         "source": {
             "scene_id": sid, "scene_json_sha256": sha(scene_json), "video": video.name, "video_sha256": sha(video),
-            "inference_prompt": f"prompts/generated/inference_prompt_{variant}.md (scope filled in)",
+            "inference_prompt": f"prompts/generated/inference_prompt_{variant}.md",
             "inference_prompt_sha256": sha(part / "instruction.md"),
             "judge_prompt": "prompts/generated/judge_prompt.md", "judge_prompt_sha256": sha(part / "judge_prompt.md"),
             "check_output_sha256": sha(part / "verifier" / "check_output.py"),

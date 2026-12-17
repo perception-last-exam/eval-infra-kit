@@ -6,7 +6,6 @@
   "status": "tested",
   "environment": "office",
   "summary": "White desk with a pink tape measure, a white battery pack and two partly opened boxes; the camera circles the desk once.",
-  "scope": "the desk top and every object on it",
   "dynamic": false,
   "input_video": "input/IMG_1568.MOV",
   "device": "iPhone 16 Pro Max",

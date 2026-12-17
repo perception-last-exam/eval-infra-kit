@@ -32,7 +32,6 @@ No coordinate frame is given: the agent defines its own coordinate system (no or
 | `status` | enum | collector / kit | `draft` → `ready` (GT complete) → `tested` (models run) → `accepted` / `rejected` |
 | `environment` | enum | collector | `home` `office` `kitchen` `outdoor` `lab` `store` `other` |
 | `summary` | text | collector | What is in the scene and what happens in it (dynamic scenes: the action) |
-| `scope` | text | collector | **Reconstruction scope**: what the model must rebuild, e.g. "the desk and everything on top of it". Goes into the prompt |
 | `input_video` | path | collector | Original file as exported from the phone, in `input/` |
 | `device` | text | kit (auto) | Phone make/model, read from metadata |
 | `resolution`, `fps`, `duration_s`, `n_frames` | numbers | kit (auto) | Read from the normalized video |
@@ -111,7 +110,6 @@ registry's "On Google Drive" table.
   "status": "ready",
   "environment": "office",
   "summary": "White desk with a tape measure, a battery pack and two partly opened boxes.",
-  "scope": "the desk top and every object on it",
   "input_video": "input/IMG_1601.MOV",
   "calibration_video": null,
   "evidence_dir": "evidence/",

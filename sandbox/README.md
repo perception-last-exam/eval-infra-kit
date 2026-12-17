@@ -32,7 +32,7 @@ On Docker, add `--backend docker` (or set `R2S_BACKEND=docker`) and name the ima
 
 | File | What it is | Who sees it |
 |---|---|---|
-| `instruction.md` | The inference prompt (`prompts/generated/inference_prompt_<variant>.md`) with the scene's `scope` filled in | The model |
+| `instruction.md` | The inference prompt (`prompts/generated/inference_prompt_<variant>.md`), the same for every scene | The model |
 | `input/input.mp4` | The video, normalised by `tools/normalize_video.py` inside the image | The model (at `/task`) |
 | `input.sha256` | The input's hash; a changed input makes a run `invalid` | The runner |
 | `verifier/` | The output-format check (`tools/check_output.py`) | The verifier container |

@@ -5,6 +5,7 @@ no real credential is read, no container is started, no model is called.
 Run: python tests/test_units.py
 """
 import json
+import re
 import os
 import sys
 import tempfile
@@ -338,7 +339,7 @@ def _():
             d = Path(d)
             scene = d / "s"; (scene / "input").mkdir(parents=True)
             (scene / "input" / "IMG_0001.MOV").write_bytes(b"video")
-            rec = {"scene_id": "test-s01", "scope": "the desk and everything on it", "input_video": "input/IMG_0001.MOV",
+            rec = {"scene_id": "test-s01", "input_video": "input/IMG_0001.MOV",
                    "queries": [{"query_id": "test-s01-q1", "what_to_measure": "the desk height in cm", "gt_value": 74, "gt_unit": "cm"},
                                {"query_id": "test-s01-q2", "metric_domain": "rigid_distance", "definition": "straight-line distance from A to B",
                                 "point_a": "the left mug's handle", "point_b": "the lamp's base", "gt_value": 31.5, "gt_unit": "cm",
@@ -348,7 +349,8 @@ def _():
             t = d / "task"
             assert out["measurements"] == 2 and out["scored_measurements"] == 2, out
             ins = (t / "instruction.md").read_text()
-            assert "recreate the desk and everything on it as a 3D scene" in ins and "{RECONSTRUCTION_BOUND}" not in ins
+            assert "recreate every object and surface visible in the video as a 3D scene" in ins and "{RECONSTRUCTION_BOUND}" not in ins
+            assert not re.search(r"\bbound\b|scope", ins, re.I)                              # no reconstruction bound left
             q = json.loads((t / "gt" / "queries.json").read_text())
             assert [x["id"] for x in q] == ["test-s01-q1", "test-s01-q2"] and q[0]["what_to_measure"] == "the desk height in cm"
             assert "A is the left mug's handle" in q[1]["what_to_measure"] and q[1]["error_bound"] == "5%" and q[0]["error_bound"] == "10%"
@@ -377,8 +379,8 @@ def _():
             assert "scene_id" in refused(scene_path=scene, out=d / "t3")
             bad = dict(rec, queries=[dict(rec["queries"][0], query_id="q/1")]); (scene / "scene.json").write_text(json.dumps(bad))
             assert "query id" in refused(scene_path=scene, out=d / "t4")
-            bad = dict(rec, scope=""); (scene / "scene.json").write_text(json.dumps(bad))
-            assert refused(scene_path=scene, out=d / "t5")
+            bad = dict(rec, scope="the desk and everything on it"); (scene / "scene.json").write_text(json.dumps(bad))
+            assert "no reconstruction bound" in refused(scene_path=scene, out=d / "t5")              # a bound is refused, not ignored
             assert not (d / "t2").exists() and not (d / "t3").exists() and not (d / "t4").exists() and not (d / "t5").exists()
     finally:
         P.normalize = real
