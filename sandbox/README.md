@@ -88,7 +88,8 @@ python -m r2s judge <trial folder> --agent claude-code --model claude-haiku-5-5 
 - **How many judges** (Bryan, 2026-12-16). Published scores come from one judge: `--agent codex --model gpt-6.2-sol --effort high`. Internal tests run more than one judge on the same trial (for example also `--agent claude-code --model claude-opus-5-5 --effort high`). A question where the judges disagree on pass/fail is a candidate for replacement: it is probably worded ambiguously or hard to measure.
 - **One pinned judge image for final scoring** (Bryan, 2026-12-14). By default each judge starts in the solver's image. For final scores, choose one image, record its ID once, and pass that fixed ID on every call:
   ```
-  # record once. Apptainer: the sha256 of the .sif. Docker: the local image ID (our images are never pushed, so there is no registry digest)
+  # record once. Apptainer: the sha256 of the .sif. Docker: the image ID that `docker image inspect` prints
+  # (for the public 0.3.2 image on our Docker host: sha256:9f98c1fab92c2f38055a5eb380c4b2cf68800902a1eca3bb51f08febdef14e8f)
   sha256sum image/<judge image>.sif
   docker image inspect --format '{{.Id}}' r2s-base:0.3.2
 
@@ -236,6 +237,8 @@ ALIGNMENT.md      decisions shared by the Apptainer and Docker back ends, open d
   Base image by digest, apt from a dated snapshot, Blender 4.5.3 checked by sha256, Python packages from the pinned
   lists in `image/requirements/`. Then build the GPU kernel cache with `tests/warm_gpu_cache.sh`.
 - **Docker:** `docker build -t r2s-base:0.3.2 -f image/Dockerfile image/`, then `tests/warm_gpu_cache_docker.sh`.
+- **Or pull the built image** (public, no login): `docker pull ghcr.io/perception-last-exam/r2s-base@sha256:8bec6354da95b2adc73cb304aa351bbc9242378e23cb9668e255f8398d1fe668`
+  (tag `0.3.2`, 9 layers, 5.9 GB compressed).
 
 Not in the repository: the built image, `image/gpu-cache/`, `jobs/`, `tasks/`, videos, and the stored
 reconstructions for the replay test.

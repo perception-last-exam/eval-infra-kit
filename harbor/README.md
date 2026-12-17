@@ -39,7 +39,9 @@ python harbor/export.py <r2s tasks>/demo-yuzhou-s01 --out <harbor tasks>/demo-yu
 harbor lint <harbor tasks>/demo-yuzhou-s01
 ```
 
-For a release, pin the image by digest: `--image <repo>@sha256:<digest>`. `--cpu` exports a variant without a GPU.
+The base image is public: `ghcr.io/perception-last-exam/r2s-base:0.3.2`. For a release, pin it by digest:
+`--image ghcr.io/perception-last-exam/r2s-base@sha256:8bec6354da95b2adc73cb304aa351bbc9242378e23cb9668e255f8398d1fe668`. Docker and cloud sandboxes then pull it
+by themselves; no login is needed. `--cpu` exports a variant without a GPU.
 `--gpu-type any` drops the H100 request, for internal tests on other cards ([Which GPU](#which-gpu)).
 
 ### 2a. Run it on Docker (outside labs, our Docker host)
