@@ -1,0 +1,6 @@
+.DS_Store
+__pycache__/
+runs/
+# the originals hold GPS coordinates
+data/input.MOV
+data/reference/

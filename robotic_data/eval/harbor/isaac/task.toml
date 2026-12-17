@@ -1,0 +1,17 @@
+schema_version = "1.4"
+artifacts = [{ source = "/work/output" }]
+[task]
+name = "perception-last-exam/dual-arm-tabletop-isaac"
+description = "Rebuild a robot table-top scene from a phone video as a simulation scene. The reward is the format check; eval/score.py measures accuracy."
+[agent]
+timeout_sec = 1800
+user = "agent"
+network_mode = "no-network"
+[environment]
+build_timeout_sec = 1800
+cpus = 8
+memory_mb = 32768
+workdir = "/work"
+network_mode = "no-network"
+[verifier]
+timeout_sec = 300
