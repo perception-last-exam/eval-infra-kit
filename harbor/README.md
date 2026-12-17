@@ -81,6 +81,10 @@ cd sandbox
 python -m r2s judge <central>/<run> --agent codex --model <judge model> --image <pinned judge image> --image-id <id>
 ```
 
+Published scores use one judge: `--agent codex --model gpt-6.2-sol --effort high`. For internal testing we also run a
+second judge (`--agent claude-code --model claude-opus-5-5 --effort high`) on the same trial, and a question where the two
+disagree on pass/fail is a candidate for replacement.
+
 `to_r2s_trial.py` reads only `artifacts/work/output`. It copies regular files and keeps links as links, and r2s's
 collect step then skips links and special files and caps the size. Everything a lab sends is treated as untrusted.
 
