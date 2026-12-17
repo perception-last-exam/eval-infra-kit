@@ -2,7 +2,7 @@
 
 Needs Docker, Python 3.12 with `mujoco==3.12 isaacsim==6.2 harbor==0.28 trimesh scipy opencv-python usd-core`, and an RTX GPU for Isaac Sim. Run the commands from `robotic_data/`.
 
-Two things are not in git. Put the input video at `data/input/input.mp4` and the ground truth files in `data/groundtruth/`.
+The input video is not in git: put it at `data/input/input.mp4`.
 
 **Run an agent and score its scene.** MuJoCo and Isaac Sim are separate tracks, with their own task, runs and scores.
 

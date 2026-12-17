@@ -1,0 +1,802 @@
+[
+ {
+  "id": "dual-arm-tabletop-s01-q1",
+  "group": "rigid_distance",
+  "what_to_measure": "Outer diameter. The object is the green corn can. Give the value in cm.",
+  "expected": 7.38,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q2",
+  "group": "rigid_distance",
+  "what_to_measure": "Height. The object is the green corn can. Give the value in cm.",
+  "expected": 10.74,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q3",
+  "group": "rigid_distance",
+  "what_to_measure": "Outer diameter. The object is the small dark-blue can. Give the value in cm.",
+  "expected": 6.11,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q4",
+  "group": "rigid_distance",
+  "what_to_measure": "Height. The object is the small dark-blue can. Give the value in cm.",
+  "expected": 6.03,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q5",
+  "group": "rigid_distance",
+  "what_to_measure": "Outer diameter. The object is the glass candle beside the pan. Give the value in cm.",
+  "expected": 5.55,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q6",
+  "group": "rigid_distance",
+  "what_to_measure": "Height. The object is the glass candle beside the pan. Give the value in cm.",
+  "expected": 19.92,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q7",
+  "group": "rigid_distance",
+  "what_to_measure": "Outer diameter. The object is the glass candle near the humanoid. Give the value in cm.",
+  "expected": 5.46,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q8",
+  "group": "rigid_distance",
+  "what_to_measure": "Height. The object is the glass candle near the humanoid. Give the value in cm.",
+  "expected": 19.83,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q9",
+  "group": "rigid_distance",
+  "what_to_measure": "Outer diameter. The object is the water bottle. Give the value in cm.",
+  "expected": 6.66,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q10",
+  "group": "rigid_distance",
+  "what_to_measure": "Height. The object is the water bottle. Give the value in cm.",
+  "expected": 18.96,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q11",
+  "group": "rigid_distance",
+  "what_to_measure": "Outer diameter. The object is the white plate lying on the cloth. Give the value in cm.",
+  "expected": 8.85,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q12",
+  "group": "rigid_distance",
+  "what_to_measure": "Longer side, seen from above. The object is the white board with the radial pattern. Give the value in cm.",
+  "expected": 27.8,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q13",
+  "group": "rigid_distance",
+  "what_to_measure": "Shorter side, seen from above. The object is the white board with the radial pattern. Give the value in cm.",
+  "expected": 23.01,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q14",
+  "group": "rigid_distance",
+  "what_to_measure": "Longer side, seen from above. The object is the black square pad. Give the value in cm.",
+  "expected": 9.74,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q15",
+  "group": "rigid_distance",
+  "what_to_measure": "Shorter side, seen from above. The object is the black square pad. Give the value in cm.",
+  "expected": 9.52,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q16",
+  "group": "rigid_distance",
+  "what_to_measure": "Longer side, seen from above. The object is the yellow tray. Give the value in cm.",
+  "expected": 10.85,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q17",
+  "group": "rigid_distance",
+  "what_to_measure": "Shorter side, seen from above. The object is the yellow tray. Give the value in cm.",
+  "expected": 9.25,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q18",
+  "group": "rigid_distance",
+  "what_to_measure": "Edge length of one cube. The object is the yellow cubes. Give the value in cm.",
+  "expected": 2.92,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q19",
+  "group": "rigid_distance",
+  "what_to_measure": "Edge length. The object is the pink cube. Give the value in cm.",
+  "expected": 2.92,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q20",
+  "group": "rigid_distance",
+  "what_to_measure": "Edge length. The object is the white cube. Give the value in cm.",
+  "expected": 2.92,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q21",
+  "group": "rigid_distance",
+  "what_to_measure": "Edge length of one cube. The object is the black cubes. Give the value in cm.",
+  "expected": 2.92,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q22",
+  "group": "rigid_distance",
+  "what_to_measure": "Outer diameter. The object is the train track. Give the value in cm.",
+  "expected": 43.25,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q23",
+  "group": "rigid_distance",
+  "what_to_measure": "Inner diameter. The object is the train track. Give the value in cm.",
+  "expected": 32.38,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q24",
+  "group": "rigid_distance",
+  "what_to_measure": "Longer side, seen from above. The object is the grill pan with its handle. Give the value in cm.",
+  "expected": 48.97,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q25",
+  "group": "rigid_distance",
+  "what_to_measure": "Shorter side, seen from above. The object is the grill pan with its handle. Give the value in cm.",
+  "expected": 26.67,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q26",
+  "group": "rigid_distance",
+  "what_to_measure": "Height. The object is the small white humanoid robot. Give the value in cm.",
+  "expected": 26.33,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q27",
+  "group": "rigid_distance",
+  "what_to_measure": "Horizontal distance from A to B. A is the centre of the grill pan with its handle. B is the centre of the train track. Give the value in cm.",
+  "expected": 48.79,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q28",
+  "group": "rigid_distance",
+  "what_to_measure": "Horizontal distance from A to B. A is the centre of the white board with the radial pattern. B is the centre of the train track. Give the value in cm.",
+  "expected": 47.8,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q29",
+  "group": "rigid_distance",
+  "what_to_measure": "Horizontal distance from A to B. A is the centre of the white board with the radial pattern. B is the centre of the grill pan with its handle. Give the value in cm.",
+  "expected": 44.31,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q30",
+  "group": "rigid_distance",
+  "what_to_measure": "Horizontal distance from A to B. A is the centre of the small dark-blue can. B is the centre of the water bottle. Give the value in cm.",
+  "expected": 26.72,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q31",
+  "group": "rigid_distance",
+  "what_to_measure": "Horizontal distance from A to B. A is the centre of the small dark-blue can. B is the centre of the train track. Give the value in cm.",
+  "expected": 39.04,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q32",
+  "group": "rigid_distance",
+  "what_to_measure": "Horizontal distance from A to B. A is the centre of the black square pad. B is the centre of the train track. Give the value in cm.",
+  "expected": 27.24,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q33",
+  "group": "rigid_distance",
+  "what_to_measure": "Horizontal distance from A to B. A is the centre of the yellow tray. B is the centre of the train track. Give the value in cm.",
+  "expected": 56.28,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q34",
+  "group": "rigid_distance",
+  "what_to_measure": "Horizontal distance from A to B. A is the centre of the glass candle beside the pan. B is the centre of the glass candle near the humanoid. Give the value in cm.",
+  "expected": 33.7,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q35",
+  "group": "rigid_distance",
+  "what_to_measure": "Horizontal distance from A to B. A is the centre of the small white humanoid robot. B is the centre of the green corn can. Give the value in cm.",
+  "expected": 30.39,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q36",
+  "group": "rigid_distance",
+  "what_to_measure": "Horizontal distance from A to B. A is the centre of the green corn can. B is the centre of the yellow tray. Give the value in cm.",
+  "expected": 149.36,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q37",
+  "group": "rigid_distance",
+  "what_to_measure": "Horizontal distance from A to B. A is the centre of the pink cube. B is the centre of the black square pad. Give the value in cm.",
+  "expected": 42.29,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q38",
+  "group": "rigid_distance",
+  "what_to_measure": "Horizontal distance from A to B. A is the centre of the white cube. B is the centre of the small dark-blue can. Give the value in cm.",
+  "expected": 51.46,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q39",
+  "group": "rigid_distance",
+  "what_to_measure": "Horizontal distance from A to B. A is the centre of the white plate lying on the cloth. B is the centre of the black square pad. Give the value in cm.",
+  "expected": 35.11,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q40",
+  "group": "rigid_distance",
+  "what_to_measure": "Closest distance between A and B, seen from above. A is the white plate lying on the cloth. B is the white board with the radial pattern. Give the value in cm.",
+  "expected": 13.18,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q41",
+  "group": "rigid_distance",
+  "what_to_measure": "Closest distance between A and B, seen from above. A is the black square pad. B is the white cube. Give the value in cm.",
+  "expected": 15.25,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q42",
+  "group": "rigid_distance",
+  "what_to_measure": "Closest distance between A and B, seen from above. A is the yellow tray. B is the pink cube. Give the value in cm.",
+  "expected": 8.56,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q43",
+  "group": "rigid_distance",
+  "what_to_measure": "Closest distance between A and B, seen from above. A is the green corn can. B is the glass candle near the humanoid. Give the value in cm.",
+  "expected": 40.91,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q44",
+  "group": "rigid_distance",
+  "what_to_measure": "Closest distance between A and B, seen from above. A is the small dark-blue can. B is the yellow cube closest to the small dark-blue can. Give the value in cm.",
+  "expected": 34.4,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q45",
+  "group": "image_frame",
+  "what_to_measure": "Number of pixels the object covers in frame 808 of the 1920x1080 video. The object is the glass candle beside the pan. Give the value in px.",
+  "expected": 43414.0,
+  "unit": "px",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q46",
+  "group": "image_frame",
+  "what_to_measure": "Number of pixels the object covers in frame 88 of the 1920x1080 video. The object is the glass candle near the humanoid. Give the value in px.",
+  "expected": 31374.0,
+  "unit": "px",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q47",
+  "group": "image_frame",
+  "what_to_measure": "Number of pixels the object covers in frame 96 of the 1920x1080 video. The object is the white board with the radial pattern. Give the value in px.",
+  "expected": 159992.0,
+  "unit": "px",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q48",
+  "group": "image_frame",
+  "what_to_measure": "Number of pixels the object covers in frame 648 of the 1920x1080 video. The object is the black square pad. Give the value in px.",
+  "expected": 28450.0,
+  "unit": "px",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q49",
+  "group": "image_frame",
+  "what_to_measure": "Number of pixels the object covers in frame 588 of the 1920x1080 video. The object is the yellow cube farthest to the right. Give the value in px.",
+  "expected": 3488.0,
+  "unit": "px",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q50",
+  "group": "object_count",
+  "what_to_measure": "Number of yellow cubes. Give the value in count.",
+  "expected": 4,
+  "unit": "count",
+  "error_bound": "exact"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q51",
+  "group": "object_count",
+  "what_to_measure": "Number of black cubes. Give the value in count.",
+  "expected": 4,
+  "unit": "count",
+  "error_bound": "exact"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q52",
+  "group": "object_count",
+  "what_to_measure": "Number of pink cubes. Give the value in count.",
+  "expected": 1,
+  "unit": "count",
+  "error_bound": "exact"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q53",
+  "group": "object_count",
+  "what_to_measure": "Number of white cubes. Give the value in count.",
+  "expected": 1,
+  "unit": "count",
+  "error_bound": "exact"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q54",
+  "group": "object_count",
+  "what_to_measure": "Number of white plates, on the cloth and on the train. Give the value in count.",
+  "expected": 4,
+  "unit": "count",
+  "error_bound": "exact"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q55",
+  "group": "object_count",
+  "what_to_measure": "Number of glass candles. Give the value in count.",
+  "expected": 2,
+  "unit": "count",
+  "error_bound": "exact"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q56",
+  "group": "object_count",
+  "what_to_measure": "Number of locomotives. Give the value in count.",
+  "expected": 1,
+  "unit": "count",
+  "error_bound": "exact"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q57",
+  "group": "object_count",
+  "what_to_measure": "Number of wagons, without the locomotive. Give the value in count.",
+  "expected": 3,
+  "unit": "count",
+  "error_bound": "exact"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q58",
+  "group": "object_count",
+  "what_to_measure": "Number of large robot arms. Give the value in count.",
+  "expected": 2,
+  "unit": "count",
+  "error_bound": "exact"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q59",
+  "group": "robot_state",
+  "what_to_measure": "Horizontal distance from A to B. A is the base centre of the left robot arm. B is the base centre of the right robot arm. Give the value in cm.",
+  "expected": 132.45,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q60",
+  "group": "robot_state",
+  "what_to_measure": "Number of joints between base and gripper, without the gripper's own. The object is the left robot arm, seen from the camera's side of the table. Give the value in count.",
+  "expected": 6,
+  "unit": "count",
+  "error_bound": "exact"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q61",
+  "group": "robot_state",
+  "what_to_measure": "Angle at the elbow joint between the upper arm and the forearm. The object is the left robot arm, seen from the camera's side of the table. Give the value in deg.",
+  "expected": 66.85,
+  "unit": "deg",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q62",
+  "group": "robot_state",
+  "what_to_measure": "Length of the upper arm, from the shoulder to the elbow joint axis. The object is the left robot arm, seen from the camera's side of the table. Give the value in cm.",
+  "expected": 42.5,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q63",
+  "group": "robot_state",
+  "what_to_measure": "Length of the forearm, from the elbow to the first wrist joint axis. The object is the left robot arm, seen from the camera's side of the table. Give the value in cm.",
+  "expected": 39.22,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q64",
+  "group": "robot_state",
+  "what_to_measure": "Height of the gripper's mounting face above the tablecloth. The object is the left robot arm, seen from the camera's side of the table. Give the value in cm.",
+  "expected": 40.61,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q65",
+  "group": "robot_state",
+  "what_to_measure": "Number of joints between base and gripper, without the gripper's own. The object is the right robot arm, seen from the camera's side of the table. Give the value in count.",
+  "expected": 6,
+  "unit": "count",
+  "error_bound": "exact"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q66",
+  "group": "robot_state",
+  "what_to_measure": "Angle at the elbow joint between the upper arm and the forearm. The object is the right robot arm, seen from the camera's side of the table. Give the value in deg.",
+  "expected": 78.66,
+  "unit": "deg",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q67",
+  "group": "robot_state",
+  "what_to_measure": "Length of the upper arm, from the shoulder to the elbow joint axis. The object is the right robot arm, seen from the camera's side of the table. Give the value in cm.",
+  "expected": 42.5,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q68",
+  "group": "robot_state",
+  "what_to_measure": "Length of the forearm, from the elbow to the first wrist joint axis. The object is the right robot arm, seen from the camera's side of the table. Give the value in cm.",
+  "expected": 39.22,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q69",
+  "group": "robot_state",
+  "what_to_measure": "Height of the gripper's mounting face above the tablecloth. The object is the right robot arm, seen from the camera's side of the table. Give the value in cm.",
+  "expected": 43.16,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q70",
+  "group": "motion",
+  "what_to_measure": "Angle the locomotive travels around the centre of the track in the first 5 seconds. Give the value in deg.",
+  "expected": 86.43,
+  "unit": "deg",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q71",
+  "group": "motion",
+  "what_to_measure": "Direction of the train seen from above: 1 if counterclockwise, 0 if clockwise. Give the value in count.",
+  "expected": 1,
+  "unit": "count",
+  "error_bound": "exact"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q72",
+  "group": "motion",
+  "what_to_measure": "Horizontal distance from the centre of the track to the centre of the locomotive. Give the value in cm.",
+  "expected": 18.91,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q73",
+  "group": "motion",
+  "what_to_measure": "Distance along the track between the centres of two neighbouring wagons. Give the value in cm.",
+  "expected": 12.42,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q74",
+  "group": "robot_state",
+  "what_to_measure": "Height of the elbow joint's axis above the tablecloth. The object is the left robot arm, seen from the camera's side of the table. Give the value in cm.",
+  "expected": 61.0,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q75",
+  "group": "robot_state",
+  "what_to_measure": "Height of the first wrist joint's axis above the tablecloth. The object is the left robot arm, seen from the camera's side of the table. Give the value in cm.",
+  "expected": 51.48,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q76",
+  "group": "robot_state",
+  "what_to_measure": "Shortest distance from the axis of the base joint (joint 1) to the centre of the gripper's mounting face. The object is the left robot arm, seen from the camera's side of the table. Give the value in cm.",
+  "expected": 42.45,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q77",
+  "group": "robot_state",
+  "what_to_measure": "Shortest distance from the axis of the shoulder joint (joint 2) to the centre of the gripper's mounting face. The object is the left robot arm, seen from the camera's side of the table. Give the value in cm.",
+  "expected": 45.76,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q78",
+  "group": "robot_state",
+  "what_to_measure": "Shortest distance from the axis of the elbow joint (joint 3) to the centre of the gripper's mounting face. The object is the left robot arm, seen from the camera's side of the table. Give the value in cm.",
+  "expected": 51.3,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q79",
+  "group": "robot_state",
+  "what_to_measure": "Angle between the upper arm and the vertical. The object is the left robot arm, seen from the camera's side of the table. Give the value in deg.",
+  "expected": 9.09,
+  "unit": "deg",
+  "error_bound": "abs:2"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q80",
+  "group": "robot_state",
+  "what_to_measure": "Angle between the forearm and the vertical. The object is the left robot arm, seen from the camera's side of the table. Give the value in deg.",
+  "expected": 75.94,
+  "unit": "deg",
+  "error_bound": "abs:2"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q81",
+  "group": "robot_state",
+  "what_to_measure": "Angle between the axis of the last joint and the vertical. The object is the left robot arm, seen from the camera's side of the table. Give the value in deg.",
+  "expected": 5.39,
+  "unit": "deg",
+  "error_bound": "abs:2"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q82",
+  "group": "robot_state",
+  "what_to_measure": "Number of joints whose axis is parallel to the elbow joint's, including the elbow. The object is the left robot arm, seen from the camera's side of the table. Give the value in count.",
+  "expected": 3,
+  "unit": "count",
+  "error_bound": "exact"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q83",
+  "group": "robot_state",
+  "what_to_measure": "Horizontal distance from A to B. A is the base centre of the left robot arm. B is the centre of the train track. Give the value in cm.",
+  "expected": 80.77,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q84",
+  "group": "robot_state",
+  "what_to_measure": "Horizontal distance from A to B. A is the base centre of the left robot arm. B is the centre of the grill pan with its handle. Give the value in cm.",
+  "expected": 41.63,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q85",
+  "group": "robot_state",
+  "what_to_measure": "Horizontal distance from A to B. A is the base centre of the left robot arm. B is the centre of the water bottle. Give the value in cm.",
+  "expected": 46.59,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q86",
+  "group": "robot_state",
+  "what_to_measure": "Horizontal distance from A to B. A is the centre of the left gripper's mounting face. B is the centre of the train track. Give the value in cm.",
+  "expected": 51.05,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q87",
+  "group": "robot_state",
+  "what_to_measure": "Height of the elbow joint's axis above the tablecloth. The object is the right robot arm, seen from the camera's side of the table. Give the value in cm.",
+  "expected": 60.97,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q88",
+  "group": "robot_state",
+  "what_to_measure": "Height of the first wrist joint's axis above the tablecloth. The object is the right robot arm, seen from the camera's side of the table. Give the value in cm.",
+  "expected": 56.1,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q89",
+  "group": "robot_state",
+  "what_to_measure": "Shortest distance from the axis of the base joint (joint 1) to the centre of the gripper's mounting face. The object is the right robot arm, seen from the camera's side of the table. Give the value in cm.",
+  "expected": 33.27,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q90",
+  "group": "robot_state",
+  "what_to_measure": "Shortest distance from the axis of the shoulder joint (joint 2) to the centre of the gripper's mounting face. The object is the right robot arm, seen from the camera's side of the table. Give the value in cm.",
+  "expected": 38.88,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q91",
+  "group": "robot_state",
+  "what_to_measure": "Shortest distance from the axis of the elbow joint (joint 3) to the centre of the gripper's mounting face. The object is the right robot arm, seen from the camera's side of the table. Give the value in cm.",
+  "expected": 37.71,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q92",
+  "group": "robot_state",
+  "what_to_measure": "Angle between the upper arm and the vertical. The object is the right robot arm, seen from the camera's side of the table. Give the value in deg.",
+  "expected": 4.2,
+  "unit": "deg",
+  "error_bound": "abs:2"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q93",
+  "group": "robot_state",
+  "what_to_measure": "Angle between the forearm and the vertical. The object is the right robot arm, seen from the camera's side of the table. Give the value in deg.",
+  "expected": 82.86,
+  "unit": "deg",
+  "error_bound": "abs:2"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q94",
+  "group": "robot_state",
+  "what_to_measure": "Angle between the axis of the last joint and the vertical. The object is the right robot arm, seen from the camera's side of the table. Give the value in deg.",
+  "expected": 21.82,
+  "unit": "deg",
+  "error_bound": "abs:2"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q95",
+  "group": "robot_state",
+  "what_to_measure": "Number of joints whose axis is parallel to the elbow joint's, including the elbow. The object is the right robot arm, seen from the camera's side of the table. Give the value in count.",
+  "expected": 3,
+  "unit": "count",
+  "error_bound": "exact"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q96",
+  "group": "robot_state",
+  "what_to_measure": "Horizontal distance from A to B. A is the base centre of the right robot arm. B is the centre of the train track. Give the value in cm.",
+  "expected": 51.86,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q97",
+  "group": "robot_state",
+  "what_to_measure": "Horizontal distance from A to B. A is the base centre of the right robot arm. B is the centre of the yellow tray. Give the value in cm.",
+  "expected": 36.83,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q98",
+  "group": "robot_state",
+  "what_to_measure": "Horizontal distance from A to B. A is the base centre of the right robot arm. B is the centre of the small dark-blue can. Give the value in cm.",
+  "expected": 82.61,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q99",
+  "group": "robot_state",
+  "what_to_measure": "Horizontal distance from A to B. A is the centre of the right gripper's mounting face. B is the centre of the train track. Give the value in cm.",
+  "expected": 34.36,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q100",
+  "group": "robot_state",
+  "what_to_measure": "Straight-line distance from A to B. A is the centre of the left gripper's mounting face. B is the centre of the right gripper's mounting face. Give the value in cm.",
+  "expected": 84.43,
+  "unit": "cm",
+  "error_bound": "2%"
+ }
+]
