@@ -85,6 +85,7 @@ python -m r2s judge <trial folder> --agent claude-code --model claude-haiku-5-5 
 - "Object missing from the reconstruction" counts as wrong. A judge that crashes or leaves no answer is **pending**, to be judged again; it never counts against the reconstruction.
 - Results go to `<trial>/judge/<agent>-<model>/scores.json`, so several judges can score the same trial side by side.
 - **Model and effort:** the model is not fixed; `--effort` defaults to `high` (Bryan, 2026-12-14).
+- **How many judges** (Bryan, 2026-12-16). Published scores come from one judge: `--agent codex --model gpt-6.2-sol --effort high`. Internal tests run more than one judge on the same trial (for example also `--agent claude-code --model claude-opus-5-5 --effort high`). A question where the judges disagree on pass/fail is a candidate for replacement: it is probably worded ambiguously or hard to measure.
 - **One pinned judge image for final scoring** (Bryan, 2026-12-14). By default each judge starts in the solver's image. For final scores, choose one image, record its ID once, and pass that fixed ID on every call:
   ```
   # record once. Apptainer: the sha256 of the .sif. Docker: the local image ID (our images are never pushed, so there is no registry digest)
