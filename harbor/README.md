@@ -150,8 +150,8 @@ billed differently: its cost is what the same tokens would cost through the API.
 Our agents also fix two gaps in Harbor 0.27.0:
 - **Antigravity runs are priced.** agy names the model with its thinking level (`gemini-4-carbon-high`), which LiteLLM
   lists as `gemini/gemini-4-carbon`. Harbor looks up the full name, finds nothing, and leaves the cost empty.
-- **Usage-limit resumes are counted.** After a resume, Antigravity's earlier stream logs are counted too, each step
-  once. Codex needed no fix: `codex exec resume` writes to the same session file and carries the running total over
+- **Usage-limit resumes are counted.** After a resume, Antigravity's earlier stream logs are counted too. A step
+  repeated with the same usage counts once. Codex needed no fix: `codex exec resume` writes to the same session file and carries the running total over
   (checked 2026-12-17: 11,547 + 12,393 = 23,940 input tokens, and Harbor read 23,940).
 
 Each trial records the price table and its limit waits in `agent_result.metadata.r2s_usage`.

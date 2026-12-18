@@ -184,9 +184,13 @@ class _AgyUsage:
 
 def agy_step_usage(files):
     """(prompt incl. cache reads, completion, cache reads) summed over agy's step_update usage blocks in these stream
-    logs, each (conversation, step) counted once with its largest values; None if there are none."""
-    steps, unkeyed = {}, []
+    logs. Within one log a step is counted once with its largest values (a repeat restates it, as Harbor reads it).
+    Across logs a step seen before with the same usage is a replay and is skipped; with other usage it is a new step
+    (a resumed process might number its steps from 1 again), so it is counted."""
+    num = lambda v: int(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else 0
+    seen, vals = set(), []
     for f in files:
+        steps, unkeyed = {}, []
         for line in Path(f).read_text(encoding="utf-8", errors="replace").splitlines():
             try:
                 e = json.loads(line)
@@ -198,7 +202,6 @@ def agy_step_usage(files):
             u = st.get("usage")
             if not isinstance(u, dict):
                 continue
-            num = lambda v: int(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else 0
             cached = num(u.get("cache_read_tokens"))
             t = (num(u.get("input_tokens")) + cached, num(u.get("output_tokens")), cached)
             idx = st.get("step_index")
@@ -207,7 +210,12 @@ def agy_step_usage(files):
                 continue
             key = (st.get("conversation_id"), idx)
             steps[key] = tuple(max(x, y) for x, y in zip(steps.get(key, (0, 0, 0)), t))
-    vals = [*steps.values(), *unkeyed]
+        for key, t in steps.items():
+            if (key, t) not in seen:
+                seen.add((key, t))
+                vals.append(t)
+        vals += [t for t in unkeyed if ("unkeyed", t) not in seen]
+        seen.update(("unkeyed", t) for t in unkeyed)
     return tuple(sum(v[i] for v in vals) for i in range(3)) if vals else None
 
 

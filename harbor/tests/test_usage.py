@@ -82,6 +82,9 @@ tok, _, _ = agy_usage({N + ".0": one, N: second})
 check("resumed: both attempts counted, each step once", tok == (2200 + 2500, 220, 3200), tok)
 tok, _, _ = agy_usage({N + ".0": one, N: one})
 check("ended during the wait (current log = kept copy): not counted twice", tok == (2200, 150, 1000), tok)
+restart = [step("c", 1, 300, 70, 2200), result(300 + 2200, 70, 2200)]       # a resumed process numbering steps from 1 again
+tok, _, _ = agy_usage({N + ".0": one, N: restart})
+check("a resumed process that renumbers its steps is still counted", tok == (2200 + 2500, 220, 3200), tok)
 cumulative = [step("c", 5, 300, 70, 2200), result(2200 + 2500, 220, 3200)]   # a result line restating the whole conversation
 tok, _, _ = agy_usage({N + ".0": one, N: cumulative})
 check("a result total covering earlier attempts is not added again", tok == (4700, 220, 3200), tok)
