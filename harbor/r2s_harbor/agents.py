@@ -9,6 +9,12 @@
 3. Antigravity's web tools refused by a PreToolUse hook, as in r2s (agy's search_web runs on Google's side, through
    the allowed model host, so a network allow-list cannot stop it; Harbor turns web tools off only for agents that
    declare native web tools, and its Antigravity adapter does not).
+4. Tokens and cost (harbor/README.md, "Tokens and cost"). Harbor fills them from the agent's own logs, as for the
+   Terminal-Bench leaderboard. Two gaps are closed here: Antigravity runs are priced (Harbor looks up agy's model
+   name, e.g. gemini-4-carbon-high, which LiteLLM's price table does not list, and leaves the cost empty), and
+   Antigravity's usage before a usage-limit resume is counted. Prices come from harbor/prices.json, a pinned copy
+   of LiteLLM's entries for our models, loaded into LiteLLM when this module is imported. Every trial records the
+   price table and its number of limit waits under agent_result.metadata.r2s_usage.
 
   -a r2s_harbor.agents:LimitWaitCodex | LimitWaitClaudeCode | AntigravityLogin
 """
@@ -29,8 +35,15 @@ KIT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(KIT / "sandbox"))
 from r2s.agents import CONTINUE_STOP, claude_reset, codex_reset  # noqa: E402
 
+from .prices import EFFORT_SUFFIX, litellm_price, litellm_version, price_keys  # noqa: E402,F401
+
 MAX_WAITS = int(os.environ.get("R2S_HARBOR_MAX_LIMIT_WAITS", "48"))
 MAX_WAIT_S = 8 * 86400
+
+def kept_logs(logs_dir, name):
+    """Earlier attempts' copies of a log (<name>.0, <name>.1, ...), oldest first."""
+    found = [p for p in Path(logs_dir).glob(name + ".*") if p.suffix[1:].isdigit()]
+    return sorted(found, key=lambda p: int(p.suffix[1:]))
 
 
 class _LimitWait:
@@ -105,6 +118,18 @@ class _LimitWait:
             waits += 1
             attempt += 1
             self._resume = True
+            self._limit_waits = waits
+
+    def populate_context_post_run(self, context):
+        super().populate_context_post_run(context)
+        note = {"price_table": litellm_version(), "limit_waits": getattr(self, "_limit_waits", 0)}
+        if note["limit_waits"] and isinstance(self, ClaudeCode):
+            # Tokens come from the session file, which a resumed session extends. The cost comes from the last
+            # `result` line, which Claude Code writes per process; whether it includes earlier processes is untested.
+            note["cost"] = "may leave out the attempts before a resume"
+        if getattr(self, "_price_key", None):
+            note["price_key"] = self._price_key
+        context.metadata = {**(context.metadata or {}), "r2s_usage": note}
 
 
 class LimitWaitCodex(_LimitWait, Codex):
@@ -126,7 +151,67 @@ class LimitWaitClaudeCode(_LimitWait, ClaudeCode):
         return "claude-code"
 
 
-class AntigravityLogin(_LimitWait, AntigravityCli):
+class _AgyUsage:
+    """Antigravity's tokens and cost as Harbor reads them (the stream-json usage blocks; cache reads added to input,
+    thinking already inside output), with the model priced and every attempt counted."""
+
+    def _compute_cost_from_pricing(self, prompt_tokens, completion_tokens, cached_tokens):
+        """Harbor's formula, with agy's model name mapped to LiteLLM's key (gemini-4-carbon-high -> gemini/gemini-4-carbon)."""
+        key, p = litellm_price(self.model_name)
+        self._price_key = key
+        if p is None:
+            return None
+        input_rate = p.get("input_cost_per_token") or 0.0
+        output_rate = p.get("output_cost_per_token") or 0.0
+        cache_read_rate = p.get("cache_read_input_token_cost") or input_rate
+        uncached = max(0, (prompt_tokens or 0) - (cached_tokens or 0))
+        return uncached * input_rate + (cached_tokens or 0) * cache_read_rate + (completion_tokens or 0) * output_rate
+
+    def _stream_usage_totals(self):
+        """After a usage-limit resume, count every attempt. Each resumed process writes a new stream log (the earlier
+        ones are kept as <log>.<n>). Its closing `result` total may or may not include the earlier processes, so
+        across attempts the per-step usage blocks are summed instead, each step once (keyed by conversation and step,
+        the largest value kept, as Harbor does within one log). In a single log the steps add up to the result total
+        (checked on a 101-step Gemini 4 Carbon run, 2026-12-17)."""
+        name = self._STREAM_LOG_FILENAME
+        earlier = kept_logs(self.logs_dir, name)
+        if not earlier:
+            return super()._stream_usage_totals()
+        current = Path(self.logs_dir) / name
+        files = earlier + ([current] if current.is_file() else [])
+        return agy_step_usage(files)
+
+
+def agy_step_usage(files):
+    """(prompt incl. cache reads, completion, cache reads) summed over agy's step_update usage blocks in these stream
+    logs, each (conversation, step) counted once with its largest values; None if there are none."""
+    steps, unkeyed = {}, []
+    for f in files:
+        for line in Path(f).read_text(encoding="utf-8", errors="replace").splitlines():
+            try:
+                e = json.loads(line)
+            except ValueError:
+                continue
+            if not isinstance(e, dict) or e.get("event") != "step_update":
+                continue
+            st = e.get("step_update") or {}
+            u = st.get("usage")
+            if not isinstance(u, dict):
+                continue
+            num = lambda v: int(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else 0
+            cached = num(u.get("cache_read_tokens"))
+            t = (num(u.get("input_tokens")) + cached, num(u.get("output_tokens")), cached)
+            idx = st.get("step_index")
+            if isinstance(idx, bool) or not isinstance(idx, int):
+                unkeyed.append(t)
+                continue
+            key = (st.get("conversation_id"), idx)
+            steps[key] = tuple(max(x, y) for x, y in zip(steps.get(key, (0, 0, 0)), t))
+    vals = [*steps.values(), *unkeyed]
+    return tuple(sum(v[i] for v in vals) for i in range(3)) if vals else None
+
+
+class AntigravityLogin(_LimitWait, _AgyUsage, AntigravityCli):
     """agy with the host's Google sign-in. The token file goes into the container for the run and is removed after
     it; agy's web tools are refused by a hook (same text and tool list as r2s's adapter)."""
     LOG_NAMES = ()
@@ -216,9 +301,14 @@ async def _hooks_edited(environment, home, local):
     return (r.stdout or "") != local.read_text()
 
 
-class AntigravityNoWeb(AntigravityCli):
+class AntigravityNoWeb(_AgyUsage, AntigravityCli):
     """Harbor's own Antigravity agent (API key, as Harbor runs it) with agy's web tools refused by the same hook as
     AntigravityLogin. Stock `-a antigravity-cli` leaves search_web on. Use: -a r2s_harbor.agents:AntigravityNoWeb"""
+
+    def populate_context_post_run(self, context):
+        super().populate_context_post_run(context)
+        note = {"price_table": litellm_version(), "limit_waits": 0, "price_key": getattr(self, "_price_key", None)}
+        context.metadata = {**(context.metadata or {}), "r2s_usage": note}
 
     @staticmethod
     def name() -> str:

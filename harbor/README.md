@@ -90,6 +90,15 @@ disagree on pass/fail is a candidate for replacement.
 `to_r2s_trial.py` reads only `artifacts/work/output`. It copies regular files and keeps links as links, and r2s's
 collect step then skips links and special files and caps the size. Everything a lab sends is treated as untrusted.
 
+### 4. Leaderboard rows (us)
+
+```
+python harbor/leaderboard.py <central> --json board.json --md board.md
+```
+
+One row per agent, model and effort: accuracy for measurements, objects and scenes, then trials, tokens, cost, cost
+per trial, mean trial time, and the judge's cost. See "Tokens and cost".
+
 ## Agents
 
 | `-a` | Login | What it adds |
@@ -97,8 +106,8 @@ collect step then skips links and special files and caps the size. Everything a 
 | `codex`, `claude-code`, ... | API key | Harbor's stock agents, unchanged |
 | `r2s_harbor.agents:LimitWaitCodex` | ChatGPT subscription | Waits out a usage limit and resumes the same session |
 | `r2s_harbor.agents:LimitWaitClaudeCode` | Claude subscription | The same, for Claude Code |
-| `r2s_harbor.agents:AntigravityLogin` | Google sign-in | Antigravity with its web search and browser tools refused |
-| `r2s_harbor.agents:AntigravityNoWeb` | API key | Antigravity with its web search tools refused |
+| `r2s_harbor.agents:AntigravityLogin` | Google sign-in | Antigravity with its web search and browser tools refused, and priced |
+| `r2s_harbor.agents:AntigravityNoWeb` | API key | Antigravity with its web search tools refused, and priced |
 
 **Antigravity flags.**
 - Give the model without a provider prefix: `-m gemini-4-carbon-high`, not `google/gemini-4-carbon-high`. Harbor passes
@@ -109,6 +118,66 @@ collect step then skips links and special files and caps the size. Everything a 
 Agents run the way Harbor runs them: as root, with their own sandboxes off. The container is the sandbox.
 `R2S_HARBOR_ACTIVE_S` caps the working time of the limit-waiting agents; `R2S_HARBOR_MAX_LIMIT_WAITS` caps how many
 times they wait.
+
+## Tokens and cost
+
+Counted the way the [Terminal-Bench 4.1 leaderboard](https://www.tbench.ai) counts them. Its columns are rank, model,
+agent, resolution rate, cost and tokens, and its rows are Harbor runs.
+
+**1. Each trial, from the agent's own logs.** After the run, Harbor's adapter for the agent reads the usage the CLI
+logged for every model call and fills `agent_result` in the trial's `result.json`:
+
+| Field | Meaning |
+|---|---|
+| `n_input_tokens` | input tokens, cache reads included |
+| `n_cache_tokens` | cache reads |
+| `n_output_tokens` | output tokens, thinking included. Providers bill thinking as output and report its count even when they hide the text |
+| `cost_usd` | those tokens at list prices |
+
+| Agent | Usage read from | Cost |
+|---|---|---|
+| Codex | the `token_count` events in its session file, one per model call | each call priced at its own size (a call over 272k tokens pays the long-context rate), then summed |
+| Claude Code | per-message usage in its session file, and its final `result` line | Claude Code's own `total_cost_usd`; if absent, each message priced |
+| Antigravity | the per-step `usage` blocks in agy's stream-json log (its `thinking_tokens` lie inside `output_tokens`) | totals at the model's rates |
+
+**2. Prices.** List prices from LiteLLM's price table, as Harbor uses them. LiteLLM downloads that table when it starts,
+and when the download fails it falls back to the copy in the package. In litellm 1.111.1 that copy has no GPT-6.x
+models, so the Codex cost comes out empty. Our package therefore turns the download off and loads
+[`prices.json`](prices.json): LiteLLM's entries for the models we run, read 2026-12-17. Every run that uses an
+`r2s_harbor` environment or agent is priced from it, stock `codex` and `claude-code` included. A run on a subscription is
+billed differently: its cost is what the same tokens would cost through the API.
+
+Our agents also fix two gaps in Harbor 0.27.0:
+- **Antigravity runs are priced.** agy names the model with its thinking level (`gemini-4-carbon-high`), which LiteLLM
+  lists as `gemini/gemini-4-carbon`. Harbor looks up the full name, finds nothing, and leaves the cost empty.
+- **Usage-limit resumes are counted.** After a resume, Antigravity's earlier stream logs are counted too, each step
+  once. Codex needed no fix: `codex exec resume` writes to the same session file and carries the running total over
+  (checked 2026-12-17: 11,547 + 12,393 = 23,940 input tokens, and Harbor read 23,940).
+
+Each trial records the price table and its limit waits in `agent_result.metadata.r2s_usage`.
+
+**3. Rows.** `leaderboard.py` sums trials the way Terminal-Bench's `compute_resource_metrics` does
+(`leaderboard/src/leaderboard/core/metrics.py` in harbor-framework/terminal-bench):
+- Tokens = input + output (cache reads are already part of input).
+- Cost = the sum of the trials' `cost_usd`.
+- Every trial that ran counts, judged or not.
+
+On 11 judged trials it gives the same totals as Terminal-Bench's own function, to the token and the cent.
+
+What differs from Terminal-Bench:
+- **Accuracy.** Three levels instead of a resolution rate. Each is the mean over judged trials. The 95% interval uses
+  Terminal-Bench's per-task formula with the scene as the task, and appears only when every scene has two or more
+  trials (Terminal-Bench requires five).
+- **Missing costs.** A trial whose cost Harbor left empty, such as an Antigravity run made before this fix, is priced
+  from its totals and marked `repriced`.
+- **Judging cost.** Reported in its own column: it is what scoring costs us, not what the agent spent.
+
+[BenchCAD](https://benchcad.com) 2.1 counts the same quantities in its own harness:
+- Each request is priced from a pinned `prices.json` with long-context tiers.
+- Only exact model ids are priced; any other id is reported as "price unknown".
+- Its track for labs' own agents counts output tokens at a metering proxy, to enforce a 500k-token budget.
+
+The r2s sandbox has the same kind of meter (`sandbox/r2s/meter.py`, API-key runs). Harbor runs have no token budget.
 
 ## What every run is held to
 
@@ -222,7 +291,8 @@ image only, and a 600 s cap on every agent command. `ApptainerEnvironment` adds 
 - Unit tests, no Docker needed:
   ```
   PYTHONPATH=harbor <harbor venv>/bin/python harbor/tests/test_docker_env.py    # also test_disk, test_env_gpu,
-                                                                                # test_limit_wait, test_agents_noweb
+                                                                                # test_limit_wait, test_agents_noweb,
+                                                                                # test_usage
   ```
   Network rules on a real kernel: `harbor/tests/sidecar_probe/run.sh` and `run_dns.sh`.
 
@@ -235,6 +305,9 @@ The item-by-item record of both servers is in [`sandbox/ALIGNMENT.md`](../sandbo
 - **The disk limit is checked on a timer.** Writes can overshoot it a little (56 MB on Apptainer, about 600 MB on
   Docker in tests). An exact limit needs a disk quota on Docker or `storage_mode=image` on Apptainer.
 - **Resume restarts a trial from zero** after a crash. Harbor has no way to continue an agent's session.
+- **Claude Code's cost after a usage-limit resume is untested.** Tokens come from the session file, which the resumed
+  session extends. The cost comes from the last `result` line, and it is untested whether that line includes the
+  earlier attempts. Such trials are marked in `metadata.r2s_usage.cost`. No Harbor run has hit a usage limit yet.
 - **Labs' results are self-reported.** A trial reported as stopped for disk is not scored, so it has to be run again
   before the lab's results are complete.
 - The Docker add-on's newest checks (`HostDiskLowError`, pip's cache off) are unit-tested and await a live test on
