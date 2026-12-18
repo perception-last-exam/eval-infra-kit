@@ -16,6 +16,7 @@ import asyncio
 import json
 import os
 import re
+import shlex
 import sys
 import time
 from datetime import datetime
@@ -144,10 +145,36 @@ class AntigravityLogin(_LimitWait, AntigravityCli):
     def _resolve_api_key(self):
         return self.SENTINEL                     # stands in for a key; removed from every command's environment
 
+    PROMPT_FILE = "/tmp/r2s-agy-prompt.ndjson"
+    STDIN_NULL = "</dev/null"
+
     async def exec_as_agent(self, environment, command, env=None, cwd=None, timeout_sec=None):
         if env and env.get("GEMINI_API_KEY") == self.SENTINEL:
             env = {k: v for k, v in env.items() if k != "GEMINI_API_KEY"}
+        if "--prompt=" in command:
+            command = await self._prompt_via_stdin(environment, command)
         return await super().exec_as_agent(environment, command, env=env, cwd=cwd, timeout_sec=timeout_sec)
+
+    async def _prompt_via_stdin(self, environment, command):
+        """Harbor puts the whole instruction in agy's argv (--prompt='...'), and so in /proc/*/cmdline of agy and of the
+        shell that runs it. A model that cleans up with `pkill -f "blender --background"` then kills its own agent,
+        because the instruction contains that text (cat-corner Carbon, 2026-12-18, exit 137). The instruction goes
+        into a file instead (uploaded, never on a command line) and agy reads it from stdin as one stream-json user
+        message (agy 1.6.0: {"event":"user","message":{"role":"user","content":...}}). Refuses to run rather than
+        fall back to argv."""
+        for text in (getattr(self, "_instruction", None), CONTINUE_STOP):
+            if not text:
+                continue
+            arg = f"--prompt={shlex.quote(text)} "
+            if arg in command and command.count(self.STDIN_NULL) == 1:
+                local = Path(self.logs_dir) / "agy-prompt.ndjson"
+                local.write_text(json.dumps({"event": "user", "message": {"role": "user", "content": text}}) + "\n")
+                await environment.upload_file(local, self.PROMPT_FILE)
+                await environment.exec(f"chmod 644 {self.PROMPT_FILE}", user="root")
+                return (command.replace(arg, "--input-format stream-json ")
+                        .replace(self.STDIN_NULL, f"<{self.PROMPT_FILE}"))
+        raise RuntimeError("agy command carries a prompt this adapter cannot move off the command line; refusing to "
+                           "run it (the prompt would be visible to pkill -f)")
 
     def _build_settings_config(self, model=None, register_model=True):
         config = super()._build_settings_config(model, register_model)
@@ -183,6 +210,7 @@ class AntigravityLogin(_LimitWait, AntigravityCli):
     async def run(self, instruction, environment, context):
         if not self.TOKEN_SRC.is_file():
             raise RuntimeError("no Antigravity sign-in on this host: run `agy` once and sign in")
+        self._instruction = instruction
         home = (await environment.exec("printf %s \"$HOME\"")).stdout.strip() or "/root"
         state = f"{home}/.gemini/antigravity-cli"
         await environment.exec(f"mkdir -p {state} {home}/.gemini/config && chmod 700 {home}/.gemini", user="root")
