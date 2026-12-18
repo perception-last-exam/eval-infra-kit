@@ -108,6 +108,30 @@ class _LimitWait:
             self._resume = True
 
 
+async def _prompt_off_argv(agent, environment, command, flag, new_flag, body):
+    """Harbor puts the agent's whole prompt in its argv, and so in /proc/*/cmdline of the agent and of the shell that
+    runs it. A model that cleans up with `pkill -f "blender --background"` then kills its own agent, because the
+    instruction contains that text (cat-corner Carbon, 2026-12-18, exit 137). Find the prompt (the instruction, or
+    the resume prompt after a usage-limit wait) as `<flag><quoted prompt> `, upload it as a file (never on a command
+    line) and have the agent read that file on stdin in place of </dev/null. Refuses to run rather than fall back."""
+    for text in (getattr(agent, "_instruction", None), CONTINUE_STOP):
+        if not text:
+            continue
+        arg = f"{flag}{shlex.quote(text)} "
+        if arg in command and command.count(STDIN_NULL) == 1:
+            local = Path(agent.logs_dir) / "agent-prompt.txt"
+            local.write_text(body(text))
+            await environment.upload_file(local, PROMPT_FILE)
+            await environment.exec(f"chmod 644 {PROMPT_FILE}", user="root")
+            return command.replace(arg, new_flag).replace(STDIN_NULL, f"<{PROMPT_FILE}")
+    raise RuntimeError("agent command carries a prompt this adapter cannot move off the command line; refusing to "
+                       "run it (the prompt would be visible to pkill -f)")
+
+
+PROMPT_FILE = "/tmp/r2s-agent-prompt"
+STDIN_NULL = "</dev/null"
+
+
 class LimitWaitCodex(_LimitWait, Codex):
     LOG_NAMES = ("codex.txt",)
     LIMIT_RE = re.compile(r"usage limit", re.I)
@@ -116,6 +140,17 @@ class LimitWaitCodex(_LimitWait, Codex):
     @staticmethod
     def name() -> str:
         return "codex"
+
+    async def run(self, instruction, environment, context):
+        self._instruction = instruction
+        return await super().run(instruction, environment, context)
+
+    async def exec_as_agent(self, environment, command, env=None, cwd=None, timeout_sec=None):
+        """`codex exec ... -- '<prompt>'` becomes `codex exec ... -- -` reading the uploaded prompt on stdin (codex
+        0.172.0: "If `-` is used, instructions are read from stdin", for exec and exec resume alike; checked live)."""
+        if "codex exec" in command:
+            command = await _prompt_off_argv(self, environment, command, "-- ", "-- - ", lambda t: t)
+        return await super().exec_as_agent(environment, command, env=env, cwd=cwd, timeout_sec=timeout_sec)
 
 
 class LimitWaitClaudeCode(_LimitWait, ClaudeCode):
@@ -145,36 +180,14 @@ class AntigravityLogin(_LimitWait, AntigravityCli):
     def _resolve_api_key(self):
         return self.SENTINEL                     # stands in for a key; removed from every command's environment
 
-    PROMPT_FILE = "/tmp/r2s-agy-prompt.ndjson"
-    STDIN_NULL = "</dev/null"
-
     async def exec_as_agent(self, environment, command, env=None, cwd=None, timeout_sec=None):
         if env and env.get("GEMINI_API_KEY") == self.SENTINEL:
             env = {k: v for k, v in env.items() if k != "GEMINI_API_KEY"}
         if "--prompt=" in command:
-            command = await self._prompt_via_stdin(environment, command)
+            # agy 1.6.0 reads one stream-json user message per line from stdin (checked live, 2026-12-18)
+            command = await _prompt_off_argv(self, environment, command, "--prompt=", "--input-format stream-json ",
+                                             lambda t: json.dumps({"event": "user", "message": {"role": "user", "content": t}}) + "\n")
         return await super().exec_as_agent(environment, command, env=env, cwd=cwd, timeout_sec=timeout_sec)
-
-    async def _prompt_via_stdin(self, environment, command):
-        """Harbor puts the whole instruction in agy's argv (--prompt='...'), and so in /proc/*/cmdline of agy and of the
-        shell that runs it. A model that cleans up with `pkill -f "blender --background"` then kills its own agent,
-        because the instruction contains that text (cat-corner Carbon, 2026-12-18, exit 137). The instruction goes
-        into a file instead (uploaded, never on a command line) and agy reads it from stdin as one stream-json user
-        message (agy 1.6.0: {"event":"user","message":{"role":"user","content":...}}). Refuses to run rather than
-        fall back to argv."""
-        for text in (getattr(self, "_instruction", None), CONTINUE_STOP):
-            if not text:
-                continue
-            arg = f"--prompt={shlex.quote(text)} "
-            if arg in command and command.count(self.STDIN_NULL) == 1:
-                local = Path(self.logs_dir) / "agy-prompt.ndjson"
-                local.write_text(json.dumps({"event": "user", "message": {"role": "user", "content": text}}) + "\n")
-                await environment.upload_file(local, self.PROMPT_FILE)
-                await environment.exec(f"chmod 644 {self.PROMPT_FILE}", user="root")
-                return (command.replace(arg, "--input-format stream-json ")
-                        .replace(self.STDIN_NULL, f"<{self.PROMPT_FILE}"))
-        raise RuntimeError("agy command carries a prompt this adapter cannot move off the command line; refusing to "
-                           "run it (the prompt would be visible to pkill -f)")
 
     def _build_settings_config(self, model=None, register_model=True):
         config = super()._build_settings_config(model, register_model)
