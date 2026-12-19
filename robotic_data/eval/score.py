@@ -42,14 +42,13 @@ def simulate(engine, scene, out):
 
 
 def markdown(report):
-    lines = [f"# Score {report['score']:.2f} ({report['engine']})", "", *([f"**{report['error']}**", ""] if report["error"] else []),
-             "| Group | Share correct |", "|---|---|", *(f"| {g} | {s:.2f} |" for g, s in report["groups"].items()), "",
-             "| Question | Truth | Measured | Error | |", "|---|---|---|---|---|"]
+    total = len(report["questions"])
+    lines = [f"# Score {report['score']:.2f} ({report['engine']}): {report['correct']} of {total} questions correct", "",
+             *([f"**{report['error']}**", ""] if report["error"] else []), "| Question | Truth | Measured | Error | |", "|---|---|---|---|---|"]
     for q in report["questions"]:
         verdict = "correct" if q["correct"] else "wrong"
         error = "" if q["error"] is None else f"{q['error']:.1%}"
         lines.append(f"| {q['id'].rsplit('-', 1)[1]}: {q['question']} | {q['truth']:g} {q['unit']} | {'missing' if q['measured'] is None else format(q['measured'], 'g')} | {error} | {verdict} |")
-    lines += ["", "| Physics | Share |", "|---|---|", *(f"| {k} | {v:.2f} |" for k, v in report["physics"].items())]
     return "\n".join(lines) + "\n"
 
 
@@ -71,4 +70,4 @@ if __name__ == "__main__":
     parser.add_argument("--out")
     args = parser.parse_args()
     result = score(args.path, args.engine, args.out)
-    print(json.dumps({k: result[k] for k in ("engine", "error", "score", "groups", "physics")}, indent=1))
+    print(json.dumps({k: result[k] for k in ("engine", "error", "score", "correct")}, indent=1))

@@ -4,8 +4,8 @@
  "collector": "",
  "status": "draft",
  "environment": "lab",
- "summary": "A table with two robot arms, a small humanoid, a toy train on a round track, a grill pan, candles, cans and small cubes; the camera moves around the table.",
- "scope": "the table area with the white cloth and everything on and beside it: the robot arms with their grippers, the small humanoid, the moving toy train with its track, and all the objects",
+ "summary": "A table with two robot arms, a toy train on a round track, a grill pan, candles, cans and small cubes, and a cluttered desk beside it; the camera moves around the table and then over the desk.",
+ "scope": "the table with the white cloth and everything on and beside it (the robot arms with their grippers, the moving toy train with its track, and all the objects), and the side desk with everything on it",
  "dynamic": true,
  "input_video": "input/input.mp4",
  "resolution": [
@@ -13,8 +13,8 @@
   1080
  ],
  "fps": 30,
- "duration_s": 27.367,
- "n_frames": 821,
+ "duration_s": 21.067,
+ "n_frames": 632,
  "calibration_video": null,
  "evidence_dir": null,
  "queries": [
@@ -25,13 +25,13 @@
    "point_a": "",
    "point_b": "",
    "point_c": "",
-   "object": "green corn can",
+   "object": "small dark-blue can",
    "definition": "outer diameter",
    "moment": "",
    "frame_index": null,
-   "gt_value": 7.38,
+   "gt_value": 6.26,
    "gt_unit": "cm",
-   "gt_uncertainty": 0.27,
+   "gt_uncertainty": 0.15,
    "error_bound": "2%",
    "challenges": [
     "occlusion"
@@ -40,7 +40,7 @@
    "evaluator": {
     "type": "size",
     "objects": [
-     "corn_can"
+     "small_can"
     ],
     "dim": "diameter"
    }
@@ -52,580 +52,13 @@
    "point_a": "",
    "point_b": "",
    "point_c": "",
-   "object": "green corn can",
-   "definition": "height",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 10.74,
-   "gt_unit": "cm",
-   "gt_uncertainty": 0.38,
-   "error_bound": "2%",
-   "challenges": [
-    "occlusion"
-   ],
-   "robotics_link": "gripper opening and fit when picking up or placing the object",
-   "evaluator": {
-    "type": "size",
-    "objects": [
-     "corn_can"
-    ],
-    "dim": "height"
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q3",
-   "metric_domain": "rigid_distance",
-   "kind": "extent",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "small dark-blue can",
-   "definition": "outer diameter",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 6.11,
-   "gt_unit": "cm",
-   "gt_uncertainty": 0.23,
-   "error_bound": "2%",
-   "challenges": [
-    "occlusion"
-   ],
-   "robotics_link": "gripper opening and fit when picking up or placing the object",
-   "evaluator": {
-    "type": "size",
-    "objects": [
-     "small_can"
-    ],
-    "dim": "diameter"
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q4",
-   "metric_domain": "rigid_distance",
-   "kind": "extent",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "small dark-blue can",
-   "definition": "height",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 6.03,
-   "gt_unit": "cm",
-   "gt_uncertainty": 0.23,
-   "error_bound": "2%",
-   "challenges": [
-    "occlusion"
-   ],
-   "robotics_link": "gripper opening and fit when picking up or placing the object",
-   "evaluator": {
-    "type": "size",
-    "objects": [
-     "small_can"
-    ],
-    "dim": "height"
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q5",
-   "metric_domain": "rigid_distance",
-   "kind": "extent",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "glass candle beside the pan",
-   "definition": "outer diameter",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 5.55,
-   "gt_unit": "cm",
-   "gt_uncertainty": 0.21,
-   "error_bound": "2%",
-   "challenges": [
-    "transparency"
-   ],
-   "robotics_link": "gripper opening and fit when picking up or placing the object",
-   "evaluator": {
-    "type": "size",
-    "objects": [
-     "candle_1"
-    ],
-    "dim": "diameter"
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q6",
-   "metric_domain": "rigid_distance",
-   "kind": "extent",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "glass candle beside the pan",
-   "definition": "height",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 19.92,
-   "gt_unit": "cm",
-   "gt_uncertainty": 0.69,
-   "error_bound": "2%",
-   "challenges": [
-    "transparency"
-   ],
-   "robotics_link": "gripper opening and fit when picking up or placing the object",
-   "evaluator": {
-    "type": "size",
-    "objects": [
-     "candle_1"
-    ],
-    "dim": "height"
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q7",
-   "metric_domain": "rigid_distance",
-   "kind": "extent",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "glass candle near the humanoid",
-   "definition": "outer diameter",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 5.46,
-   "gt_unit": "cm",
-   "gt_uncertainty": 0.21,
-   "error_bound": "2%",
-   "challenges": [
-    "transparency"
-   ],
-   "robotics_link": "gripper opening and fit when picking up or placing the object",
-   "evaluator": {
-    "type": "size",
-    "objects": [
-     "candle_2"
-    ],
-    "dim": "diameter"
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q8",
-   "metric_domain": "rigid_distance",
-   "kind": "extent",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "glass candle near the humanoid",
-   "definition": "height",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 19.83,
-   "gt_unit": "cm",
-   "gt_uncertainty": 0.68,
-   "error_bound": "2%",
-   "challenges": [
-    "transparency"
-   ],
-   "robotics_link": "gripper opening and fit when picking up or placing the object",
-   "evaluator": {
-    "type": "size",
-    "objects": [
-     "candle_2"
-    ],
-    "dim": "height"
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q9",
-   "metric_domain": "rigid_distance",
-   "kind": "extent",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "water bottle",
-   "definition": "outer diameter",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 6.66,
-   "gt_unit": "cm",
-   "gt_uncertainty": 0.25,
-   "error_bound": "2%",
-   "challenges": [
-    "transparency"
-   ],
-   "robotics_link": "gripper opening and fit when picking up or placing the object",
-   "evaluator": {
-    "type": "size",
-    "objects": [
-     "water_bottle"
-    ],
-    "dim": "diameter"
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q10",
-   "metric_domain": "rigid_distance",
-   "kind": "extent",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "water bottle",
-   "definition": "height",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 18.96,
-   "gt_unit": "cm",
-   "gt_uncertainty": 0.68,
-   "error_bound": "2%",
-   "challenges": [
-    "transparency"
-   ],
-   "robotics_link": "gripper opening and fit when picking up or placing the object",
-   "evaluator": {
-    "type": "size",
-    "objects": [
-     "water_bottle"
-    ],
-    "dim": "height"
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q11",
-   "metric_domain": "rigid_distance",
-   "kind": "extent",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "white plate lying on the cloth",
-   "definition": "outer diameter",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 8.85,
-   "gt_unit": "cm",
-   "gt_uncertainty": 0.32,
-   "error_bound": "2%",
-   "challenges": [
-    "small_or_thin"
-   ],
-   "robotics_link": "gripper opening and fit when picking up or placing the object",
-   "evaluator": {
-    "type": "size",
-    "objects": [
-     "plate_4"
-    ],
-    "dim": "diameter"
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q12",
-   "metric_domain": "rigid_distance",
-   "kind": "extent",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "white board with the radial pattern",
-   "definition": "longer side, seen from above",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 27.8,
-   "gt_unit": "cm",
-   "gt_uncertainty": 0.95,
-   "error_bound": "2%",
-   "challenges": [
-    "visual_illusion"
-   ],
-   "robotics_link": "gripper opening and fit when picking up or placing the object",
-   "evaluator": {
-    "type": "size",
-    "objects": [
-     "spinner_board"
-    ],
-    "dim": "long"
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q13",
-   "metric_domain": "rigid_distance",
-   "kind": "extent",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "white board with the radial pattern",
-   "definition": "shorter side, seen from above",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 23.01,
-   "gt_unit": "cm",
-   "gt_uncertainty": 0.79,
-   "error_bound": "2%",
-   "challenges": [
-    "visual_illusion"
-   ],
-   "robotics_link": "gripper opening and fit when picking up or placing the object",
-   "evaluator": {
-    "type": "size",
-    "objects": [
-     "spinner_board"
-    ],
-    "dim": "short"
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q14",
-   "metric_domain": "rigid_distance",
-   "kind": "extent",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "black square pad",
-   "definition": "longer side, seen from above",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 9.74,
-   "gt_unit": "cm",
-   "gt_uncertainty": 0.35,
-   "error_bound": "2%",
-   "challenges": [
-    "small_or_thin"
-   ],
-   "robotics_link": "gripper opening and fit when picking up or placing the object",
-   "evaluator": {
-    "type": "size",
-    "objects": [
-     "black_pad"
-    ],
-    "dim": "long"
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q15",
-   "metric_domain": "rigid_distance",
-   "kind": "extent",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "black square pad",
-   "definition": "shorter side, seen from above",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 9.52,
-   "gt_unit": "cm",
-   "gt_uncertainty": 0.34,
-   "error_bound": "2%",
-   "challenges": [
-    "small_or_thin"
-   ],
-   "robotics_link": "gripper opening and fit when picking up or placing the object",
-   "evaluator": {
-    "type": "size",
-    "objects": [
-     "black_pad"
-    ],
-    "dim": "short"
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q16",
-   "metric_domain": "rigid_distance",
-   "kind": "extent",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "yellow tray",
-   "definition": "longer side, seen from above",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 10.85,
-   "gt_unit": "cm",
-   "gt_uncertainty": 0.38,
-   "error_bound": "2%",
-   "challenges": [
-    "occlusion"
-   ],
-   "robotics_link": "gripper opening and fit when picking up or placing the object",
-   "evaluator": {
-    "type": "size",
-    "objects": [
-     "yellow_tray"
-    ],
-    "dim": "long"
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q17",
-   "metric_domain": "rigid_distance",
-   "kind": "extent",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "yellow tray",
-   "definition": "shorter side, seen from above",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 9.25,
-   "gt_unit": "cm",
-   "gt_uncertainty": 0.33,
-   "error_bound": "2%",
-   "challenges": [
-    "occlusion"
-   ],
-   "robotics_link": "gripper opening and fit when picking up or placing the object",
-   "evaluator": {
-    "type": "size",
-    "objects": [
-     "yellow_tray"
-    ],
-    "dim": "short"
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q18",
-   "metric_domain": "rigid_distance",
-   "kind": "extent",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "yellow cubes",
-   "definition": "edge length of one cube",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 2.92,
-   "gt_unit": "cm",
-   "gt_uncertainty": 0.14,
-   "error_bound": "2%",
-   "challenges": [
-    "small_or_thin"
-   ],
-   "robotics_link": "gripper opening and fit when picking up or placing the object",
-   "evaluator": {
-    "type": "size",
-    "objects": [
-     "cube_yellow_1"
-    ],
-    "dim": "edge"
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q19",
-   "metric_domain": "rigid_distance",
-   "kind": "extent",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "pink cube",
-   "definition": "edge length",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 2.92,
-   "gt_unit": "cm",
-   "gt_uncertainty": 0.14,
-   "error_bound": "2%",
-   "challenges": [
-    "small_or_thin"
-   ],
-   "robotics_link": "gripper opening and fit when picking up or placing the object",
-   "evaluator": {
-    "type": "size",
-    "objects": [
-     "cube_pink_1"
-    ],
-    "dim": "edge"
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q20",
-   "metric_domain": "rigid_distance",
-   "kind": "extent",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "white cube",
-   "definition": "edge length",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 2.92,
-   "gt_unit": "cm",
-   "gt_uncertainty": 0.14,
-   "error_bound": "2%",
-   "challenges": [
-    "small_or_thin"
-   ],
-   "robotics_link": "gripper opening and fit when picking up or placing the object",
-   "evaluator": {
-    "type": "size",
-    "objects": [
-     "cube_white_1"
-    ],
-    "dim": "edge"
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q21",
-   "metric_domain": "rigid_distance",
-   "kind": "extent",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "black cubes",
-   "definition": "edge length of one cube",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 2.92,
-   "gt_unit": "cm",
-   "gt_uncertainty": 0.14,
-   "error_bound": "2%",
-   "challenges": [
-    "small_or_thin"
-   ],
-   "robotics_link": "gripper opening and fit when picking up or placing the object",
-   "evaluator": {
-    "type": "size",
-    "objects": [
-     "cube_black_1"
-    ],
-    "dim": "edge"
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q22",
-   "metric_domain": "rigid_distance",
-   "kind": "extent",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "train track",
-   "definition": "outer diameter",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 43.25,
-   "gt_unit": "cm",
-   "gt_uncertainty": 1.48,
-   "error_bound": "2%",
-   "challenges": [
-    "clutter_stacking"
-   ],
-   "robotics_link": "gripper opening and fit when picking up or placing the object",
-   "evaluator": {
-    "type": "size",
-    "objects": [
-     "track"
-    ],
-    "dim": "outer_diameter"
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q23",
-   "metric_domain": "rigid_distance",
-   "kind": "extent",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
    "object": "train track",
    "definition": "inner diameter",
    "moment": "",
    "frame_index": null,
-   "gt_value": 32.38,
+   "gt_value": 32.46,
    "gt_unit": "cm",
-   "gt_uncertainty": 1.11,
+   "gt_uncertainty": 0.51,
    "error_bound": "2%",
    "challenges": [
     "clutter_stacking"
@@ -640,7 +73,34 @@
    }
   },
   {
-   "query_id": "dual-arm-tabletop-s01-q24",
+   "query_id": "dual-arm-tabletop-s01-q3",
+   "metric_domain": "rigid_distance",
+   "kind": "extent",
+   "point_a": "",
+   "point_b": "",
+   "point_c": "",
+   "object": "glass candle beside the board with the radial pattern",
+   "definition": "outer diameter",
+   "moment": "",
+   "frame_index": null,
+   "gt_value": 5.43,
+   "gt_unit": "cm",
+   "gt_uncertainty": 0.17,
+   "error_bound": "2%",
+   "challenges": [
+    "transparency"
+   ],
+   "robotics_link": "gripper opening and fit when picking up or placing the object",
+   "evaluator": {
+    "type": "size",
+    "objects": [
+     "candle_2"
+    ],
+    "dim": "diameter"
+   }
+  },
+  {
+   "query_id": "dual-arm-tabletop-s01-q4",
    "metric_domain": "rigid_distance",
    "kind": "extent",
    "point_a": "",
@@ -650,9 +110,9 @@
    "definition": "longer side, seen from above",
    "moment": "",
    "frame_index": null,
-   "gt_value": 48.97,
+   "gt_value": 48.46,
    "gt_unit": "cm",
-   "gt_uncertainty": 1.67,
+   "gt_uncertainty": 0.76,
    "error_bound": "2%",
    "challenges": [
     "irregular_shape"
@@ -667,213 +127,46 @@
    }
   },
   {
-   "query_id": "dual-arm-tabletop-s01-q25",
+   "query_id": "dual-arm-tabletop-s01-q5",
    "metric_domain": "rigid_distance",
    "kind": "extent",
    "point_a": "",
    "point_b": "",
    "point_c": "",
-   "object": "grill pan with its handle",
-   "definition": "shorter side, seen from above",
+   "object": "yellow tray",
+   "definition": "longer side, seen from above",
    "moment": "",
    "frame_index": null,
-   "gt_value": 26.67,
+   "gt_value": 10.86,
    "gt_unit": "cm",
-   "gt_uncertainty": 0.96,
+   "gt_uncertainty": 0.29,
    "error_bound": "2%",
    "challenges": [
-    "irregular_shape"
-   ],
-   "robotics_link": "gripper opening and fit when picking up or placing the object",
-   "evaluator": {
-    "type": "size",
-    "objects": [
-     "grill_pan"
-    ],
-    "dim": "short"
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q26",
-   "metric_domain": "rigid_distance",
-   "kind": "extent",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "small white humanoid robot",
-   "definition": "height",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 26.33,
-   "gt_unit": "cm",
-   "gt_uncertainty": 0.9,
-   "error_bound": "2%",
-   "challenges": [
-    "irregular_shape"
-   ],
-   "robotics_link": "gripper opening and fit when picking up or placing the object",
-   "evaluator": {
-    "type": "size",
-    "objects": [
-     "humanoid"
-    ],
-    "dim": "height"
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q27",
-   "metric_domain": "rigid_distance",
-   "kind": "distance",
-   "point_a": "centre of the grill pan with its handle",
-   "point_b": "centre of the train track",
-   "point_c": "",
-   "object": "",
-   "definition": "horizontal distance from A to B",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 48.79,
-   "gt_unit": "cm",
-   "gt_uncertainty": 0.97,
-   "error_bound": "2%",
-   "challenges": [
-    "clutter_stacking",
-    "irregular_shape"
-   ],
-   "robotics_link": "reach and motion planning between two objects",
-   "evaluator": {
-    "type": "center_distance",
-    "objects": [
-     "grill_pan",
-     "track"
-    ]
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q28",
-   "metric_domain": "rigid_distance",
-   "kind": "distance",
-   "point_a": "centre of the white board with the radial pattern",
-   "point_b": "centre of the train track",
-   "point_c": "",
-   "object": "",
-   "definition": "horizontal distance from A to B",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 47.8,
-   "gt_unit": "cm",
-   "gt_uncertainty": 0.83,
-   "error_bound": "2%",
-   "challenges": [
-    "clutter_stacking",
-    "visual_illusion"
-   ],
-   "robotics_link": "reach and motion planning between two objects",
-   "evaluator": {
-    "type": "center_distance",
-    "objects": [
-     "spinner_board",
-     "track"
-    ]
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q29",
-   "metric_domain": "rigid_distance",
-   "kind": "distance",
-   "point_a": "centre of the white board with the radial pattern",
-   "point_b": "centre of the grill pan with its handle",
-   "point_c": "",
-   "object": "",
-   "definition": "horizontal distance from A to B",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 44.31,
-   "gt_unit": "cm",
-   "gt_uncertainty": 0.91,
-   "error_bound": "2%",
-   "challenges": [
-    "irregular_shape",
-    "visual_illusion"
-   ],
-   "robotics_link": "reach and motion planning between two objects",
-   "evaluator": {
-    "type": "center_distance",
-    "objects": [
-     "spinner_board",
-     "grill_pan"
-    ]
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q30",
-   "metric_domain": "rigid_distance",
-   "kind": "distance",
-   "point_a": "centre of the small dark-blue can",
-   "point_b": "centre of the water bottle",
-   "point_c": "",
-   "object": "",
-   "definition": "horizontal distance from A to B",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 26.72,
-   "gt_unit": "cm",
-   "gt_uncertainty": 0.53,
-   "error_bound": "2%",
-   "challenges": [
-    "occlusion",
-    "transparency"
-   ],
-   "robotics_link": "reach and motion planning between two objects",
-   "evaluator": {
-    "type": "center_distance",
-    "objects": [
-     "small_can",
-     "water_bottle"
-    ]
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q31",
-   "metric_domain": "rigid_distance",
-   "kind": "distance",
-   "point_a": "centre of the small dark-blue can",
-   "point_b": "centre of the train track",
-   "point_c": "",
-   "object": "",
-   "definition": "horizontal distance from A to B",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 39.04,
-   "gt_unit": "cm",
-   "gt_uncertainty": 0.7,
-   "error_bound": "2%",
-   "challenges": [
-    "clutter_stacking",
     "occlusion"
    ],
-   "robotics_link": "reach and motion planning between two objects",
+   "robotics_link": "gripper opening and fit when picking up or placing the object",
    "evaluator": {
-    "type": "center_distance",
+    "type": "size",
     "objects": [
-     "small_can",
-     "track"
-    ]
+     "yellow_tray"
+    ],
+    "dim": "long"
    }
   },
   {
-   "query_id": "dual-arm-tabletop-s01-q32",
+   "query_id": "dual-arm-tabletop-s01-q6",
    "metric_domain": "rigid_distance",
    "kind": "distance",
-   "point_a": "centre of the black square pad",
+   "point_a": "centre of the white plate lying on the cloth",
    "point_b": "centre of the train track",
    "point_c": "",
    "object": "",
    "definition": "horizontal distance from A to B",
    "moment": "",
    "frame_index": null,
-   "gt_value": 27.24,
+   "gt_value": 28.11,
    "gt_unit": "cm",
-   "gt_uncertainty": 0.53,
+   "gt_uncertainty": 0.52,
    "error_bound": "2%",
    "challenges": [
     "clutter_stacking",
@@ -883,583 +176,541 @@
    "evaluator": {
     "type": "center_distance",
     "objects": [
-     "black_pad",
+     "plate_4",
      "track"
     ]
    }
   },
   {
-   "query_id": "dual-arm-tabletop-s01-q33",
+   "query_id": "dual-arm-tabletop-s01-q7",
    "metric_domain": "rigid_distance",
    "kind": "distance",
-   "point_a": "centre of the yellow tray",
-   "point_b": "centre of the train track",
+   "point_a": "centre of the small dark-blue can",
+   "point_b": "centre of the white board with the radial pattern",
    "point_c": "",
    "object": "",
    "definition": "horizontal distance from A to B",
    "moment": "",
    "frame_index": null,
-   "gt_value": 56.28,
+   "gt_value": 61.55,
    "gt_unit": "cm",
-   "gt_uncertainty": 0.96,
+   "gt_uncertainty": 0.87,
    "error_bound": "2%",
    "challenges": [
-    "clutter_stacking",
-    "occlusion"
+    "occlusion",
+    "visual_illusion"
    ],
    "robotics_link": "reach and motion planning between two objects",
    "evaluator": {
     "type": "center_distance",
     "objects": [
-     "yellow_tray",
-     "track"
+     "small_can",
+     "spinner_board"
     ]
    }
   },
   {
-   "query_id": "dual-arm-tabletop-s01-q34",
+   "query_id": "dual-arm-tabletop-s01-q8",
    "metric_domain": "rigid_distance",
    "kind": "distance",
-   "point_a": "centre of the glass candle beside the pan",
-   "point_b": "centre of the glass candle near the humanoid",
-   "point_c": "",
-   "object": "",
-   "definition": "horizontal distance from A to B",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 33.7,
-   "gt_unit": "cm",
-   "gt_uncertainty": 0.63,
-   "error_bound": "2%",
-   "challenges": [
-    "transparency"
-   ],
-   "robotics_link": "reach and motion planning between two objects",
-   "evaluator": {
-    "type": "center_distance",
-    "objects": [
-     "candle_1",
-     "candle_2"
-    ]
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q35",
-   "metric_domain": "rigid_distance",
-   "kind": "distance",
-   "point_a": "centre of the small white humanoid robot",
-   "point_b": "centre of the green corn can",
-   "point_c": "",
-   "object": "",
-   "definition": "horizontal distance from A to B",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 30.39,
-   "gt_unit": "cm",
-   "gt_uncertainty": 0.61,
-   "error_bound": "2%",
-   "challenges": [
-    "irregular_shape",
-    "occlusion"
-   ],
-   "robotics_link": "reach and motion planning between two objects",
-   "evaluator": {
-    "type": "center_distance",
-    "objects": [
-     "humanoid",
-     "corn_can"
-    ]
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q36",
-   "metric_domain": "rigid_distance",
-   "kind": "distance",
-   "point_a": "centre of the green corn can",
+   "point_a": "centre of the round red sushi in the middle of the board with the radial pattern",
    "point_b": "centre of the yellow tray",
    "point_c": "",
    "object": "",
    "definition": "horizontal distance from A to B",
    "moment": "",
    "frame_index": null,
-   "gt_value": 149.36,
+   "gt_value": 111.92,
    "gt_unit": "cm",
-   "gt_uncertainty": 2.44,
+   "gt_uncertainty": 1.47,
    "error_bound": "2%",
    "challenges": [
-    "occlusion"
-   ],
-   "robotics_link": "reach and motion planning between two objects",
-   "evaluator": {
-    "type": "center_distance",
-    "objects": [
-     "corn_can",
-     "yellow_tray"
-    ]
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q37",
-   "metric_domain": "rigid_distance",
-   "kind": "distance",
-   "point_a": "centre of the pink cube",
-   "point_b": "centre of the black square pad",
-   "point_c": "",
-   "object": "",
-   "definition": "horizontal distance from A to B",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 42.29,
-   "gt_unit": "cm",
-   "gt_uncertainty": 0.75,
-   "error_bound": "2%",
-   "challenges": [
+    "occlusion",
     "small_or_thin"
    ],
    "robotics_link": "reach and motion planning between two objects",
    "evaluator": {
     "type": "center_distance",
     "objects": [
-     "cube_pink_1",
-     "black_pad"
+     "sushi_4",
+     "yellow_tray"
     ]
    }
   },
   {
-   "query_id": "dual-arm-tabletop-s01-q38",
+   "query_id": "dual-arm-tabletop-s01-q9",
    "metric_domain": "rigid_distance",
    "kind": "distance",
-   "point_a": "centre of the white cube",
+   "point_a": "centre of the green corn can on the low shelf beside the left arm, off the cloth",
+   "point_b": "centre of the white board with the radial pattern",
+   "point_c": "",
+   "object": "",
+   "definition": "horizontal distance from A to B",
+   "moment": "",
+   "frame_index": null,
+   "gt_value": 66.65,
+   "gt_unit": "cm",
+   "gt_uncertainty": 1.53,
+   "error_bound": "2%",
+   "challenges": [
+    "occlusion",
+    "visual_illusion"
+   ],
+   "robotics_link": "reach and motion planning between two objects",
+   "evaluator": {
+    "type": "center_distance",
+    "objects": [
+     "corn_can",
+     "spinner_board"
+    ]
+   }
+  },
+  {
+   "query_id": "dual-arm-tabletop-s01-q10",
+   "metric_domain": "rigid_distance",
+   "kind": "distance",
+   "point_a": "centre of the green corn can on the low shelf beside the left arm, off the cloth",
+   "point_b": "centre of the white plate lying on the cloth",
+   "point_c": "",
+   "object": "",
+   "definition": "horizontal distance from A to B",
+   "moment": "",
+   "frame_index": null,
+   "gt_value": 93.35,
+   "gt_unit": "cm",
+   "gt_uncertainty": 1.2,
+   "error_bound": "2%",
+   "challenges": [
+    "occlusion",
+    "small_or_thin"
+   ],
+   "robotics_link": "reach and motion planning between two objects",
+   "evaluator": {
+    "type": "center_distance",
+    "objects": [
+     "corn_can",
+     "plate_4"
+    ]
+   }
+  },
+  {
+   "query_id": "dual-arm-tabletop-s01-q11",
+   "metric_domain": "rigid_distance",
+   "kind": "distance",
+   "point_a": "centre of the green corn can on the low shelf beside the left arm, off the cloth",
+   "point_b": "centre of the glass candle beside the board with the radial pattern",
+   "point_c": "",
+   "object": "",
+   "definition": "horizontal distance from A to B",
+   "moment": "",
+   "frame_index": null,
+   "gt_value": 48.03,
+   "gt_unit": "cm",
+   "gt_uncertainty": 1.85,
+   "error_bound": "2%",
+   "challenges": [
+    "occlusion",
+    "transparency"
+   ],
+   "robotics_link": "reach and motion planning between two objects",
+   "evaluator": {
+    "type": "center_distance",
+    "objects": [
+     "corn_can",
+     "candle_2"
+    ]
+   }
+  },
+  {
+   "query_id": "dual-arm-tabletop-s01-q12",
+   "metric_domain": "rigid_distance",
+   "kind": "distance",
+   "point_a": "centre of the green corn can on the low shelf beside the left arm, off the cloth",
+   "point_b": "centre of the flat black case on the side desk, in front of the keyboard",
+   "point_c": "",
+   "object": "",
+   "definition": "horizontal distance from A to B",
+   "moment": "",
+   "frame_index": null,
+   "gt_value": 104.28,
+   "gt_unit": "cm",
+   "gt_uncertainty": 3.24,
+   "error_bound": "2%",
+   "challenges": [
+    "occlusion",
+    "small_or_thin"
+   ],
+   "robotics_link": "reach and motion planning between two objects",
+   "evaluator": {
+    "type": "center_distance",
+    "objects": [
+     "corn_can",
+     "black_case"
+    ]
+   }
+  },
+  {
+   "query_id": "dual-arm-tabletop-s01-q13",
+   "metric_domain": "rigid_distance",
+   "kind": "distance",
+   "point_a": "centre of the computer keyboard on the side desk",
+   "point_b": "centre of the train track",
+   "point_c": "",
+   "object": "",
+   "definition": "horizontal distance from A to B",
+   "moment": "",
+   "frame_index": null,
+   "gt_value": 174.65,
+   "gt_unit": "cm",
+   "gt_uncertainty": 3.62,
+   "error_bound": "2%",
+   "challenges": [
+    "clutter_stacking"
+   ],
+   "robotics_link": "reach and motion planning between two objects",
+   "evaluator": {
+    "type": "center_distance",
+    "objects": [
+     "keyboard",
+     "track"
+    ]
+   }
+  },
+  {
+   "query_id": "dual-arm-tabletop-s01-q14",
+   "metric_domain": "rigid_distance",
+   "kind": "distance",
+   "point_a": "centre of the flat black case on the side desk, in front of the keyboard",
+   "point_b": "centre of the train track",
+   "point_c": "",
+   "object": "",
+   "definition": "horizontal distance from A to B",
+   "moment": "",
+   "frame_index": null,
+   "gt_value": 201.98,
+   "gt_unit": "cm",
+   "gt_uncertainty": 3.76,
+   "error_bound": "2%",
+   "challenges": [
+    "clutter_stacking",
+    "small_or_thin"
+   ],
+   "robotics_link": "reach and motion planning between two objects",
+   "evaluator": {
+    "type": "center_distance",
+    "objects": [
+     "black_case",
+     "track"
+    ]
+   }
+  },
+  {
+   "query_id": "dual-arm-tabletop-s01-q15",
+   "metric_domain": "rigid_distance",
+   "kind": "distance",
+   "point_a": "centre of the computer keyboard on the side desk",
+   "point_b": "centre of the white board with the radial pattern",
+   "point_c": "",
+   "object": "",
+   "definition": "horizontal distance from A to B",
+   "moment": "",
+   "frame_index": null,
+   "gt_value": 136.33,
+   "gt_unit": "cm",
+   "gt_uncertainty": 3.42,
+   "error_bound": "2%",
+   "challenges": [
+    "clutter_stacking",
+    "visual_illusion"
+   ],
+   "robotics_link": "reach and motion planning between two objects",
+   "evaluator": {
+    "type": "center_distance",
+    "objects": [
+     "keyboard",
+     "spinner_board"
+    ]
+   }
+  },
+  {
+   "query_id": "dual-arm-tabletop-s01-q16",
+   "metric_domain": "rigid_distance",
+   "kind": "distance",
+   "point_a": "centre of the white board with the radial pattern",
+   "point_b": "centre of the flat black case on the side desk, in front of the keyboard",
+   "point_c": "",
+   "object": "",
+   "definition": "horizontal distance from A to B",
+   "moment": "",
+   "frame_index": null,
+   "gt_value": 158.87,
+   "gt_unit": "cm",
+   "gt_uncertainty": 3.49,
+   "error_bound": "2%",
+   "challenges": [
+    "small_or_thin",
+    "visual_illusion"
+   ],
+   "robotics_link": "reach and motion planning between two objects",
+   "evaluator": {
+    "type": "center_distance",
+    "objects": [
+     "spinner_board",
+     "black_case"
+    ]
+   }
+  },
+  {
+   "query_id": "dual-arm-tabletop-s01-q17",
+   "metric_domain": "rigid_distance",
+   "kind": "distance",
+   "point_a": "centre of the white plate lying on the cloth",
+   "point_b": "centre of the yellow tray",
+   "point_c": "",
+   "object": "",
+   "definition": "horizontal distance from A to B",
+   "moment": "",
+   "frame_index": null,
+   "gt_value": 87.64,
+   "gt_unit": "cm",
+   "gt_uncertainty": 1.38,
+   "error_bound": "2%",
+   "challenges": [
+    "occlusion",
+    "small_or_thin"
+   ],
+   "robotics_link": "reach and motion planning between two objects",
+   "evaluator": {
+    "type": "center_distance",
+    "objects": [
+     "plate_4",
+     "yellow_tray"
+    ]
+   }
+  },
+  {
+   "query_id": "dual-arm-tabletop-s01-q18",
+   "metric_domain": "rigid_distance",
+   "kind": "distance",
+   "point_a": "centre of the white plate lying on the cloth",
    "point_b": "centre of the small dark-blue can",
    "point_c": "",
    "object": "",
    "definition": "horizontal distance from A to B",
    "moment": "",
    "frame_index": null,
-   "gt_value": 51.46,
-   "gt_unit": "cm",
-   "gt_uncertainty": 0.89,
-   "error_bound": "2%",
-   "challenges": [
-    "occlusion",
-    "small_or_thin"
-   ],
-   "robotics_link": "reach and motion planning between two objects",
-   "evaluator": {
-    "type": "center_distance",
-    "objects": [
-     "cube_white_1",
-     "small_can"
-    ]
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q39",
-   "metric_domain": "rigid_distance",
-   "kind": "distance",
-   "point_a": "centre of the white plate lying on the cloth",
-   "point_b": "centre of the black square pad",
-   "point_c": "",
-   "object": "",
-   "definition": "horizontal distance from A to B",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 35.11,
-   "gt_unit": "cm",
-   "gt_uncertainty": 0.64,
-   "error_bound": "2%",
-   "challenges": [
-    "small_or_thin"
-   ],
-   "robotics_link": "reach and motion planning between two objects",
-   "evaluator": {
-    "type": "center_distance",
-    "objects": [
-     "plate_4",
-     "black_pad"
-    ]
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q40",
-   "metric_domain": "rigid_distance",
-   "kind": "gap",
-   "point_a": "white plate lying on the cloth",
-   "point_b": "white board with the radial pattern",
-   "point_c": "",
-   "object": "",
-   "definition": "closest distance between A and B, seen from above",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 13.18,
-   "gt_unit": "cm",
-   "gt_uncertainty": 0.37,
-   "error_bound": "2%",
-   "challenges": [
-    "small_or_thin",
-    "visual_illusion"
-   ],
-   "robotics_link": "clearance for a gripper or an arm between two objects",
-   "evaluator": {
-    "type": "gap",
-    "objects": [
-     "plate_4",
-     "spinner_board"
-    ]
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q41",
-   "metric_domain": "rigid_distance",
-   "kind": "gap",
-   "point_a": "black square pad",
-   "point_b": "white cube",
-   "point_c": "",
-   "object": "",
-   "definition": "closest distance between A and B, seen from above",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 15.25,
-   "gt_unit": "cm",
-   "gt_uncertainty": 0.4,
-   "error_bound": "2%",
-   "challenges": [
-    "small_or_thin"
-   ],
-   "robotics_link": "clearance for a gripper or an arm between two objects",
-   "evaluator": {
-    "type": "gap",
-    "objects": [
-     "black_pad",
-     "cube_white_1"
-    ]
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q42",
-   "metric_domain": "rigid_distance",
-   "kind": "gap",
-   "point_a": "yellow tray",
-   "point_b": "pink cube",
-   "point_c": "",
-   "object": "",
-   "definition": "closest distance between A and B, seen from above",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 8.56,
-   "gt_unit": "cm",
-   "gt_uncertainty": 0.33,
-   "error_bound": "2%",
-   "challenges": [
-    "occlusion",
-    "small_or_thin"
-   ],
-   "robotics_link": "clearance for a gripper or an arm between two objects",
-   "evaluator": {
-    "type": "gap",
-    "objects": [
-     "yellow_tray",
-     "cube_pink_1"
-    ]
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q43",
-   "metric_domain": "rigid_distance",
-   "kind": "gap",
-   "point_a": "green corn can",
-   "point_b": "glass candle near the humanoid",
-   "point_c": "",
-   "object": "",
-   "definition": "closest distance between A and B, seen from above",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 40.91,
+   "gt_value": 58.98,
    "gt_unit": "cm",
    "gt_uncertainty": 0.74,
    "error_bound": "2%",
    "challenges": [
     "occlusion",
-    "transparency"
+    "small_or_thin"
    ],
-   "robotics_link": "clearance for a gripper or an arm between two objects",
+   "robotics_link": "reach and motion planning between two objects",
    "evaluator": {
-    "type": "gap",
+    "type": "center_distance",
     "objects": [
-     "corn_can",
-     "candle_2"
+     "plate_4",
+     "small_can"
     ]
    }
   },
   {
-   "query_id": "dual-arm-tabletop-s01-q44",
+   "query_id": "dual-arm-tabletop-s01-q19",
    "metric_domain": "rigid_distance",
-   "kind": "gap",
-   "point_a": "small dark-blue can",
-   "point_b": "yellow cube closest to the small dark-blue can",
+   "kind": "distance",
+   "point_a": "centre of the white plate lying on the cloth",
+   "point_b": "centre of the shrimp sushi on the board with the radial pattern",
    "point_c": "",
    "object": "",
-   "definition": "closest distance between A and B, seen from above",
+   "definition": "horizontal distance from A to B",
    "moment": "",
    "frame_index": null,
-   "gt_value": 34.4,
+   "gt_value": 28.15,
    "gt_unit": "cm",
-   "gt_uncertainty": 0.65,
+   "gt_uncertainty": 0.51,
+   "error_bound": "2%",
+   "challenges": [
+    "small_or_thin"
+   ],
+   "robotics_link": "reach and motion planning between two objects",
+   "evaluator": {
+    "type": "center_distance",
+    "objects": [
+     "plate_4",
+     "sushi_5"
+    ]
+   }
+  },
+  {
+   "query_id": "dual-arm-tabletop-s01-q20",
+   "metric_domain": "rigid_distance",
+   "kind": "distance",
+   "point_a": "centre of the white plate lying on the cloth",
+   "point_b": "centre of the flat black case on the side desk, in front of the keyboard",
+   "point_c": "",
+   "object": "",
+   "definition": "horizontal distance from A to B",
+   "moment": "",
+   "frame_index": null,
+   "gt_value": 188.03,
+   "gt_unit": "cm",
+   "gt_uncertainty": 3.67,
+   "error_bound": "2%",
+   "challenges": [
+    "small_or_thin"
+   ],
+   "robotics_link": "reach and motion planning between two objects",
+   "evaluator": {
+    "type": "center_distance",
+    "objects": [
+     "plate_4",
+     "black_case"
+    ]
+   }
+  },
+  {
+   "query_id": "dual-arm-tabletop-s01-q21",
+   "metric_domain": "rigid_distance",
+   "kind": "distance",
+   "point_a": "centre of the yellow tray",
+   "point_b": "centre of the flat black case on the side desk, in front of the keyboard",
+   "point_c": "",
+   "object": "",
+   "definition": "horizontal distance from A to B",
+   "moment": "",
+   "frame_index": null,
+   "gt_value": 259.03,
+   "gt_unit": "cm",
+   "gt_uncertainty": 4.18,
    "error_bound": "2%",
    "challenges": [
     "occlusion",
     "small_or_thin"
    ],
-   "robotics_link": "clearance for a gripper or an arm between two objects",
+   "robotics_link": "reach and motion planning between two objects",
    "evaluator": {
-    "type": "gap",
+    "type": "center_distance",
+    "objects": [
+     "yellow_tray",
+     "black_case"
+    ]
+   }
+  },
+  {
+   "query_id": "dual-arm-tabletop-s01-q22",
+   "metric_domain": "rigid_distance",
+   "kind": "distance",
+   "point_a": "centre of the yellow tray",
+   "point_b": "centre of the computer keyboard on the side desk",
+   "point_c": "",
+   "object": "",
+   "definition": "horizontal distance from A to B",
+   "moment": "",
+   "frame_index": null,
+   "gt_value": 228.3,
+   "gt_unit": "cm",
+   "gt_uncertainty": 3.99,
+   "error_bound": "2%",
+   "challenges": [
+    "clutter_stacking",
+    "occlusion"
+   ],
+   "robotics_link": "reach and motion planning between two objects",
+   "evaluator": {
+    "type": "center_distance",
+    "objects": [
+     "yellow_tray",
+     "keyboard"
+    ]
+   }
+  },
+  {
+   "query_id": "dual-arm-tabletop-s01-q23",
+   "metric_domain": "rigid_distance",
+   "kind": "distance",
+   "point_a": "centre of the small dark-blue can",
+   "point_b": "centre of the round red sushi in the middle of the board with the radial pattern",
+   "point_c": "",
+   "object": "",
+   "definition": "horizontal distance from A to B",
+   "moment": "",
+   "frame_index": null,
+   "gt_value": 62.1,
+   "gt_unit": "cm",
+   "gt_uncertainty": 0.77,
+   "error_bound": "2%",
+   "challenges": [
+    "occlusion",
+    "small_or_thin"
+   ],
+   "robotics_link": "reach and motion planning between two objects",
+   "evaluator": {
+    "type": "center_distance",
     "objects": [
      "small_can",
-     "cube_yellow_1"
+     "sushi_4"
     ]
    }
   },
   {
-   "query_id": "dual-arm-tabletop-s01-q45",
-   "metric_domain": "image_frame",
-   "kind": "px_area",
-   "point_a": "",
-   "point_b": "",
+   "query_id": "dual-arm-tabletop-s01-q24",
+   "metric_domain": "rigid_distance",
+   "kind": "distance",
+   "point_a": "centre of the small dark-blue can",
+   "point_b": "centre of the flat black case on the side desk, in front of the keyboard",
    "point_c": "",
-   "object": "glass candle beside the pan",
-   "definition": "number of pixels the object covers in frame 808 of the 1920x1080 video",
+   "object": "",
+   "definition": "horizontal distance from A to B",
    "moment": "",
-   "frame_index": 808,
-   "gt_value": 43414.0,
-   "gt_unit": "px",
-   "gt_uncertainty": 1302.0,
+   "frame_index": null,
+   "gt_value": 187.18,
+   "gt_unit": "cm",
+   "gt_uncertainty": 3.66,
    "error_bound": "2%",
    "challenges": [
-    "transparency"
+    "occlusion",
+    "small_or_thin"
    ],
-   "robotics_link": "detecting the object and checking that it is visible before a pick",
+   "robotics_link": "reach and motion planning between two objects",
    "evaluator": {
-    "type": "mask_area",
+    "type": "center_distance",
     "objects": [
-     "candle_1"
-    ],
-    "frame": 808
+     "small_can",
+     "black_case"
+    ]
    }
   },
   {
-   "query_id": "dual-arm-tabletop-s01-q46",
-   "metric_domain": "image_frame",
-   "kind": "px_area",
-   "point_a": "",
-   "point_b": "",
+   "query_id": "dual-arm-tabletop-s01-q25",
+   "metric_domain": "rigid_distance",
+   "kind": "distance",
+   "point_a": "centre of the round red sushi in the middle of the board with the radial pattern",
+   "point_b": "centre of the flat black case on the side desk, in front of the keyboard",
    "point_c": "",
-   "object": "glass candle near the humanoid",
-   "definition": "number of pixels the object covers in frame 88 of the 1920x1080 video",
+   "object": "",
+   "definition": "horizontal distance from A to B",
    "moment": "",
-   "frame_index": 88,
-   "gt_value": 31374.0,
-   "gt_unit": "px",
-   "gt_uncertainty": 941.0,
-   "error_bound": "2%",
-   "challenges": [
-    "transparency"
-   ],
-   "robotics_link": "detecting the object and checking that it is visible before a pick",
-   "evaluator": {
-    "type": "mask_area",
-    "objects": [
-     "candle_2"
-    ],
-    "frame": 88
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q47",
-   "metric_domain": "image_frame",
-   "kind": "px_area",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "white board with the radial pattern",
-   "definition": "number of pixels the object covers in frame 96 of the 1920x1080 video",
-   "moment": "",
-   "frame_index": 96,
-   "gt_value": 159992.0,
-   "gt_unit": "px",
-   "gt_uncertainty": 4800.0,
-   "error_bound": "2%",
-   "challenges": [
-    "visual_illusion"
-   ],
-   "robotics_link": "detecting the object and checking that it is visible before a pick",
-   "evaluator": {
-    "type": "mask_area",
-    "objects": [
-     "spinner_board"
-    ],
-    "frame": 96
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q48",
-   "metric_domain": "image_frame",
-   "kind": "px_area",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "black square pad",
-   "definition": "number of pixels the object covers in frame 648 of the 1920x1080 video",
-   "moment": "",
-   "frame_index": 648,
-   "gt_value": 28450.0,
-   "gt_unit": "px",
-   "gt_uncertainty": 854.0,
+   "frame_index": null,
+   "gt_value": 157.89,
+   "gt_unit": "cm",
+   "gt_uncertainty": 3.49,
    "error_bound": "2%",
    "challenges": [
     "small_or_thin"
    ],
-   "robotics_link": "detecting the object and checking that it is visible before a pick",
+   "robotics_link": "reach and motion planning between two objects",
    "evaluator": {
-    "type": "mask_area",
+    "type": "center_distance",
     "objects": [
-     "black_pad"
-    ],
-    "frame": 648
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q49",
-   "metric_domain": "image_frame",
-   "kind": "px_area",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "yellow cube farthest to the right",
-   "definition": "number of pixels the object covers in frame 588 of the 1920x1080 video",
-   "moment": "",
-   "frame_index": 588,
-   "gt_value": 3488.0,
-   "gt_unit": "px",
-   "gt_uncertainty": 114.0,
-   "error_bound": "2%",
-   "challenges": [
-    "small_or_thin"
-   ],
-   "robotics_link": "detecting the object and checking that it is visible before a pick",
-   "evaluator": {
-    "type": "mask_area",
-    "objects": [
-     "cube_yellow_4"
-    ],
-    "frame": 588
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q50",
-   "metric_domain": "object_count",
-   "kind": "count",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "",
-   "definition": "number of yellow cubes",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 4,
-   "gt_unit": "count",
-   "gt_uncertainty": 0,
-   "error_bound": "exact",
-   "challenges": [
-    "clutter_stacking"
-   ],
-   "robotics_link": "keeping an inventory of the objects to handle",
-   "evaluator": {
-    "type": "count",
-    "objects": [
-     "cube_yellow"
+     "sushi_4",
+     "black_case"
     ]
    }
   },
   {
-   "query_id": "dual-arm-tabletop-s01-q51",
-   "metric_domain": "object_count",
-   "kind": "count",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "",
-   "definition": "number of black cubes",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 4,
-   "gt_unit": "count",
-   "gt_uncertainty": 0,
-   "error_bound": "exact",
-   "challenges": [
-    "clutter_stacking"
-   ],
-   "robotics_link": "keeping an inventory of the objects to handle",
-   "evaluator": {
-    "type": "count",
-    "objects": [
-     "cube_black"
-    ]
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q52",
-   "metric_domain": "object_count",
-   "kind": "count",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "",
-   "definition": "number of pink cubes",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 1,
-   "gt_unit": "count",
-   "gt_uncertainty": 0,
-   "error_bound": "exact",
-   "challenges": [
-    "clutter_stacking"
-   ],
-   "robotics_link": "keeping an inventory of the objects to handle",
-   "evaluator": {
-    "type": "count",
-    "objects": [
-     "cube_pink"
-    ]
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q53",
-   "metric_domain": "object_count",
-   "kind": "count",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "",
-   "definition": "number of white cubes",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 1,
-   "gt_unit": "count",
-   "gt_uncertainty": 0,
-   "error_bound": "exact",
-   "challenges": [
-    "clutter_stacking"
-   ],
-   "robotics_link": "keeping an inventory of the objects to handle",
-   "evaluator": {
-    "type": "count",
-    "objects": [
-     "cube_white"
-    ]
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q54",
+   "query_id": "dual-arm-tabletop-s01-q26",
    "metric_domain": "object_count",
    "kind": "count",
    "point_a": "",
@@ -1485,59 +736,7 @@
    }
   },
   {
-   "query_id": "dual-arm-tabletop-s01-q55",
-   "metric_domain": "object_count",
-   "kind": "count",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "",
-   "definition": "number of glass candles",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 2,
-   "gt_unit": "count",
-   "gt_uncertainty": 0,
-   "error_bound": "exact",
-   "challenges": [
-    "clutter_stacking"
-   ],
-   "robotics_link": "keeping an inventory of the objects to handle",
-   "evaluator": {
-    "type": "count",
-    "objects": [
-     "candle"
-    ]
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q56",
-   "metric_domain": "object_count",
-   "kind": "count",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "",
-   "definition": "number of locomotives",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 1,
-   "gt_unit": "count",
-   "gt_uncertainty": 0,
-   "error_bound": "exact",
-   "challenges": [
-    "clutter_stacking"
-   ],
-   "robotics_link": "keeping an inventory of the objects to handle",
-   "evaluator": {
-    "type": "count",
-    "objects": [
-     "locomotive"
-    ]
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q57",
+   "query_id": "dual-arm-tabletop-s01-q27",
    "metric_domain": "object_count",
    "kind": "count",
    "point_a": "",
@@ -1563,59 +762,7 @@
    }
   },
   {
-   "query_id": "dual-arm-tabletop-s01-q58",
-   "metric_domain": "object_count",
-   "kind": "count",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "",
-   "definition": "number of large robot arms",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 2,
-   "gt_unit": "count",
-   "gt_uncertainty": 0,
-   "error_bound": "exact",
-   "challenges": [
-    "clutter_stacking"
-   ],
-   "robotics_link": "keeping an inventory of the objects to handle",
-   "evaluator": {
-    "type": "count",
-    "objects": [
-     "robot_arm"
-    ]
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q59",
-   "metric_domain": "robot_state",
-   "kind": "distance",
-   "point_a": "base centre of the left robot arm",
-   "point_b": "base centre of the right robot arm",
-   "point_c": "",
-   "object": "",
-   "definition": "horizontal distance from A to B",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 132.45,
-   "gt_unit": "cm",
-   "gt_uncertainty": 2.65,
-   "error_bound": "2%",
-   "challenges": [
-    "occlusion"
-   ],
-   "robotics_link": "a wrong arm model or pose makes planned motions collide or miss",
-   "evaluator": {
-    "type": "robot_base_distance",
-    "objects": [
-     "robot_arm"
-    ]
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q60",
+   "query_id": "dual-arm-tabletop-s01-q28",
    "metric_domain": "robot_state",
    "kind": "count",
    "point_a": "",
@@ -1632,7 +779,7 @@
    "challenges": [
     "occlusion"
    ],
-   "robotics_link": "a wrong arm model or pose makes planned motions collide or miss",
+   "robotics_link": "a wrong arm model makes planned motions collide or miss",
    "evaluator": {
     "type": "robot_joints",
     "objects": [
@@ -1642,26 +789,26 @@
    }
   },
   {
-   "query_id": "dual-arm-tabletop-s01-q61",
+   "query_id": "dual-arm-tabletop-s01-q29",
    "metric_domain": "robot_state",
-   "kind": "angle",
+   "kind": "count",
    "point_a": "",
    "point_b": "",
    "point_c": "",
    "object": "left robot arm, seen from the camera's side of the table",
-   "definition": "angle at the elbow joint between the upper arm and the forearm",
+   "definition": "number of joints whose axis is parallel to the elbow joint's, including the elbow",
    "moment": "",
    "frame_index": null,
-   "gt_value": 66.85,
-   "gt_unit": "deg",
-   "gt_uncertainty": 3.0,
-   "error_bound": "2%",
+   "gt_value": 3,
+   "gt_unit": "count",
+   "gt_uncertainty": 0,
+   "error_bound": "exact",
    "challenges": [
     "occlusion"
    ],
-   "robotics_link": "a wrong arm model or pose makes planned motions collide or miss",
+   "robotics_link": "a wrong arm model makes planned motions collide or miss",
    "evaluator": {
-    "type": "robot_elbow_angle",
+    "type": "robot_parallel_axes",
     "objects": [
      "robot_arm"
     ],
@@ -1669,88 +816,7 @@
    }
   },
   {
-   "query_id": "dual-arm-tabletop-s01-q62",
-   "metric_domain": "robot_state",
-   "kind": "distance",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "left robot arm, seen from the camera's side of the table",
-   "definition": "length of the upper arm, from the shoulder to the elbow joint axis",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 42.5,
-   "gt_unit": "cm",
-   "gt_uncertainty": 0.1,
-   "error_bound": "2%",
-   "challenges": [
-    "occlusion"
-   ],
-   "robotics_link": "a wrong arm model or pose makes planned motions collide or miss",
-   "evaluator": {
-    "type": "robot_upper_arm",
-    "objects": [
-     "robot_arm"
-    ],
-    "side": "left"
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q63",
-   "metric_domain": "robot_state",
-   "kind": "distance",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "left robot arm, seen from the camera's side of the table",
-   "definition": "length of the forearm, from the elbow to the first wrist joint axis",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 39.22,
-   "gt_unit": "cm",
-   "gt_uncertainty": 0.1,
-   "error_bound": "2%",
-   "challenges": [
-    "occlusion"
-   ],
-   "robotics_link": "a wrong arm model or pose makes planned motions collide or miss",
-   "evaluator": {
-    "type": "robot_forearm",
-    "objects": [
-     "robot_arm"
-    ],
-    "side": "left"
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q64",
-   "metric_domain": "robot_state",
-   "kind": "height_above",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "left robot arm, seen from the camera's side of the table",
-   "definition": "height of the gripper's mounting face above the tablecloth",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 40.61,
-   "gt_unit": "cm",
-   "gt_uncertainty": 1.5,
-   "error_bound": "2%",
-   "challenges": [
-    "occlusion"
-   ],
-   "robotics_link": "a wrong arm model or pose makes planned motions collide or miss",
-   "evaluator": {
-    "type": "robot_flange_height",
-    "objects": [
-     "robot_arm"
-    ],
-    "side": "left"
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q65",
+   "query_id": "dual-arm-tabletop-s01-q30",
    "metric_domain": "robot_state",
    "kind": "count",
    "point_a": "",
@@ -1767,7 +833,7 @@
    "challenges": [
     "occlusion"
    ],
-   "robotics_link": "a wrong arm model or pose makes planned motions collide or miss",
+   "robotics_link": "a wrong arm model makes planned motions collide or miss",
    "evaluator": {
     "type": "robot_joints",
     "objects": [
@@ -1777,26 +843,26 @@
    }
   },
   {
-   "query_id": "dual-arm-tabletop-s01-q66",
+   "query_id": "dual-arm-tabletop-s01-q31",
    "metric_domain": "robot_state",
-   "kind": "angle",
+   "kind": "count",
    "point_a": "",
    "point_b": "",
    "point_c": "",
    "object": "right robot arm, seen from the camera's side of the table",
-   "definition": "angle at the elbow joint between the upper arm and the forearm",
+   "definition": "number of joints whose axis is parallel to the elbow joint's, including the elbow",
    "moment": "",
    "frame_index": null,
-   "gt_value": 78.66,
-   "gt_unit": "deg",
-   "gt_uncertainty": 3.0,
-   "error_bound": "2%",
+   "gt_value": 3,
+   "gt_unit": "count",
+   "gt_uncertainty": 0,
+   "error_bound": "exact",
    "challenges": [
     "occlusion"
    ],
-   "robotics_link": "a wrong arm model or pose makes planned motions collide or miss",
+   "robotics_link": "a wrong arm model makes planned motions collide or miss",
    "evaluator": {
-    "type": "robot_elbow_angle",
+    "type": "robot_parallel_axes",
     "objects": [
      "robot_arm"
     ],
@@ -1804,114 +870,7 @@
    }
   },
   {
-   "query_id": "dual-arm-tabletop-s01-q67",
-   "metric_domain": "robot_state",
-   "kind": "distance",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "right robot arm, seen from the camera's side of the table",
-   "definition": "length of the upper arm, from the shoulder to the elbow joint axis",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 42.5,
-   "gt_unit": "cm",
-   "gt_uncertainty": 0.1,
-   "error_bound": "2%",
-   "challenges": [
-    "occlusion"
-   ],
-   "robotics_link": "a wrong arm model or pose makes planned motions collide or miss",
-   "evaluator": {
-    "type": "robot_upper_arm",
-    "objects": [
-     "robot_arm"
-    ],
-    "side": "right"
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q68",
-   "metric_domain": "robot_state",
-   "kind": "distance",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "right robot arm, seen from the camera's side of the table",
-   "definition": "length of the forearm, from the elbow to the first wrist joint axis",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 39.22,
-   "gt_unit": "cm",
-   "gt_uncertainty": 0.1,
-   "error_bound": "2%",
-   "challenges": [
-    "occlusion"
-   ],
-   "robotics_link": "a wrong arm model or pose makes planned motions collide or miss",
-   "evaluator": {
-    "type": "robot_forearm",
-    "objects": [
-     "robot_arm"
-    ],
-    "side": "right"
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q69",
-   "metric_domain": "robot_state",
-   "kind": "height_above",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "right robot arm, seen from the camera's side of the table",
-   "definition": "height of the gripper's mounting face above the tablecloth",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 43.16,
-   "gt_unit": "cm",
-   "gt_uncertainty": 1.5,
-   "error_bound": "2%",
-   "challenges": [
-    "occlusion"
-   ],
-   "robotics_link": "a wrong arm model or pose makes planned motions collide or miss",
-   "evaluator": {
-    "type": "robot_flange_height",
-    "objects": [
-     "robot_arm"
-    ],
-    "side": "right"
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q70",
-   "metric_domain": "motion",
-   "kind": "angle",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "",
-   "definition": "angle the locomotive travels around the centre of the track in the first 5 seconds",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 86.43,
-   "gt_unit": "deg",
-   "gt_uncertainty": 1.73,
-   "error_bound": "2%",
-   "challenges": [
-    "dynamic_scene"
-   ],
-   "robotics_link": "timing a pick from, or a place onto, a moving object",
-   "evaluator": {
-    "type": "travel_angle",
-    "objects": [
-     "locomotive"
-    ]
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q71",
+   "query_id": "dual-arm-tabletop-s01-q32",
    "metric_domain": "motion",
    "kind": "declared",
    "point_a": "",
@@ -1937,7 +896,7 @@
    }
   },
   {
-   "query_id": "dual-arm-tabletop-s01-q72",
+   "query_id": "dual-arm-tabletop-s01-q33",
    "metric_domain": "motion",
    "kind": "distance",
    "point_a": "",
@@ -1947,9 +906,9 @@
    "definition": "horizontal distance from the centre of the track to the centre of the locomotive",
    "moment": "",
    "frame_index": null,
-   "gt_value": 18.91,
+   "gt_value": 19.11,
    "gt_unit": "cm",
-   "gt_uncertainty": 0.5,
+   "gt_uncertainty": 0.26,
    "error_bound": "2%",
    "challenges": [
     "dynamic_scene"
@@ -1963,629 +922,80 @@
    }
   },
   {
-   "query_id": "dual-arm-tabletop-s01-q73",
-   "metric_domain": "motion",
-   "kind": "path_length",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "",
-   "definition": "distance along the track between the centres of two neighbouring wagons",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 12.42,
-   "gt_unit": "cm",
-   "gt_uncertainty": 0.4,
-   "error_bound": "2%",
-   "challenges": [
-    "dynamic_scene"
-   ],
-   "robotics_link": "timing a pick from, or a place onto, a moving object",
-   "evaluator": {
-    "type": "wagon_pitch",
-    "objects": [
-     "wagon"
-    ]
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q74",
-   "metric_domain": "robot_state",
-   "kind": "height_above",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "left robot arm, seen from the camera's side of the table",
-   "definition": "height of the elbow joint's axis above the tablecloth",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 61.0,
-   "gt_unit": "cm",
-   "gt_uncertainty": 1.79,
-   "error_bound": "2%",
-   "challenges": [
-    "occlusion"
-   ],
-   "robotics_link": "a wrong arm pose makes planned motions collide or miss",
-   "evaluator": {
-    "type": "robot_elbow_height",
-    "objects": [
-     "robot_arm"
-    ],
-    "side": "left"
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q75",
-   "metric_domain": "robot_state",
-   "kind": "height_above",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "left robot arm, seen from the camera's side of the table",
-   "definition": "height of the first wrist joint's axis above the tablecloth",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 51.48,
-   "gt_unit": "cm",
-   "gt_uncertainty": 1.71,
-   "error_bound": "2%",
-   "challenges": [
-    "occlusion"
-   ],
-   "robotics_link": "a wrong arm pose makes planned motions collide or miss",
-   "evaluator": {
-    "type": "robot_wrist_height",
-    "objects": [
-     "robot_arm"
-    ],
-    "side": "left"
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q76",
-   "metric_domain": "robot_state",
-   "kind": "distance",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "left robot arm, seen from the camera's side of the table",
-   "definition": "shortest distance from the axis of the base joint (joint 1) to the centre of the gripper's mounting face",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 42.45,
-   "gt_unit": "cm",
-   "gt_uncertainty": 1.65,
-   "error_bound": "2%",
-   "challenges": [
-    "occlusion"
-   ],
-   "robotics_link": "sets how far the gripper moves when the joint turns",
-   "evaluator": {
-    "type": "robot_lever",
-    "objects": [
-     "robot_arm"
-    ],
-    "side": "left",
-    "joint": 1
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q77",
-   "metric_domain": "robot_state",
-   "kind": "distance",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "left robot arm, seen from the camera's side of the table",
-   "definition": "shortest distance from the axis of the shoulder joint (joint 2) to the centre of the gripper's mounting face",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 45.76,
-   "gt_unit": "cm",
-   "gt_uncertainty": 1.67,
-   "error_bound": "2%",
-   "challenges": [
-    "occlusion"
-   ],
-   "robotics_link": "sets how far the gripper moves when the joint turns",
-   "evaluator": {
-    "type": "robot_lever",
-    "objects": [
-     "robot_arm"
-    ],
-    "side": "left",
-    "joint": 2
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q78",
-   "metric_domain": "robot_state",
-   "kind": "distance",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "left robot arm, seen from the camera's side of the table",
-   "definition": "shortest distance from the axis of the elbow joint (joint 3) to the centre of the gripper's mounting face",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 51.3,
-   "gt_unit": "cm",
-   "gt_uncertainty": 1.71,
-   "error_bound": "2%",
-   "challenges": [
-    "occlusion"
-   ],
-   "robotics_link": "sets how far the gripper moves when the joint turns",
-   "evaluator": {
-    "type": "robot_lever",
-    "objects": [
-     "robot_arm"
-    ],
-    "side": "left",
-    "joint": 3
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q79",
+   "query_id": "dual-arm-tabletop-s01-q34",
    "metric_domain": "robot_state",
    "kind": "angle",
    "point_a": "",
    "point_b": "",
    "point_c": "",
    "object": "left robot arm, seen from the camera's side of the table",
-   "definition": "angle between the upper arm and the vertical",
+   "definition": "how far the elbow joint may turn each way from its zero position (half its range of motion)",
    "moment": "",
    "frame_index": null,
-   "gt_value": 9.09,
+   "gt_value": 180.0,
    "gt_unit": "deg",
-   "gt_uncertainty": 3.0,
-   "error_bound": "abs:2",
-   "challenges": [
-    "occlusion"
-   ],
-   "robotics_link": "a wrong arm pose makes planned motions collide or miss",
-   "evaluator": {
-    "type": "robot_upper_arm_tilt",
-    "objects": [
-     "robot_arm"
-    ],
-    "side": "left"
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q80",
-   "metric_domain": "robot_state",
-   "kind": "angle",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "left robot arm, seen from the camera's side of the table",
-   "definition": "angle between the forearm and the vertical",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 75.94,
-   "gt_unit": "deg",
-   "gt_uncertainty": 3.0,
-   "error_bound": "abs:2",
-   "challenges": [
-    "occlusion"
-   ],
-   "robotics_link": "a wrong arm pose makes planned motions collide or miss",
-   "evaluator": {
-    "type": "robot_forearm_tilt",
-    "objects": [
-     "robot_arm"
-    ],
-    "side": "left"
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q81",
-   "metric_domain": "robot_state",
-   "kind": "angle",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "left robot arm, seen from the camera's side of the table",
-   "definition": "angle between the axis of the last joint and the vertical",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 5.39,
-   "gt_unit": "deg",
-   "gt_uncertainty": 3.0,
-   "error_bound": "abs:2",
-   "challenges": [
-    "occlusion"
-   ],
-   "robotics_link": "a wrong arm pose makes planned motions collide or miss",
-   "evaluator": {
-    "type": "robot_gripper_tilt",
-    "objects": [
-     "robot_arm"
-    ],
-    "side": "left"
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q82",
-   "metric_domain": "robot_state",
-   "kind": "count",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "left robot arm, seen from the camera's side of the table",
-   "definition": "number of joints whose axis is parallel to the elbow joint's, including the elbow",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 3,
-   "gt_unit": "count",
    "gt_uncertainty": 0.0,
-   "error_bound": "exact",
-   "challenges": [
-    "occlusion"
-   ],
-   "robotics_link": "sets how far the gripper moves when the joint turns",
-   "evaluator": {
-    "type": "robot_parallel_axes",
-    "objects": [
-     "robot_arm"
-    ],
-    "side": "left"
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q83",
-   "metric_domain": "robot_state",
-   "kind": "distance",
-   "point_a": "base centre of the left robot arm",
-   "point_b": "centre of the train track",
-   "point_c": "",
-   "object": "",
-   "definition": "horizontal distance from A to B",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 80.77,
-   "gt_unit": "cm",
-   "gt_uncertainty": 1.98,
-   "error_bound": "2%",
-   "challenges": [
-    "occlusion"
-   ],
-   "robotics_link": "tells whether and how the arm can reach the object",
-   "evaluator": {
-    "type": "robot_base_to",
-    "objects": [
-     "robot_arm",
-     "track"
-    ],
-    "side": "left"
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q84",
-   "metric_domain": "robot_state",
-   "kind": "distance",
-   "point_a": "base centre of the left robot arm",
-   "point_b": "centre of the grill pan with its handle",
-   "point_c": "",
-   "object": "",
-   "definition": "horizontal distance from A to B",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 41.63,
-   "gt_unit": "cm",
-   "gt_uncertainty": 1.64,
-   "error_bound": "2%",
-   "challenges": [
-    "occlusion"
-   ],
-   "robotics_link": "tells whether and how the arm can reach the object",
-   "evaluator": {
-    "type": "robot_base_to",
-    "objects": [
-     "robot_arm",
-     "grill_pan"
-    ],
-    "side": "left"
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q85",
-   "metric_domain": "robot_state",
-   "kind": "distance",
-   "point_a": "base centre of the left robot arm",
-   "point_b": "centre of the water bottle",
-   "point_c": "",
-   "object": "",
-   "definition": "horizontal distance from A to B",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 46.59,
-   "gt_unit": "cm",
-   "gt_uncertainty": 1.67,
-   "error_bound": "2%",
-   "challenges": [
-    "occlusion"
-   ],
-   "robotics_link": "tells whether and how the arm can reach the object",
-   "evaluator": {
-    "type": "robot_base_to",
-    "objects": [
-     "robot_arm",
-     "water_bottle"
-    ],
-    "side": "left"
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q86",
-   "metric_domain": "robot_state",
-   "kind": "distance",
-   "point_a": "centre of the left gripper's mounting face",
-   "point_b": "centre of the train track",
-   "point_c": "",
-   "object": "",
-   "definition": "horizontal distance from A to B",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 51.05,
-   "gt_unit": "cm",
-   "gt_uncertainty": 1.71,
-   "error_bound": "2%",
-   "challenges": [
-    "occlusion"
-   ],
-   "robotics_link": "tells whether and how the arm can reach the object",
-   "evaluator": {
-    "type": "robot_flange_to",
-    "objects": [
-     "robot_arm",
-     "track"
-    ],
-    "side": "left"
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q87",
-   "metric_domain": "robot_state",
-   "kind": "height_above",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "right robot arm, seen from the camera's side of the table",
-   "definition": "height of the elbow joint's axis above the tablecloth",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 60.97,
-   "gt_unit": "cm",
-   "gt_uncertainty": 1.79,
-   "error_bound": "2%",
-   "challenges": [
-    "occlusion"
-   ],
-   "robotics_link": "a wrong arm pose makes planned motions collide or miss",
-   "evaluator": {
-    "type": "robot_elbow_height",
-    "objects": [
-     "robot_arm"
-    ],
-    "side": "right"
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q88",
-   "metric_domain": "robot_state",
-   "kind": "height_above",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "right robot arm, seen from the camera's side of the table",
-   "definition": "height of the first wrist joint's axis above the tablecloth",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 56.1,
-   "gt_unit": "cm",
-   "gt_uncertainty": 1.75,
-   "error_bound": "2%",
-   "challenges": [
-    "occlusion"
-   ],
-   "robotics_link": "a wrong arm pose makes planned motions collide or miss",
-   "evaluator": {
-    "type": "robot_wrist_height",
-    "objects": [
-     "robot_arm"
-    ],
-    "side": "right"
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q89",
-   "metric_domain": "robot_state",
-   "kind": "distance",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "right robot arm, seen from the camera's side of the table",
-   "definition": "shortest distance from the axis of the base joint (joint 1) to the centre of the gripper's mounting face",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 33.27,
-   "gt_unit": "cm",
-   "gt_uncertainty": 1.59,
-   "error_bound": "2%",
-   "challenges": [
-    "occlusion"
-   ],
-   "robotics_link": "sets how far the gripper moves when the joint turns",
-   "evaluator": {
-    "type": "robot_lever",
-    "objects": [
-     "robot_arm"
-    ],
-    "side": "right",
-    "joint": 1
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q90",
-   "metric_domain": "robot_state",
-   "kind": "distance",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "right robot arm, seen from the camera's side of the table",
-   "definition": "shortest distance from the axis of the shoulder joint (joint 2) to the centre of the gripper's mounting face",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 38.88,
-   "gt_unit": "cm",
-   "gt_uncertainty": 1.62,
-   "error_bound": "2%",
-   "challenges": [
-    "occlusion"
-   ],
-   "robotics_link": "sets how far the gripper moves when the joint turns",
-   "evaluator": {
-    "type": "robot_lever",
-    "objects": [
-     "robot_arm"
-    ],
-    "side": "right",
-    "joint": 2
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q91",
-   "metric_domain": "robot_state",
-   "kind": "distance",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "right robot arm, seen from the camera's side of the table",
-   "definition": "shortest distance from the axis of the elbow joint (joint 3) to the centre of the gripper's mounting face",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 37.71,
-   "gt_unit": "cm",
-   "gt_uncertainty": 1.62,
-   "error_bound": "2%",
-   "challenges": [
-    "occlusion"
-   ],
-   "robotics_link": "sets how far the gripper moves when the joint turns",
-   "evaluator": {
-    "type": "robot_lever",
-    "objects": [
-     "robot_arm"
-    ],
-    "side": "right",
-    "joint": 3
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q92",
-   "metric_domain": "robot_state",
-   "kind": "angle",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "right robot arm, seen from the camera's side of the table",
-   "definition": "angle between the upper arm and the vertical",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 4.2,
-   "gt_unit": "deg",
-   "gt_uncertainty": 3.0,
    "error_bound": "abs:2",
    "challenges": [
     "occlusion"
    ],
-   "robotics_link": "a wrong arm pose makes planned motions collide or miss",
+   "robotics_link": "a wrong arm model makes planned motions collide or miss",
    "evaluator": {
-    "type": "robot_upper_arm_tilt",
+    "type": "robot_elbow_range",
     "objects": [
      "robot_arm"
     ],
-    "side": "right"
+    "side": "left"
    }
   },
   {
-   "query_id": "dual-arm-tabletop-s01-q93",
+   "query_id": "dual-arm-tabletop-s01-q35",
    "metric_domain": "robot_state",
-   "kind": "angle",
+   "kind": "extent",
    "point_a": "",
    "point_b": "",
    "point_c": "",
-   "object": "right robot arm, seen from the camera's side of the table",
-   "definition": "angle between the forearm and the vertical",
+   "object": "left robot arm, seen from the camera's side of the table",
+   "definition": "largest torque the motor of the first wrist joint (the joint after the elbow) may apply",
    "moment": "",
    "frame_index": null,
-   "gt_value": 82.86,
-   "gt_unit": "deg",
-   "gt_uncertainty": 3.0,
-   "error_bound": "abs:2",
-   "challenges": [
-    "occlusion"
-   ],
-   "robotics_link": "a wrong arm pose makes planned motions collide or miss",
-   "evaluator": {
-    "type": "robot_forearm_tilt",
-    "objects": [
-     "robot_arm"
-    ],
-    "side": "right"
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q94",
-   "metric_domain": "robot_state",
-   "kind": "angle",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "right robot arm, seen from the camera's side of the table",
-   "definition": "angle between the axis of the last joint and the vertical",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 21.82,
-   "gt_unit": "deg",
-   "gt_uncertainty": 3.0,
-   "error_bound": "abs:2",
-   "challenges": [
-    "occlusion"
-   ],
-   "robotics_link": "a wrong arm pose makes planned motions collide or miss",
-   "evaluator": {
-    "type": "robot_gripper_tilt",
-    "objects": [
-     "robot_arm"
-    ],
-    "side": "right"
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q95",
-   "metric_domain": "robot_state",
-   "kind": "count",
-   "point_a": "",
-   "point_b": "",
-   "point_c": "",
-   "object": "right robot arm, seen from the camera's side of the table",
-   "definition": "number of joints whose axis is parallel to the elbow joint's, including the elbow",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 3,
-   "gt_unit": "count",
+   "gt_value": 28.0,
+   "gt_unit": "N m",
    "gt_uncertainty": 0.0,
-   "error_bound": "exact",
+   "error_bound": "2%",
    "challenges": [
     "occlusion"
    ],
-   "robotics_link": "sets how far the gripper moves when the joint turns",
+   "robotics_link": "a wrong arm model makes planned motions collide or miss",
    "evaluator": {
-    "type": "robot_parallel_axes",
+    "type": "robot_wrist_torque",
+    "objects": [
+     "robot_arm"
+    ],
+    "side": "left"
+   }
+  },
+  {
+   "query_id": "dual-arm-tabletop-s01-q36",
+   "metric_domain": "robot_state",
+   "kind": "angle",
+   "point_a": "",
+   "point_b": "",
+   "point_c": "",
+   "object": "right robot arm, seen from the camera's side of the table",
+   "definition": "how far the elbow joint may turn each way from its zero position (half its range of motion)",
+   "moment": "",
+   "frame_index": null,
+   "gt_value": 180.0,
+   "gt_unit": "deg",
+   "gt_uncertainty": 0.0,
+   "error_bound": "abs:2",
+   "challenges": [
+    "occlusion"
+   ],
+   "robotics_link": "a wrong arm model makes planned motions collide or miss",
+   "evaluator": {
+    "type": "robot_elbow_range",
     "objects": [
      "robot_arm"
     ],
@@ -2593,141 +1003,30 @@
    }
   },
   {
-   "query_id": "dual-arm-tabletop-s01-q96",
+   "query_id": "dual-arm-tabletop-s01-q37",
    "metric_domain": "robot_state",
-   "kind": "distance",
-   "point_a": "base centre of the right robot arm",
-   "point_b": "centre of the train track",
+   "kind": "extent",
+   "point_a": "",
+   "point_b": "",
    "point_c": "",
-   "object": "",
-   "definition": "horizontal distance from A to B",
+   "object": "right robot arm, seen from the camera's side of the table",
+   "definition": "largest torque the motor of the first wrist joint (the joint after the elbow) may apply",
    "moment": "",
    "frame_index": null,
-   "gt_value": 51.86,
-   "gt_unit": "cm",
-   "gt_uncertainty": 1.71,
+   "gt_value": 28.0,
+   "gt_unit": "N m",
+   "gt_uncertainty": 0.0,
    "error_bound": "2%",
    "challenges": [
     "occlusion"
    ],
-   "robotics_link": "tells whether and how the arm can reach the object",
+   "robotics_link": "a wrong arm model makes planned motions collide or miss",
    "evaluator": {
-    "type": "robot_base_to",
-    "objects": [
-     "robot_arm",
-     "track"
-    ],
-    "side": "right"
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q97",
-   "metric_domain": "robot_state",
-   "kind": "distance",
-   "point_a": "base centre of the right robot arm",
-   "point_b": "centre of the yellow tray",
-   "point_c": "",
-   "object": "",
-   "definition": "horizontal distance from A to B",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 36.83,
-   "gt_unit": "cm",
-   "gt_uncertainty": 1.61,
-   "error_bound": "2%",
-   "challenges": [
-    "occlusion"
-   ],
-   "robotics_link": "tells whether and how the arm can reach the object",
-   "evaluator": {
-    "type": "robot_base_to",
-    "objects": [
-     "robot_arm",
-     "yellow_tray"
-    ],
-    "side": "right"
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q98",
-   "metric_domain": "robot_state",
-   "kind": "distance",
-   "point_a": "base centre of the right robot arm",
-   "point_b": "centre of the small dark-blue can",
-   "point_c": "",
-   "object": "",
-   "definition": "horizontal distance from A to B",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 82.61,
-   "gt_unit": "cm",
-   "gt_uncertainty": 2.0,
-   "error_bound": "2%",
-   "challenges": [
-    "occlusion"
-   ],
-   "robotics_link": "tells whether and how the arm can reach the object",
-   "evaluator": {
-    "type": "robot_base_to",
-    "objects": [
-     "robot_arm",
-     "small_can"
-    ],
-    "side": "right"
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q99",
-   "metric_domain": "robot_state",
-   "kind": "distance",
-   "point_a": "centre of the right gripper's mounting face",
-   "point_b": "centre of the train track",
-   "point_c": "",
-   "object": "",
-   "definition": "horizontal distance from A to B",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 34.36,
-   "gt_unit": "cm",
-   "gt_uncertainty": 1.6,
-   "error_bound": "2%",
-   "challenges": [
-    "occlusion"
-   ],
-   "robotics_link": "tells whether and how the arm can reach the object",
-   "evaluator": {
-    "type": "robot_flange_to",
-    "objects": [
-     "robot_arm",
-     "track"
-    ],
-    "side": "right"
-   }
-  },
-  {
-   "query_id": "dual-arm-tabletop-s01-q100",
-   "metric_domain": "robot_state",
-   "kind": "distance",
-   "point_a": "centre of the left gripper's mounting face",
-   "point_b": "centre of the right gripper's mounting face",
-   "point_c": "",
-   "object": "",
-   "definition": "straight-line distance from A to B",
-   "moment": "",
-   "frame_index": null,
-   "gt_value": 84.43,
-   "gt_unit": "cm",
-   "gt_uncertainty": 2.5,
-   "error_bound": "2%",
-   "challenges": [
-    "occlusion"
-   ],
-   "robotics_link": "keeping two arms apart when both move",
-   "evaluator": {
-    "type": "robot_flange_distance",
+    "type": "robot_wrist_torque",
     "objects": [
      "robot_arm"
-    ]
+    ],
+    "side": "right"
    }
   }
  ]

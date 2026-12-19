@@ -12,14 +12,11 @@ from scipy.optimize import least_squares, linear_sum_assignment
 from scipy.spatial import ConvexHull
 from scipy.spatial.distance import cdist
 
-from engines.snapshot import ARM_JOINT, CATEGORIES, COMMAND, OBJECT
+from engines.snapshot import ARM_JOINT, CATEGORIES, OBJECT
 
 GROUPS = {"size": "size", "center_distance": "layout", "gap": "layout", "mask_area": "image", "count": "count", "travel_angle": "motion",
           "direction": "motion", "orbit_radius": "motion", "wagon_pitch": "motion"}        # robot_* -> robot
-MOVABLE = ("corn_can", "small_can", "candle", "water_bottle", "plate", "cube_yellow", "cube_black", "cube_pink", "cube_white", "grill_pan",
-           "yellow_tray", "sushi")
-RIDERS = ("plate", "sushi")             # some of them stand on the wagons
-STILL_M, STILL_DEG, ARM_HOLDS_DEG, RESPONDS, ON_TRACK_M, PARALLEL_DEG, CARRIED_M = .02, 10., 2., .5, .01, 10., .01
+PARALLEL_DEG = 10.
 
 category = lambda name: OBJECT.match(name)[1]
 kind_of = lambda reference: re.sub(r"_\d+$", "", reference)
@@ -62,8 +59,9 @@ class Scene:
 
 
 def align(scene, gt):
-    """(turn, shift) taking the submission to the ground-truth frame, from the objects that exist once in both."""
-    single = [n for n in gt["objects"] if kind_of(n) == n and len(scene.of(n)) == 1]
+    """(turn, shift) taking the submission to the ground-truth frame, from the objects on the robot table that exist once in both.
+    (Not the desk's: where it stands against the table is known only to a few centimetres.)"""
+    single = [n for n in gt["objects"] if kind_of(n) == n and not gt["objects"][n].get("desk") and len(scene.of(n)) == 1]
     if len(single) < 3:
         return None
     ours = np.array([scene.center(scene.of(n)[0]) for n in single])
@@ -189,6 +187,11 @@ def robot(scene, query, gt, pose, **_):
     if kind == "robot_lever":
         joint, flange = chain[query["joint"] - 1], flanges[query["side"]]
         return None if flange is None else np.linalg.norm(off_axis(flange - joint["anchor"], joint["axis"]))
+    if kind == "robot_elbow_range":         # how far the elbow may turn each way from zero; unbounded is never right
+        limits = chain[2].get("range")
+        return None if limits is None else (limits[1] - limits[0]) / 2
+    if kind == "robot_wrist_torque":
+        return chain[3].get("torque")
     if kind == "robot_gripper_tilt":
         return tilt(chain[-1]["axis"])
     axis = chain[2]["axis"]             # the elbow's; link lengths and the angle are taken square to it
@@ -201,15 +204,19 @@ def robot(scene, query, gt, pose, **_):
     return np.linalg.norm(upper if kind == "robot_upper_arm" else fore)
 
 
-def orbit(scene, name):
-    """(angle over time, radius over time, height over time) of the body's middle around the circle it drives on."""
-    snap = scene.snap
-    if name not in snap.poses:
-        return None
-    poses = snap.poses[name]
+def track_of(scene, name):
+    """Where the middle of the object's geometry is at each time (a body's origin can sit anywhere, such as on a hinge)."""
+    poses = scene.snap.poses[name]
     middle = np.r_[scene.center(name), scene.vertices[name][:, 2].mean()]
     local = quaternion_matrix(poses[0, 3:]).T @ (middle - poses[0, :3])
-    path = np.array([p[:3] + quaternion_matrix(p[3:]) @ local for p in poses])
+    return np.array([p[:3] + quaternion_matrix(p[3:]) @ local for p in poses])
+
+
+def orbit(scene, name):
+    """(angle over time, radius over time, height over time) of the body's middle around the circle it drives on."""
+    if name not in scene.snap.poses:
+        return None
+    path = track_of(scene, name)
     if np.linalg.norm(path[:, :2] - path[0, :2], axis=1).max() < .05 or not np.isfinite(path).all():
         return None                     # it does not drive
     A = np.c_[2 * path[:, :2], np.ones(len(path))]
@@ -250,50 +257,14 @@ MEASURE = dict(size=size, center_distance=center_distance, gap=gap, mask_area=ma
                orbit_radius=motion, wagon_pitch=motion)
 
 
-def carries(snap, joint):
-    """Whether the flange swung about the joint's axis by the angle the joint turned."""
-    from scipy.spatial.transform import Rotation
-    name = joint["name"]
-    flange = snap.frames.get(f"{ARM_JOINT.match(name)[1]}_flange")
-    if flange is None or name not in snap.carried or abs(snap.response.get(name, 0.)) < RESPONDS:
-        return False
-    arm = flange - joint["anchor"]
-    due = [Rotation.from_rotvec(joint["axis"] * s * snap.response[name] * COMMAND).apply(arm) - arm for s in (1, -1)]      # (either sense: limits may reverse it)
-    return bool(min(np.linalg.norm(snap.carried[name] - d) for d in due) < CARRIED_M)
-
-
-def physics(scene, gt, pose):
-    """Shares in 0..1 that need no ground truth beyond which objects can be picked up."""
-    snap, track = scene.snap, scene.of("track")
-    rides = lambda n: category(n) in RIDERS and track and np.linalg.norm(scene.center(n) - scene.center(track[0])) < .24
-    still, free = [], []
-    for n in scene.names:
-        if category(n) in ("locomotive", "wagon", "robot_arm", "flame") or rides(n):
-            continue
-        if category(n) in MOVABLE:
-            free.append(scene.dynamic[n])
-        start, end = snap.poses[n][0], snap.poses[n][-1]
-        turned = np.degrees(2 * np.arccos(np.clip(abs(start[3:] @ end[3:]), 0, 1)))
-        still.append(bool(np.linalg.norm(end[:3] - start[:3]) < STILL_M and turned < STILL_DEG))
-    arm_joints = [j for j in snap.joints if ARM_JOINT.match(j["name"])]
-    joints = [j["name"] for j in arm_joints]
-    path = orbit(scene, scene.of("locomotive")[0]) if scene.of("locomotive") else None
-    share = lambda values: float(np.mean(values)) if len(values) else 0.
-    return {"objects stay where they were put": share(still), "objects that can be picked up are free bodies": share(free),
-            "arms hold their pose": share([np.degrees(np.ptp(snap.angles[j])) < ARM_HOLDS_DEG if j in snap.angles else False for j in joints]),
-            "arm joints follow a command": share([RESPONDS < snap.response.get(j, 0.) < 2 - RESPONDS for j in joints]),
-            "turning a joint swings the gripper": share([carries(snap, j) for j in arm_joints]),
-            "the train stays on its circle": float(path is not None and np.ptp(path[1]) < ON_TRACK_M and np.ptp(path[2]) < ON_TRACK_M)}
-
-
 def describe(q):
-    points = [f"{k[-1].upper()}: {q[k]}" for k in ("point_a", "point_b") if q[k]]
+    points = [f"{k[-1].upper()}: {q[k]}" for k in ("point_a", "point_b", "point_c") if q.get(k)]
     return "; ".join([q["definition"], *points, *([q["object"]] if q["object"] else [])])
 
 
 def evaluate(snap, gt):
-    """The report: every question with the measured value and verdict, the score of each group and their mean."""
-    report = dict(engine=snap.engine, error=snap.error, groups={}, score=0., questions=[], physics={}, placement_error_m={})
+    """The report: every question with the measured value and verdict, and the score: the share of questions answered correctly."""
+    report = dict(engine=snap.engine, error=snap.error, score=0., correct=0, questions=[], placement_error_m={})
     if not snap.bodies:
         return report
     scene = Scene(snap)
@@ -312,11 +283,8 @@ def evaluate(snap, gt):
         limit = 1e-9 if bound == "exact" else float(bound[4:]) / abs(q["gt_value"]) if bound.startswith("abs:") else float(bound.rstrip("%")) / 100
         report["questions"].append(dict(id=q["query_id"], group=GROUPS.get(kind, "robot"), question=describe(q), truth=q["gt_value"], unit=q["gt_unit"],
                                         measured=None if value is None else round(value, 3), error=error, limit=limit, correct=error is not None and error <= limit))
-    report["physics"] = physics(scene, gt, pose) if snap.poses and not snap.error else {}
-    for group in dict.fromkeys(q["group"] for q in report["questions"]):
-        report["groups"][group] = float(np.mean([q["correct"] for q in report["questions"] if q["group"] == group]))
-    report["groups"]["physics"] = float(np.mean(list(report["physics"].values()))) if report["physics"] else 0.
-    report["score"] = float(np.mean(list(report["groups"].values())))
+    report["correct"] = sum(q["correct"] for q in report["questions"])
+    report["score"] = report["correct"] / len(report["questions"])
     if pose is not None:
         report["placement_error_m"] = {n: round(float(np.linalg.norm(pose[0] @ scene.center(b) + pose[1][:2] - gt["objects"][n]["center"])), 4)
                                        for n, b in sorted(pairs.items())}

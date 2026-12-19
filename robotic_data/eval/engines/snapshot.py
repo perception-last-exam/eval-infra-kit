@@ -2,6 +2,7 @@
 
 bodies   [{name, parent, dynamic, vertices (n, 3), faces (m, 3)}]      geometry in world coordinates at the start
 joints   [{name, body, type ("revolute", "prismatic", "other"), axis, anchor}]     world coordinates at the start
+         and range (lower, upper) in degrees or metres, torque: the largest force or torque its motor may apply; None if unbounded
 frames   {name: position}                                              named points such as robot_arm_1_flange
 times    (t,)  and  poses {body: (t, 7)}  position and wxyz quaternion, over RUN_S seconds from the start state
 angles   {joint: (t,)}      joint positions over that time, in radians or metres
@@ -15,7 +16,8 @@ from dataclasses import dataclass, field
 RUN_S, SAMPLE_S = 8., .05
 COMMAND, RESPONSE_S = .15, 1.5          # radians, seconds
 CATEGORIES = ("corn_can", "small_can", "candle", "flame", "water_bottle", "plate", "spinner_board", "black_pad", "yellow_tray", "cube_yellow",
-              "cube_black", "cube_pink", "cube_white", "track", "locomotive", "wagon", "grill_pan", "sushi", "humanoid", "robot_arm", "table")
+              "cube_black", "track", "locomotive", "wagon", "grill_pan", "sushi", "robot_arm", "table", "side_desk", "keyboard", "black_case",
+              "desk_item")
 OBJECT = re.compile(rf"^({'|'.join(CATEGORIES)})_(\d+)$")
 ARM_JOINT = re.compile(r"^(robot_arm_\d+)_joint_(\d+)$")
 

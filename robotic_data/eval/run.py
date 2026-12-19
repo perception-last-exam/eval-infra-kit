@@ -88,7 +88,7 @@ def main():
         raise SystemExit(f"the agent left no output; see {folder / 'harbor'}")
     shutil.copytree(built, folder / "output")
     report = score(folder / "output", args.engine, folder / "report")
-    print(json.dumps({k: report[k] for k in ("error", "score", "groups")}, indent=1), f"\n{folder / 'report' / 'report.md'}")
+    print(json.dumps({k: report[k] for k in ("error", "score", "correct")}, indent=1), f"\n{folder / 'report' / 'report.md'}")
 
 
 if __name__ == "__main__":

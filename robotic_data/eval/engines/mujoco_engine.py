@@ -56,8 +56,16 @@ def run(path):
                                 faces=np.concatenate(faces) if count else np.zeros((0, 3), int)))
     joints = [name(mujoco.mjtObj.mjOBJ_JOINT, j) for j in range(model.njnt)]
     kinds = {int(JOINT.mjJNT_HINGE): "revolute", int(JOINT.mjJNT_SLIDE): "prismatic"}
+    def bounds(j):
+        turn = np.degrees if int(model.jnt_type[j]) == int(JOINT.mjJNT_HINGE) else float
+        limits = tuple(float(turn(v)) for v in model.jnt_range[j]) if model.jnt_limited[j] else None
+        motors = [abs(model.actuator_forcerange[u]).max() * abs(model.actuator_gear[u, 0]) for u in range(model.nu)
+                  if model.actuator_trntype[u] == mujoco.mjtTrn.mjTRN_JOINT and model.actuator_trnid[u, 0] == j and model.actuator_forcelimited[u]]
+        if model.jnt_actfrclimited[j]:
+            motors.append(abs(model.jnt_actfrcrange[j]).max())
+        return dict(range=limits, torque=float(min(motors)) if motors else None)
     snap.joints = [dict(name=n, body=body_names[model.jnt_bodyid[j]], type=kinds.get(int(model.jnt_type[j]), "other"),
-                        axis=data.xaxis[j].copy(), anchor=data.xanchor[j].copy()) for j, n in enumerate(joints)]
+                        axis=data.xaxis[j].copy(), anchor=data.xanchor[j].copy(), **bounds(j)) for j, n in enumerate(joints)]
     snap.frames = {name(mujoco.mjtObj.mjOBJ_SITE, s): data.site_xpos[s].copy() for s in range(model.nsite)} | \
                   {n: data.xpos[b].copy() for b, n in enumerate(body_names)}
     hinged = [(n, model.jnt_qposadr[j]) for j, n in enumerate(joints) if int(model.jnt_type[j]) in kinds]

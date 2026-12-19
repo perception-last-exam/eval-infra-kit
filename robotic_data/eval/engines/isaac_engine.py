@@ -7,6 +7,7 @@ import time
 
 import numpy as np
 import trimesh
+from scipy.spatial.transform import Rotation
 
 from .snapshot import ARM_JOINT, COMMAND, OBJECT, RESPONSE_S, RUN_S, SAMPLE_S, Snapshot
 
@@ -105,7 +106,11 @@ def run(path, app):
         kind = "revolute" if p.IsA(UsdPhysics.RevoluteJoint) else "prismatic" if p.IsA(UsdPhysics.PrismaticJoint) else "other"
         axis = local @ axes[p.GetAttribute("physics:axis").Get() or "X"] if kind != "other" else np.array([0., 0, 1])
         turned = M[:3, :3] @ axis
-        snap.joints.append(dict(name=p.GetName(), body=child.GetName(), type=kind, axis=turned / np.linalg.norm(turned), anchor=anchor))
+        value = lambda attribute: (lambda v: None if v is None or not np.isfinite(v) or abs(v) >= 1e30 else float(v))(p.GetAttribute(attribute).Get() if p.GetAttribute(attribute) else None)
+        lower, upper = value("physics:lowerLimit"), value("physics:upperLimit")
+        drive = "drive:angular:physics:maxForce" if kind == "revolute" else "drive:linear:physics:maxForce"
+        snap.joints.append(dict(name=p.GetName(), body=child.GetName(), type=kind, axis=turned / np.linalg.norm(turned), anchor=anchor,
+                                range=(lower, upper) if lower is not None and upper is not None else None, torque=value(drive)))
         ends[p.GetName()] = (stage.GetPrimAtPath(above[0]) if above else None, child, axis, kind)
         if kind == "revolute" and p.HasAPI(UsdPhysics.DriveAPI, "angular"):
             driven[p.GetName()] = p
@@ -166,11 +171,19 @@ def run(path, app):
     snap.speed = RUN_S / (time.time() - started)
     snap.times, snap.angles = np.array(times), {n: np.array(a) for n, a in angles.items()}
     snap.poses = {n: np.array(p) for n, p in poses.items()}
-    for b in bodies:                    # static objects stay where they are
+    for b in bodies:                    # the others move with the rigid body above them, or stay where they are
         if b.GetName() not in snap.poses:
             M = matrix(b, cache)
             R = M[:3, :3] / np.linalg.norm(M[:3, :3], axis=0)
-            snap.poses[b.GetName()] = np.tile([*M[:3, 3], *quaternion(R)], (len(times), 1))
+            carrier = next((q for q in iter_up(b) if q.GetName() in poses), None)
+            if carrier is None:
+                snap.poses[b.GetName()] = np.tile([*M[:3, 3], *quaternion(R)], (len(times), 1))
+                continue
+            C = matrix(carrier, cache)
+            Rc = C[:3, :3] / np.linalg.norm(C[:3, :3], axis=0)
+            at, turned = Rc.T @ (M[:3, 3] - C[:3, 3]), Rc.T @ R
+            now = [(p[:3], Rotation.from_quat([*p[4:], p[3]]).as_matrix()) for p in snap.poses[carrier.GetName()]]
+            snap.poses[b.GetName()] = np.array([[*(x + Q @ at), *quaternion(Q @ turned)] for x, Q in now])
     if not all(np.isfinite(p).all() for p in snap.poses.values()):
         snap.error = "the simulation became unstable"
     drift, rest_places = simulate(RESPONSE_S)

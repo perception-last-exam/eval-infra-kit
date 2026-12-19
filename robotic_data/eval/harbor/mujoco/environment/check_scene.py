@@ -6,8 +6,8 @@ import re
 import sys
 from pathlib import Path
 
-KINDS = ("corn_can small_can candle flame water_bottle plate spinner_board black_pad yellow_tray cube_yellow cube_black cube_pink cube_white track "
-         "locomotive wagon grill_pan sushi humanoid robot_arm table").split()
+KINDS = ("corn_can small_can candle flame water_bottle plate spinner_board black_pad yellow_tray cube_yellow cube_black track locomotive wagon "
+         "grill_pan sushi robot_arm table side_desk keyboard black_case desk_item").split()
 
 
 def mujoco_scene(path):
