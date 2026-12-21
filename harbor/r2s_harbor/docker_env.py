@@ -393,6 +393,33 @@ class SaferDockerEnvironment(DockerEnvironment):
                 self.logger.warning(f"could not stop leftover processes: {e}")
         await super()._apply_network_policy(network_policy)
 
+    async def _compose_exec(self, command, *, service, cwd, env, timeout_sec, user) -> ExecResult:
+        # Harbor 0.27.0 passes env as `docker compose exec -e KEY=VALUE` arguments, and on a shared host any user can
+        # read another user's command lines (/proc/<pid>/cmdline, no hidepid). That put CLAUDE_CODE_OAUTH_TOKEN and
+        # the whole prompt in `ps` for every user of the machine for the length of a Claude Code run (found
+        # 2026-12-21). Instead, write env to a private file, copy it into the container with `docker compose cp`
+        # (contents never on a command line), source it and delete it before the command runs.
+        if not env or service != MAIN_SERVICE_NAME:
+            return await super()._compose_exec(command, service=service, cwd=cwd, env=env, timeout_sec=timeout_sec,
+                                               user=user)
+        import secrets, shlex, tempfile
+        name = f"/tmp/.r2s-exec-env-{secrets.token_hex(8)}"
+        lines = "".join(f"export {k}={shlex.quote(str(v))}\n" for k, v in env.items())
+        fd, host = tempfile.mkstemp(prefix="r2s-exec-env-")          # mkstemp: mode 600, our user only
+        try:
+            with os.fdopen(fd, "w") as f:
+                f.write(lines)
+            await self.upload_file(host, name)
+        finally:
+            os.unlink(host)
+        prep = f"chmod 600 {name}"
+        if user is not None and str(user) not in ("0", "root"):
+            prep += f" && chown {shlex.quote(str(user))} {name}"
+        await super()._compose_exec(prep, service=service, cwd=None, env=None, timeout_sec=60, user="root")
+        wrapped = f". {name} && rm -f {name} && {{ {command}\n}}"
+        return await super()._compose_exec(wrapped, service=service, cwd=cwd, env=None, timeout_sec=timeout_sec,
+                                           user=user)
+
     async def exec(self, command, cwd=None, env=None, timeout_sec=None, user=None) -> ExecResult:
         if self._storage_exceeded:
             raise self._storage_error(self._storage_exceeded)
