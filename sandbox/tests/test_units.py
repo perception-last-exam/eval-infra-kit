@@ -7,6 +7,8 @@ Run: python tests/test_units.py
 import json
 import re
 import os
+import shutil
+import subprocess
 import sys
 import tempfile
 import time
@@ -972,6 +974,51 @@ if trimesh is not None:
                 rep = run(["table", bad])
                 assert rep.errors and "1 scene_path(s) do not resolve" in rep.errors[0], (bad, rep.errors)
 
+
+
+# ---------------- output-format check: Blender objects named by path (Bryan, 2026-12-21) ----------------
+
+BLEND_MAKE = r"""
+import bpy, sys
+bpy.ops.wm.read_factory_settings(use_empty=True)
+def box(name, size, loc, parent=None):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=loc)
+    o = bpy.context.active_object
+    o.name, o.scale = name, size
+    if parent:
+        o.parent = bpy.data.objects[parent]
+box("sink", (0.5, 0.5, 0.2), (0, 0, 0))
+box("sink_drain_flange", (0.1, 0.1, 0.05), (0, 0, 0.1), "sink")
+box("table", (1, 1, 1), (2, 0, 0))
+bpy.ops.wm.save_as_mainfile(filepath=sys.argv[-1])
+"""
+
+if shutil.which(os.environ.get("BLENDER", "blender")) is None:
+    print("SKIP output check Blender path tests: blender not on PATH")
+else:
+    @case("Output check: a Blender object may be named by a path that agrees with the parents; a contradicting path fails")
+    def _():
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("check_output", ROOT.parent / "tools" / "check_output.py")
+        co = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(co)
+        with tempfile.TemporaryDirectory() as d:
+            mk = Path(d) / "make.py"
+            mk.write_text(BLEND_MAKE)
+            subprocess.run([os.environ.get("BLENDER", "blender"), "--background", "--factory-startup", "--python", str(mk),
+                            "--", str(Path(d) / "scene.blend")], capture_output=True, timeout=300, check=True)
+
+            def run(paths):
+                rep = co.Report()
+                ents = [{"id": f"e{i}", "scene_path": p} for i, p in enumerate(paths)]
+                co.resolve_scene(Path(d), {"scene_file": "scene.blend", "entities": ents}, rep)
+                return rep
+            good = run(["table", "sink_drain_flange", "/table", "/sink", "/sink/sink_drain_flange", "sink/sink_drain_flange"])
+            assert not good.errors, good.errors
+            assert good.info["entities_resolved"] == 6 and good.info["blend_objects_named_by_path"] == 4, good.info
+            for bad in ("/table/sink_drain_flange", "/sink/nope", "/", "", "/sink_drain_flange/sink", ["sink"], None):
+                rep = run(["table", bad])
+                assert rep.errors and "1 scene_path(s) do not resolve" in rep.errors[0], (bad, rep.errors)
 
 
 # ---------------- disk stops are ours, never the model's (Bryan, 2026-12-15) ----------------

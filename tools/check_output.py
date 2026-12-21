@@ -6,7 +6,7 @@
 Checks: required files; manifest fields, units in meters, bbox_m shaped {min, max}, unique ids, parent/relation targets; camera.json has one valid
 entry per video frame; render.mp4 matches the video's frame count, size and rate; particle arrays;
 and that every manifest scene_path resolves in the scene file (USD via pxr, .blend via `blender`, .glb via trimesh;
-a glTF node may also be named by its path, "/parent/node", when the path agrees with the node hierarchy)
+a Blender object or glTF node may also be named by its path, "/parent/node", when the path agrees with the hierarchy)
 with a bbox close to the declared bbox_m. Exit code 1 if any error.
 """
 import argparse
@@ -51,6 +51,7 @@ for o in bpy.data.objects:
             res[o.name] = [[min(p[i] for p in pts) for i in range(3)], [max(p[i] for p in pts) for i in range(3)]]
         else:
             res[o.name] = None
+res["__parents__"] = {o.name: (o.parent.name if o.parent else None) for o in bpy.data.objects}
 res["__frames__"] = [bpy.context.scene.frame_start, bpy.context.scene.frame_end, bpy.context.scene.render.fps]
 json.dump(res, open(out, "w"))
 """
@@ -92,6 +93,26 @@ def bbox_ok(b):
     if not all(isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) for x in lo + hi):
         return False
     return all(l <= h for l, h in zip(lo, hi))
+
+
+def path_target(sp, names, parent_of):
+    """The object or node a scene_path names, or None. An exact name wins. Otherwise a path such as
+    "/sink/sink_drain_flange" names the object whose name is its last part (the prompt allows "object name, prim path or
+    glTF node name"); its earlier parts must be that object's ancestors, in order, though the root and in-between
+    objects may be left out. A path that contradicts the hierarchy names nothing."""
+    if not isinstance(sp, str):
+        return None
+    if sp in names:
+        return sp
+    parts = [x for x in sp.split("/") if x]
+    if not parts or parts[-1] not in names:
+        return None
+    anc, a = [], parent_of.get(parts[-1])
+    while a is not None and len(anc) <= len(names):
+        anc.append(a)
+        a = parent_of.get(a)
+    up = iter(reversed(anc))
+    return parts[-1] if all(x in up for x in parts[:-1]) else None
 
 
 def bbox_close(a, b, tol):
@@ -144,13 +165,19 @@ def resolve_scene(out, man, rep):
                 return
             objs = json.loads(op.read_text())
         bf = objs.pop("__frames__", None)
+        parent_of = {k: v for k, v in (objs.pop("__parents__", None) or {}).items() if v is not None}
         rep.info["blend_frames"] = bf
         n = man.get("n_frames")
         if bf and n and (bf[1] - bf[0] + 1 != n or abs(bf[2] - float(man.get("fps", bf[2]))) > 0.01):
             rep.warn(f"Blender frame range {bf[0]}..{bf[1]} at {bf[2]} fps does not cover {n} frames at {man.get('fps')} fps")
+        by_path = 0
         for e in ents:
             sp = e.get("scene_path")
-            got[e.get("id")] = objs[sp] if sp in objs else "missing"
+            t = path_target(sp, objs, parent_of)
+            got[e.get("id")] = "missing" if t is None else objs[t]
+            by_path += t is not None and t != sp
+        if by_path:
+            rep.info["blend_objects_named_by_path"] = by_path
     elif ext in (".glb", ".gltf"):
         try:
             import trimesh
@@ -166,23 +193,12 @@ def resolve_scene(out, man, rep):
         by_path = 0
         for e in ents:
             sp = e.get("scene_path")
-            if not isinstance(sp, str):
+            t = path_target(sp, nodes, parent_of)
+            if t is None:
                 got[e.get("id")] = "missing"
                 continue
-            if sp not in nodes:
-                # A path such as "/sink/sink_drain_flange" names the node whose name is its last part (the prompt allows
-                # "object name, prim path or glTF node name"). Its earlier parts must be that node's ancestors, in
-                # order; the root and in-between nodes may be left out. A path that contradicts the hierarchy fails.
-                parts = [x for x in sp.split("/") if x]
-                anc, a = [], parent_of.get(parts[-1]) if parts else None
-                while a is not None and len(anc) <= len(nodes):
-                    anc.append(a)
-                    a = parent_of.get(a)
-                up = iter(reversed(anc))
-                if not parts or parts[-1] not in nodes or not all(x in up for x in parts[:-1]):
-                    got[e.get("id")] = "missing"
-                    continue
-                sp, by_path = parts[-1], by_path + 1
+            if t != sp:
+                sp, by_path = t, by_path + 1
             todo, sub = [sp], []
             while todo:
                 n = todo.pop()
