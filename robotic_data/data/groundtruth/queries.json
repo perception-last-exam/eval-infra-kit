@@ -1,0 +1,298 @@
+[
+ {
+  "id": "dual-arm-tabletop-s01-q1",
+  "group": "rigid_distance",
+  "what_to_measure": "Outer diameter. The object is the small dark-blue can. Give the value in cm.",
+  "expected": 6.26,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q2",
+  "group": "rigid_distance",
+  "what_to_measure": "Inner diameter. The object is the train track. Give the value in cm.",
+  "expected": 32.46,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q3",
+  "group": "rigid_distance",
+  "what_to_measure": "Outer diameter. The object is the glass candle beside the board with the radial pattern. Give the value in cm.",
+  "expected": 5.43,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q4",
+  "group": "rigid_distance",
+  "what_to_measure": "Longer side, seen from above. The object is the grill pan with its handle. Give the value in cm.",
+  "expected": 48.46,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q5",
+  "group": "rigid_distance",
+  "what_to_measure": "Longer side, seen from above. The object is the yellow tray. Give the value in cm.",
+  "expected": 10.86,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q6",
+  "group": "rigid_distance",
+  "what_to_measure": "Horizontal distance from A to B. A is the centre of the white plate lying on the cloth. B is the centre of the train track. Give the value in cm.",
+  "expected": 28.11,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q7",
+  "group": "rigid_distance",
+  "what_to_measure": "Horizontal distance from A to B. A is the centre of the small dark-blue can. B is the centre of the white board with the radial pattern. Give the value in cm.",
+  "expected": 61.55,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q8",
+  "group": "rigid_distance",
+  "what_to_measure": "Horizontal distance from A to B. A is the centre of the round red sushi in the middle of the board with the radial pattern. B is the centre of the yellow tray. Give the value in cm.",
+  "expected": 111.92,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q9",
+  "group": "rigid_distance",
+  "what_to_measure": "Horizontal distance from A to B. A is the centre of the green corn can on the low shelf beside the left arm, off the cloth. B is the centre of the white board with the radial pattern. Give the value in cm.",
+  "expected": 66.65,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q10",
+  "group": "rigid_distance",
+  "what_to_measure": "Horizontal distance from A to B. A is the centre of the green corn can on the low shelf beside the left arm, off the cloth. B is the centre of the white plate lying on the cloth. Give the value in cm.",
+  "expected": 93.35,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q11",
+  "group": "rigid_distance",
+  "what_to_measure": "Horizontal distance from A to B. A is the centre of the green corn can on the low shelf beside the left arm, off the cloth. B is the centre of the glass candle beside the board with the radial pattern. Give the value in cm.",
+  "expected": 48.03,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q12",
+  "group": "rigid_distance",
+  "what_to_measure": "Horizontal distance from A to B. A is the centre of the green corn can on the low shelf beside the left arm, off the cloth. B is the centre of the flat black case on the side desk, in front of the keyboard. Give the value in cm.",
+  "expected": 104.28,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q13",
+  "group": "rigid_distance",
+  "what_to_measure": "Horizontal distance from A to B. A is the centre of the computer keyboard on the side desk. B is the centre of the train track. Give the value in cm.",
+  "expected": 174.65,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q14",
+  "group": "rigid_distance",
+  "what_to_measure": "Horizontal distance from A to B. A is the centre of the flat black case on the side desk, in front of the keyboard. B is the centre of the train track. Give the value in cm.",
+  "expected": 201.98,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q15",
+  "group": "rigid_distance",
+  "what_to_measure": "Horizontal distance from A to B. A is the centre of the computer keyboard on the side desk. B is the centre of the white board with the radial pattern. Give the value in cm.",
+  "expected": 136.33,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q16",
+  "group": "rigid_distance",
+  "what_to_measure": "Horizontal distance from A to B. A is the centre of the white board with the radial pattern. B is the centre of the flat black case on the side desk, in front of the keyboard. Give the value in cm.",
+  "expected": 158.87,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q17",
+  "group": "rigid_distance",
+  "what_to_measure": "Horizontal distance from A to B. A is the centre of the white plate lying on the cloth. B is the centre of the yellow tray. Give the value in cm.",
+  "expected": 87.64,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q18",
+  "group": "rigid_distance",
+  "what_to_measure": "Horizontal distance from A to B. A is the centre of the white plate lying on the cloth. B is the centre of the small dark-blue can. Give the value in cm.",
+  "expected": 58.98,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q19",
+  "group": "rigid_distance",
+  "what_to_measure": "Horizontal distance from A to B. A is the centre of the white plate lying on the cloth. B is the centre of the shrimp sushi on the board with the radial pattern. Give the value in cm.",
+  "expected": 28.15,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q20",
+  "group": "rigid_distance",
+  "what_to_measure": "Horizontal distance from A to B. A is the centre of the white plate lying on the cloth. B is the centre of the flat black case on the side desk, in front of the keyboard. Give the value in cm.",
+  "expected": 188.03,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q21",
+  "group": "rigid_distance",
+  "what_to_measure": "Horizontal distance from A to B. A is the centre of the yellow tray. B is the centre of the flat black case on the side desk, in front of the keyboard. Give the value in cm.",
+  "expected": 259.03,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q22",
+  "group": "rigid_distance",
+  "what_to_measure": "Horizontal distance from A to B. A is the centre of the yellow tray. B is the centre of the computer keyboard on the side desk. Give the value in cm.",
+  "expected": 228.3,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q23",
+  "group": "rigid_distance",
+  "what_to_measure": "Horizontal distance from A to B. A is the centre of the small dark-blue can. B is the centre of the round red sushi in the middle of the board with the radial pattern. Give the value in cm.",
+  "expected": 62.1,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q24",
+  "group": "rigid_distance",
+  "what_to_measure": "Horizontal distance from A to B. A is the centre of the small dark-blue can. B is the centre of the flat black case on the side desk, in front of the keyboard. Give the value in cm.",
+  "expected": 187.18,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q25",
+  "group": "rigid_distance",
+  "what_to_measure": "Horizontal distance from A to B. A is the centre of the round red sushi in the middle of the board with the radial pattern. B is the centre of the flat black case on the side desk, in front of the keyboard. Give the value in cm.",
+  "expected": 157.89,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q26",
+  "group": "object_count",
+  "what_to_measure": "Number of white plates, on the cloth and on the train. Give the value in count.",
+  "expected": 4,
+  "unit": "count",
+  "error_bound": "exact"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q27",
+  "group": "object_count",
+  "what_to_measure": "Number of wagons, without the locomotive. Give the value in count.",
+  "expected": 3,
+  "unit": "count",
+  "error_bound": "exact"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q28",
+  "group": "robot_state",
+  "what_to_measure": "Number of joints between base and gripper, without the gripper's own. The object is the left robot arm, seen from the camera's side of the table. Give the value in count.",
+  "expected": 6,
+  "unit": "count",
+  "error_bound": "exact"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q29",
+  "group": "robot_state",
+  "what_to_measure": "Number of joints whose axis is parallel to the elbow joint's, including the elbow. The object is the left robot arm, seen from the camera's side of the table. Give the value in count.",
+  "expected": 3,
+  "unit": "count",
+  "error_bound": "exact"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q30",
+  "group": "robot_state",
+  "what_to_measure": "Number of joints between base and gripper, without the gripper's own. The object is the right robot arm, seen from the camera's side of the table. Give the value in count.",
+  "expected": 6,
+  "unit": "count",
+  "error_bound": "exact"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q31",
+  "group": "robot_state",
+  "what_to_measure": "Number of joints whose axis is parallel to the elbow joint's, including the elbow. The object is the right robot arm, seen from the camera's side of the table. Give the value in count.",
+  "expected": 3,
+  "unit": "count",
+  "error_bound": "exact"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q32",
+  "group": "motion",
+  "what_to_measure": "Direction of the train seen from above: 1 if counterclockwise, 0 if clockwise. Give the value in count.",
+  "expected": 1,
+  "unit": "count",
+  "error_bound": "exact"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q33",
+  "group": "motion",
+  "what_to_measure": "Horizontal distance from the centre of the track to the centre of the locomotive. Give the value in cm.",
+  "expected": 19.11,
+  "unit": "cm",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q34",
+  "group": "robot_state",
+  "what_to_measure": "How far the elbow joint may turn each way from its zero position (half its range of motion). The object is the left robot arm, seen from the camera's side of the table. Give the value in deg.",
+  "expected": 180.0,
+  "unit": "deg",
+  "error_bound": "abs:2"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q35",
+  "group": "robot_state",
+  "what_to_measure": "Largest torque the motor of the first wrist joint (the joint after the elbow) may apply. The object is the left robot arm, seen from the camera's side of the table. Give the value in N m.",
+  "expected": 28.0,
+  "unit": "N m",
+  "error_bound": "2%"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q36",
+  "group": "robot_state",
+  "what_to_measure": "How far the elbow joint may turn each way from its zero position (half its range of motion). The object is the right robot arm, seen from the camera's side of the table. Give the value in deg.",
+  "expected": 180.0,
+  "unit": "deg",
+  "error_bound": "abs:2"
+ },
+ {
+  "id": "dual-arm-tabletop-s01-q37",
+  "group": "robot_state",
+  "what_to_measure": "Largest torque the motor of the first wrist joint (the joint after the elbow) may apply. The object is the right robot arm, seen from the camera's side of the table. Give the value in N m.",
+  "expected": 28.0,
+  "unit": "N m",
+  "error_bound": "2%"
+ }
+]
