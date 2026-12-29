@@ -14,7 +14,7 @@
   "extra_hosts": []
  },
  "limits": {
-  "wall_clock_s": 21600,
+  "wall_clock_s": 3600,
   "disk_mb": 100000,
   "memory_mb": 64000,
   "cpus": 16,
