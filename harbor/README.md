@@ -124,7 +124,7 @@ times they wait.
   person reads what it flags.
 
 **Limits** (from the task): 16 CPUs, 64 GB memory, 100 GB disk, one GPU (an H100 80 GB for official runs), 6 hours
-of agent time by default. The example task allows 1 hour.
+of agent time by default. The example task allows 2 hours.
 
 **Disk is generous on purpose.** The limit only stops a runaway writer before it fills a shared machine. It is never
 part of the challenge; real runs used up to about 25 GB. A trial stopped for disk ends with
