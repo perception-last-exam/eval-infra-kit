@@ -7,7 +7,9 @@ numpy
 scipy
 pillow
 opencv-python-headless
-pycolmap
+# The CUDA 12 build of pycolmap: same version and API as `pycolmap`, plus SIFT on the GPU and dense stereo. It uses the CUDA 12.6
+# runtime that torch 2.7.1 pins (cuda-toolkit 12.6.3 is an empty package that only names it).
+pycolmap-cuda12
 trimesh
 rtree
 networkx

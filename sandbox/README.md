@@ -226,7 +226,7 @@ r2s/verifier/     shared scoring code (mounted read-only at /opt/r2s in the veri
 image/            r2s-base.def (Apptainer), Dockerfile, requirements/ (the pinned packages), build.sh, gpu-cache/
 tasks/            tasks made by `r2s prepare` (not kept in git)
 tests/            the test suites, tests/tasks/ (test fixtures), probes/ (scripted agents), results*.json
-tools/            gpu_hold.py (GPU markers) and weight_audit.py (model-weight scan), used by the runner
+tools/            gpu_hold.py (GPU markers) and weight_audit.py (the model-weight check the runner makes after every trial, by hand)
 jobs/             trial folders (not kept in git; safe to delete)
 ALIGNMENT.md      decisions shared by the Apptainer and Docker back ends, open differences, test results
 ```
@@ -236,9 +236,10 @@ ALIGNMENT.md      decisions shared by the Apptainer and Docker back ends, open d
 - **Apptainer:** `image/build.sh` builds `image/r2s-base.sif` from `image/r2s-base.def` (about half an hour, 5.7 GB).
   Base image by digest, apt from a dated snapshot, Blender 4.5.3 checked by sha256, Python packages from the pinned
   lists in `image/requirements/`. Then build the GPU kernel cache with `tests/warm_gpu_cache.sh`.
-- **Docker:** `docker build -t r2s-base:0.3.2 -f image/Dockerfile image/`, then `tests/warm_gpu_cache_docker.sh`.
+- **Docker:** `docker build -t r2s-base:0.3.4 -f image/Dockerfile image/`, then `tests/warm_gpu_cache_docker.sh`.
 - **Or pull the built image** (public, no login): `docker pull ghcr.io/perception-last-exam/r2s-base@sha256:8bec6354da95b2adc73cb304aa351bbc9242378e23cb9668e255f8398d1fe668`
-  (tag `0.3.2`, 9 layers, 5.9 GB compressed).
+  (tag `0.3.2`, 9 layers, 5.9 GB compressed). The recipe here is newer (0.3.4: pycolmap with CUDA, Pillow in Blender's Python, pip
+  that works in virtual environments); 0.3.4 is not on the registry yet.
 
 Not in the repository: the built image, `image/gpu-cache/`, `jobs/`, `tasks/`, videos, and the stored
 reconstructions for the replay test.

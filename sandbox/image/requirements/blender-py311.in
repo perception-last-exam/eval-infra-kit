@@ -3,6 +3,7 @@
 # copy is never replaced). The geometry libraries runs used inside Blender scripts, so a build script can use them
 # without a second interpreter.
 scipy
+pillow
 trimesh
 rtree
 networkx

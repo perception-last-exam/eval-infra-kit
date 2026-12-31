@@ -7,7 +7,7 @@ cat > /tmp/bl.py <<'BL'
 import importlib, importlib.metadata as md, json, re, sys
 import bpy, numpy
 REQ = "/opt/r2s-pkgs/requirements"
-MOD = {"mapbox-earcut": "mapbox_earcut"}
+MOD = {"mapbox-earcut": "mapbox_earcut", "pillow": "PIL"}
 L = {m.group(1).lower().replace("_", "-"): m.group(2)
      for m in re.finditer(r"^([A-Za-z0-9][\w.-]*)==(\S+)", open(REQ + "/blender-py311.lock").read(), re.M)}
 out = {"numpy": numpy.__version__, "python": sys.version.split()[0], "pkgs": {}, "bad": []}
@@ -37,7 +37,7 @@ PYOPENGL_PLATFORM=egl python3 - <<'PY'
 import importlib, importlib.metadata as md, json, os, re, subprocess, time
 REQ = "/opt/r2s-pkgs/requirements"
 MOD = {"opencv-python-headless": "cv2", "pillow": "PIL", "scikit-image": "skimage", "scikit-learn": "sklearn",
-       "usd-core": "pxr", "mapbox-earcut": "mapbox_earcut", "imageio-ffmpeg": "imageio_ffmpeg", "python-fcl": "fcl"}
+       "usd-core": "pxr", "mapbox-earcut": "mapbox_earcut", "pycolmap-cuda12": "pycolmap", "imageio-ffmpeg": "imageio_ffmpeg", "python-fcl": "fcl"}
 def names(f):
     # The package name only: a line may also carry a version range and a comment ("mujoco>=3,<4  # ...").
     return [re.match(r"[A-Za-z0-9][\w.-]*", l.strip()).group(0) for l in open(f"{REQ}/{f}") if l.strip() and not l.startswith("#")]
@@ -86,6 +86,28 @@ try:
 except Exception as e:
     r["torch"] = {"error": f"{type(e).__name__}: {e}"[:300]}
     r["bad"].append("torch.cuda: " + r["torch"]["error"])
+try:
+    # pycolmap: the CUDA build, SIFT and matching on the trial's GPU, and the same package on the CPU
+    import tempfile
+    import numpy as np
+    import pycolmap
+    from PIL import Image
+    r["pycolmap"] = {"version": pycolmap.__version__, "has_cuda": pycolmap.has_cuda}
+    with tempfile.TemporaryDirectory() as d:
+        os.mkdir(d + "/im")
+        im = np.kron(np.random.default_rng(0).integers(0, 255, (60, 80, 3), np.uint8), np.ones((10, 10, 1), np.uint8))
+        for i in range(2):
+            Image.fromarray(np.roll(im, 12 * i, 1)).save(f"{d}/im/{i}.png")
+        for dev in ("cuda", "cpu"):
+            db = f"{d}/{dev}.db"
+            pycolmap.extract_features(db, d + "/im", device=getattr(pycolmap.Device, dev))
+            pycolmap.match_exhaustive(db, device=getattr(pycolmap.Device, dev))
+            with pycolmap.Database.open(db) as q:
+                r["pycolmap"][dev + "_matches"] = q.num_inlier_matches()
+            if r["pycolmap"][dev + "_matches"] < 500:
+                r["bad"].append(f"pycolmap on {dev}: only {r['pycolmap'][dev + '_matches']} matches")
+except Exception as e:
+    r["bad"].append(f"pycolmap: {type(e).__name__}: {e}"[:300])
 def geom(label, fn):
     try:
         r["geometry"][label] = fn()

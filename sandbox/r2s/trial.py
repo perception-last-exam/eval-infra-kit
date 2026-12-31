@@ -192,7 +192,7 @@ class Trial:
         env.update({"PATH": path, "TMPDIR": "/tmp", "LANG": "C.UTF-8", "TERM": "dumb",
                     "HTTPS_PROXY": proxy, "HTTP_PROXY": proxy, "https_proxy": proxy, "http_proxy": proxy, "ALL_PROXY": proxy,
                     "NO_PROXY": "127.0.0.1,localhost", "no_proxy": "127.0.0.1,localhost",
-                    "PIP_USER": "1", "PIP_BREAK_SYSTEM_PACKAGES": "1", "PYTHONUSERBASE": "/home/agent/.local",
+                    "PIP_BREAK_SYSTEM_PACKAGES": "1", "PYTHONUSERBASE": "/home/agent/.local",
                     "PIP_NO_CACHE_DIR": "1",       # pip's cache is a second copy of every package, counted against the disk limit
                     "CUDA_CACHE_PATH": "/home/agent/.nv/ComputeCache", "CUDA_CACHE_MAXSIZE": "2147483648",
                     "OPTIX_CACHE_PATH": "/home/agent/.cache/optix",
