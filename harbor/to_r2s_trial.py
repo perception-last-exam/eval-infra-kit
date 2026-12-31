@@ -26,6 +26,7 @@ KIT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(KIT / "sandbox"))
 from r2s.cli import default_image  # noqa: E402
 from r2s.trial import Trial  # noqa: E402
+from r2s.weights import check as weight_check  # noqa: E402
 
 DISK_ERRORS = {"StorageLimitExceededError": "disk_limit", "HostDiskLowError": "host_disk_low"}
 DISK_NOTES = {"storage-exceeded.txt": "disk_limit", "host-disk-low.txt": "host_disk_low"}
@@ -72,11 +73,12 @@ def convert(harbor_trial, task_dir, out, backend="apptainer", image=""):
         (t.dir / "work" / "output").mkdir(parents=True)
     manifest = t.collect()
     (t.dir / "harbor_trial.json").write_text(json.dumps(record, indent=1, default=str))
+    weights = weight_check(h, t.dir / "weights.json")         # what arrived with the trial; our Apptainer back end has also written env-*/weights.json
     if stop:
         t.status["exit_reason"], t.status["runner_failure"] = stop
         t._save_status()
     return {"r2s_trial": str(t.dir), "files": len(manifest.get("files", [])) if isinstance(manifest, dict) else None,
-            "skipped": manifest.get("skipped") if isinstance(manifest, dict) else None,
+            "skipped": manifest.get("skipped") if isinstance(manifest, dict) else None, "weights": weights,
             **({"stopped_for_disk": stop[0], "not_scored": True} if stop else {})}
 
 

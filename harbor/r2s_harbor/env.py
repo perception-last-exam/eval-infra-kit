@@ -550,10 +550,26 @@ class ApptainerEnvironment(BaseEnvironment):
             used = self._image.stat().st_blocks * 512 >> 20
             (self._log_dir() / "storage.txt").write_text(
                 f"writable layer image: {used} MB allocated, limit {self._effective_storage_mb} MB (+ ext3 overhead)\n")
+        await asyncio.to_thread(self._weight_check)
         if delete and not self.options.keep_scratch:
             _rmtree(self._scratch)
             _rmtree(self._run)
             _rmtree(self._ctl)
+
+    def _weight_check(self):
+        """Model weights are not allowed: list what looks like them in everything the container wrote, and the model hosts it
+        was refused, in env-*/weights.json, before those files are deleted. For a person to read; it changes no reward."""
+        dirs = [(n, self._scratch / n) for n in ("ovl", "tmp") if (self._scratch / n).is_dir()]
+        if not dirs:
+            return
+        sys.path.insert(0, str(HERE.parent.parent / "sandbox"))
+        from r2s.weights import check
+        logs = self._log_dir()
+        if self._image:
+            self.logger.warning("model weights check: storage_mode=image, so only /tmp and the network log are checked")
+        r = check(self.trial_paths.trial_dir, logs / "weights.json", extra=dirs, skip=(self._scratch.name,))
+        if r["flagged"] or r.get("error"):
+            self.logger.warning(f"model weights check: {r} (see {logs / 'weights.json'})")
 
     # ---- commands
     async def _request(self, req, timeout=None):

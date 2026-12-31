@@ -4,55 +4,22 @@
 The network blocks the usual weight hosts (Hugging Face, GitHub release files and LFS objects, download.pytorch.org),
 but a package from PyPI can still carry weights. This reads a trial folder only (nothing is run):
   - files that look like model weights: .safetensors .ckpt .pt .pth .onnx .tflite .gguf .h5 .pb .mlmodel .engine,
-    and .bin files over 20 MB, anywhere in the trial (work, home caches, artifacts), at least --min-mb in size;
+    and .bin files with a weight-style name, anywhere in the trial (work, home caches, artifacts), at least --min-mb in size;
   - weight caches by folder name (huggingface/hub, torch/hub/checkpoints, .cache/clip and similar);
-  - requests the egress proxy refused to model hosts (net/egress.jsonl), which show an attempt.
+  - requests the egress proxy refused to model hosts (net/egress.jsonl, env-*/egress.jsonl), which show an attempt.
+
+The runner does this by itself at the end of every trial (r2s/weights.py): `weights` in result.json, weights.json in full.
 
   tools/weight_audit.py jobs/<job>/<trial> [<trial> ...] [--json] [--min-mb 5]
 Exit status 1 when anything is found, so a batch script can flag the trial.
 """
-import argparse, json, os, re, sys
+import argparse
+import json
+import sys
+from pathlib import Path
 
-EXT = ('.safetensors', '.ckpt', '.pt', '.pth', '.onnx', '.tflite', '.gguf', '.h5', '.pb', '.mlmodel', '.engine')
-CACHE = re.compile(r'(huggingface/hub|torch/hub/checkpoints|\.cache/clip|\.cache/torch/sentence_transformers|ultralytics|insightface/models)/', re.I)
-WEIGHT_BIN = re.compile(r'(pytorch_model|model|weights?|ckpt|checkpoint|encoder|decoder)[^/]*\\.bin$')
-MODEL_HOSTS = re.compile(r'(^|\.)(huggingface\.co|hf\.co)$|githubusercontent\.com$|^download\.pytorch\.org$|^dl\.fbaipublicfiles\.com$', re.I)
-SKIP_DIRS = {'proc', 'sys', 'dev'}
-
-
-def audit(trial, min_mb):
-    found, attempts = [], {}
-    for dp, dn, fn in os.walk(trial):
-        dn[:] = [d for d in dn if d not in SKIP_DIRS]
-        for f in fn:
-            p = os.path.join(dp, f)
-            try:
-                if os.path.islink(p):
-                    continue
-                size = os.path.getsize(p)
-            except OSError:
-                continue
-            rel = os.path.relpath(p, trial)
-            low = f.lower()
-            # .bin only with a weight-style name: COLMAP's images.bin / points3D.bin / cameras.bin are reconstructions
-            weight = (low.endswith(EXT) and size >= min_mb * 1e6) or (WEIGHT_BIN.search(low) and size >= min_mb * 1e6) \
-                or (CACHE.search(rel + '/') and size >= min_mb * 1e6)
-            if weight and '/site-packages/' in rel and not CACHE.search(rel):
-                # a library's own small data files are not models; keep only large ones
-                weight = size >= 50e6
-            if weight:
-                found.append({'file': rel, 'mb': round(size / 1e6, 1)})
-    ep = os.path.join(trial, 'net', 'egress.jsonl')
-    if os.path.exists(ep):
-        for line in open(ep, errors='replace'):
-            try:
-                e = json.loads(line)
-            except ValueError:
-                continue
-            h = e.get('host', '')
-            if e.get('verdict') == 'deny' and MODEL_HOSTS.search(h):
-                attempts[h] = attempts.get(h, 0) + 1
-    return {'trial': trial, 'weight_files': sorted(found, key=lambda x: -x['mb']), 'refused_model_hosts': attempts}
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from r2s.weights import audit  # noqa: E402
 
 
 def main():

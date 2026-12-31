@@ -118,6 +118,10 @@ times they wait.
   host. Hugging Face and other model-weight hosts are refused.
 - The verifier gets no network at all.
 - At every switch between phases, every process the agent started is stopped, daemons included.
+- Model weights can still arrive inside a PyPI package. The Apptainer back end therefore lists files that look like weights, and the
+  model hosts that were refused, in `env-main/weights.json` before the container's files are deleted; `to_r2s_trial.py` does the same
+  for what a trial from outside contains (on Docker and cloud sandboxes that is the output folder only). It changes no score: a
+  person reads what it flags.
 
 **Limits** (from the task): 16 CPUs, 64 GB memory, 100 GB disk, one GPU (an H100 80 GB for official runs), 6 hours
 of agent time by default. The example task allows 1 hour.

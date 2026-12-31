@@ -743,6 +743,11 @@ class Trial:
             row["packages"] = {"locks": pk["locks"], **pk["summary"]}
         except Exception as e:                             # noqa: BLE001
             row["packages"] = {"error": f"{type(e).__name__}: {e}"}
+        # model weights (not allowed): recorded for a person to read, never a score. artifacts/ is a copy of work/output, judge/ is ours
+        from .weights import check as weight_check
+        row["weights"] = weight_check(d, d / "weights.json", skip=("artifacts", "judge"))
+        if row["weights"]["flagged"] or row["weights"].get("error"):
+            self.log(f"model weights check: {row['weights']} (see weights.json)")
         (d / "result.json").write_text(json.dumps(row, indent=1, default=str))
         self.status["state"] = "done"
         self._save_status()
