@@ -123,8 +123,8 @@ times they wait.
   for what a trial from outside contains (on Docker and cloud sandboxes that is the output folder only). It changes no score: a
   person reads what it flags.
 
-**Limits** (from the task): 16 CPUs, 64 GB memory, 100 GB disk, one GPU (an H100 80 GB for official runs), 6 hours
-of agent time by default. The example task allows 2 hours.
+**Limits** (from the task): 16 CPUs, 64 GB memory, 100 GB disk, one GPU (an H100 80 GB for official runs), 2 hours
+of agent time by default.
 
 **Disk is generous on purpose.** The limit only stops a runaway writer before it fills a shared machine. It is never
 part of the challenge; real runs used up to about 25 GB. A trial stopped for disk ends with
@@ -140,7 +140,7 @@ the container sees that one card, as index 0.
 
 - **Official runs: one NVIDIA H100 80 GB per trial.** Report official results from H100 runs only.
 - **Internal testing: other NVIDIA cards are fine**, for example A6000, A100 or L40S.
-- Why one card type: render speed differs by card, so the same 6 hours buy different amounts of work. On the same
+- Why one card type: render speed differs by card, so the same 2 hours buy different amounts of work. On the same
   scenes, EEVEE ran 2.6 to 6.8 times slower on an H100 than on an A6000, and Cycles 1.2 to 1.3 times faster.
 - The exported `task.toml` asks for the card: `gpu_types = ["H100"]`. Cloud environments that choose the card from
   it (Modal, GKE, Daytona) start an H100.
