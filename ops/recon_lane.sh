@@ -25,6 +25,9 @@ OPS="$(cd "$(dirname "$0")" && pwd)"
 cd "${R2S_HOME:-$OPS/../sandbox}" || exit 2
 [ $# -ge 4 ] || { sed -n '2,10p' "$0"; exit 2; }
 JOB=$1; AGENT=$2; MODEL=$3; shift 3
+# The effort is EFFORT, or the end of a model name that carries it (gemini-4-neon-xhigh); anything else is refused.
+EFFORT=${EFFORT:-${MODEL##*-}}
+case "$EFFORT" in minimal|low|medium|high|xhigh|max) ;; *) echo "set EFFORT: '$EFFORT' (from $MODEL) is not an effort level"; exit 2;; esac
 VARIANT=${VARIANT:-blender}; MIN_FREE_GB=${MIN_FREE_GB:-22}; MIN_WEEKLY_PERCENT=${MIN_WEEKLY_PERCENT:-10}
 MAX_DISK_WAIT_S=${MAX_DISK_WAIT_S:-86400}; GPU_WAIT_S=${GPU_WAIT_S:-3600}; MAX_TRIES=${MAX_TRIES:-8}
 # GPU=auto (default): only a fully empty GPU, and the run leaves if someone else starts using it. GPU=<index>: that card,
@@ -85,7 +88,7 @@ except Exception:
   if [ "$MODE" = resume ]; then
     CMD=(python3 -m r2s resume "$D" --gpu "$GPU" --gpu-wait "$GPU_WAIT_S"); OUT="jobs/$JOB/$T.resume.out"
   else
-    CMD=(python3 -m r2s run --task "$TASK" --agent "$AGENT" --model "$MODEL" --effort "${EFFORT:-${MODEL##*-}}" --job "$JOB" --trial "$T" --gpu "$GPU" --gpu-wait "$GPU_WAIT_S"); OUT="jobs/$JOB/$T.runner.out"
+    CMD=(python3 -m r2s run --task "$TASK" --agent "$AGENT" --model "$MODEL" --effort "$EFFORT" --job "$JOB" --trial "$T" --gpu "$GPU" --gpu-wait "$GPU_WAIT_S"); OUT="jobs/$JOB/$T.runner.out"
     [ -n "${AGENT_CFG:-}" ] && CMD+=(--agent-cfg "$AGENT_CFG")
     [ -n "${TRIAL_CFG:-}" ] && CMD+=(--cfg "$TRIAL_CFG")
   fi

@@ -233,7 +233,13 @@ def check(out, video=None):
         man = json.loads((out / "manifest.json").read_text())
     except Exception as e:
         rep.err(f"manifest.json unreadable: {e}")
-    ents = man.get("entities", []) if isinstance(man, dict) else []
+        man = None
+    if man is not None and not (isinstance(man, dict) and man):
+        rep.err("manifest.json is not a JSON object with content")
+    man = man if isinstance(man, dict) else {}
+    ents = man.get("entities") or []
+    if man and not ents:
+        rep.err("manifest lists no entities")
     rep.info["entities"] = len(ents)
     rep.info["parts"] = sum(1 for e in ents if e.get("parent"))
     rep.info["types"] = sorted({str(e.get("type")) for e in ents})
@@ -279,9 +285,9 @@ def check(out, video=None):
         for f in frames:
             K = np.array(f.get("K"), float)
             T = np.array(f.get("cam_to_world"), float)
-            if K.shape != (3, 3) or K[0, 0] <= 0:
+            if K.shape != (3, 3) or not np.isfinite(K).all() or min(K[0, 0], K[1, 1]) <= 0 or np.abs(K[2] - [0, 0, 1]).max() > 1e-6:
                 badK += 1
-            if T.shape != (4, 4) or abs(np.linalg.det(T[:3, :3]) - 1) > 1e-3 or np.abs(T[:3, :3] @ T[:3, :3].T - np.eye(3)).max() > 1e-3:
+            if T.shape != (4, 4) or not np.isfinite(T).all() or np.abs(T[3] - [0, 0, 0, 1]).max() > 1e-6 or abs(np.linalg.det(T[:3, :3]) - 1) > 1e-3 or np.abs(T[:3, :3] @ T[:3, :3].T - np.eye(3)).max() > 1e-3:
                 badR += 1
         if badK:
             rep.err(f"{badK} camera frames have a bad K")
