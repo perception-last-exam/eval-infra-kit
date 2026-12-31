@@ -34,8 +34,8 @@ ROOT = Path(__file__).resolve().parent.parent          # the sandbox folder
 SAFE_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,99}")
 VIDEO_EXT = (".mov", ".mp4", ".m4v")
 ERROR_BOUND = re.compile(r"(\d+(\.\d+)?%|exact|abs:\d+(\.\d+)?)")
-# The reconstruction runs of earlier rounds used these; change them per task with --limits.
-LIMITS = {"wall_clock_s": 21600, "disk_mb": 100000, "memory_mb": 64000, "cpus": 16, "pids": 8192}
+# The benchmark's protocol: 2 hours of agent time per run. Change them per task with --limits.
+LIMITS = {"wall_clock_s": 7200, "disk_mb": 100000, "memory_mb": 64000, "cpus": 16, "pids": 8192}
 VERIFIER = {"dir": "verifier", "gt_dir": "gt", "cmd": ["bash", "/verifier/run.sh"], "timeout_s": 2400, "gpu": False,
             "memory_mb": 32000, "cpus": 8, "needs_task_input": True}
 
@@ -103,6 +103,8 @@ def judge_queries(scene, prompts):
         bound = str(q.get("error_bound") or "10%").strip()
         if not ERROR_BOUND.fullmatch(bound):
             raise SystemExit(f"query {qid}: error_bound {bound!r} is not 'N%', 'exact' or 'abs:X'")
+        if q.get("gt_value") == 0 and bound.endswith("%"):
+            raise SystemExit(f"query {qid}: the true value is 0, so {bound} of it is 0 too; give error_bound as 'abs:X' or 'exact'")
         out.append({"id": qid, "group": q.get("metric_domain"), "what_to_measure": what,
                     "expected": q.get("gt_value"), "unit": (str(q["gt_unit"]).strip() if q.get("gt_unit") is not None else None),
                     "error_bound": bound})

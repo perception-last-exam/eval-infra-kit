@@ -111,8 +111,7 @@ def parse_usage(provider, body, content_type):
                 if t == "message_start":
                     u = from_obj(ev.get("message", {}).get("usage"))
                     if u:
-                        inp, seen = u[1], True
-                        out = u[0]
+                        inp = u[1]        # the output count comes with message_delta; a stream cut off before it stays unread
                 elif t == "message_delta" and isinstance(ev.get("usage"), dict) and "output_tokens" in ev["usage"]:
                     out, seen = int(ev["usage"]["output_tokens"]), True     # cumulative
             else:

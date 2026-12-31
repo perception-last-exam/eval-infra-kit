@@ -183,5 +183,10 @@
   "test": "Disk: the judge judges nothing and scores nothing for a run stopped for disk; resume refuses a limit still exceeded",
   "ok": true,
   "why": ""
+ },
+ {
+  "test": "Model weights: the runner checks every finished trial and records what it finds, without touching the score",
+  "ok": true,
+  "why": ""
  }
 ]

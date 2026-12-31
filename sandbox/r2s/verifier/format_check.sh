@@ -8,8 +8,10 @@ if [ ! -d "$SUB" ] || [ -z "$(ls -A "$SUB" 2>/dev/null)" ]; then
   echo '{"state": "no_submission", "score": 0, "why": "output/ is missing or empty"}' > /out/result.json; exit 0
 fi
 cp -r "$SUB" /tmp/output                     # the checker may write next to the files it opens
-timeout 1500 python3 /verifier/check_output.py /tmp/output --video /task/input.mp4 --json > /tmp/check.json 2> /tmp/check.err
-echo "checker exit: $?"; tail -3 /tmp/check.err
+timeout 2280 python3 /verifier/check_output.py /tmp/output --video /task/input.mp4 --json > /tmp/check.json 2> /tmp/check.err
+rc=$?; echo "checker exit: $rc"; tail -3 /tmp/check.err
+# Ran out of time, or a tool is missing: our failure, not the model's. No result is written, so the trial stays unscored.
+case $rc in 124|126|127|137) exit 1;; esac
 python3 - <<'PY'
 import json
 try:

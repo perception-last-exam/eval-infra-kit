@@ -101,7 +101,8 @@ def t_other_error_passes_through():
 
 
 def t_weekly_limit_waits_days():
-    a = make(["limit:You've hit your Fable limit · resets Dec 31, 2am (America/Los_Angeles)", "ok"])
+    day = datetime.now() + timedelta(days=3)          # a fixed date stops being "days away" once it comes
+    a = make([f"limit:You've hit your Fable limit · resets {day:%b} {day.day}, 2am (America/Los_Angeles)", "ok"])
     real = A.asyncio.sleep
     no_sleep.waited = []
     A.asyncio.sleep = no_sleep

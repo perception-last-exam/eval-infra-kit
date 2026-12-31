@@ -476,9 +476,15 @@ def _():
     assert compare(q(30, "cm"), {"value": None, "unit": "cm", "status": "missing"})["ok"] is False
     assert compare(q(30, "cm"), {"value": "thirty", "unit": "cm"})["ok"] is False
     assert compare(q(30, "cm"), None)["ok"] is False
+    assert compare(q(1, "m"), {"value": 1.1, "unit": "m", "status": "ok"})["ok"] is True              # exactly on the 10% bound
+    assert compare(q(1, "m"), {"value": 1.1001, "unit": "m", "status": "ok"})["ok"] is False
+    assert compare(q(1, "m"), {"value": 1.0, "unit": "m", "status": "invalid"})["ok"] is False
+    assert compare(q(0.75, "m", "exact"), {"value": 1.0, "unit": "m", "status": "ok"})["ok"] is False
+    for bad in ({"value": float("nan"), "unit": "", "status": "ok"}, {"value": float("inf"), "unit": "", "status": "ok"}, {"value": 1, "unit": ""}):
+        assert compare(q(1, "count", "exact"), bad).get("malformed") is True and compare(q(1, "count", "exact"), bad)["ok"] is False
     assert compare(q(None, "cm"), {"value": 12, "unit": "cm", "status": "ok"})["ok"] is None
-    rows = [dict(compare(q(1, "m", g="a"), {"value": 1, "unit": "m"}), id="1"), dict(compare(q(1, "m", g="a"), {"value": 2, "unit": "m"}), id="2"),
-            dict(compare(q(1, "m", g="b"), {"value": 1, "unit": "m"}), id="3")]
+    rows = [dict(compare(q(1, "m", g="a"), {"value": 1, "unit": "m", "status": "ok"}), id="1"), dict(compare(q(1, "m", g="a"), {"value": 2, "unit": "m", "status": "ok"}), id="2"),
+            dict(compare(q(1, "m", g="b"), {"value": 1, "unit": "m", "status": "ok"}), id="3")]
     s = summarise(rows)
     assert s["measurements_correct"] == 2 and s["groups"] == {"a": False, "b": True} and s["scene_pass"] is False
 
@@ -1045,6 +1051,34 @@ def _():
         except SystemExit as e:
             assert "--disk-mb" in str(e), e
         assert json.loads((t.dir / "trial.json").read_text())["limits"]["disk_mb"] == 2
+
+
+@case("Model weights: the runner checks every finished trial and records what it finds, without touching the score")
+def _():
+    from r2s.weights import audit, check
+    verdict = {"state": "scored", "score": 0.25, "all_pass": False}
+    with tempfile.TemporaryDirectory() as d:
+        _mini_task(d)
+        clean = _mini_trial(d, "ok", name="clean")
+        (clean.dir / "work" / "sparse").mkdir(parents=True)
+        (clean.dir / "work" / "sparse" / "points3D.bin").write_bytes(b"\0" * (6 << 20))       # COLMAP's own output, not a model
+        row = clean.finish({"files": [], "bytes": 0, "skipped": 0}, verdict)
+        assert row["weights"] == {"flagged": False, "files": 0, "mb": 0, "refused_model_hosts": {}}, row["weights"]
+        t = _mini_trial(d, "ok", name="weights")
+        for f in ("work/dl/weights.bin", "home/net.safetensors", "artifacts/output/copy.pt", "home/small.pt"):
+            (t.dir / f).parent.mkdir(parents=True, exist_ok=True)
+            (t.dir / f).write_bytes(b"\0" * ((1 if "small" in f else 6) << 20))
+        (t.dir / "net").mkdir(exist_ok=True)
+        (t.dir / "net" / "egress.jsonl").write_text("\n".join([json.dumps({"verdict": "deny", "host": "huggingface.co"}), "not json",
+                                                               json.dumps({"verdict": "allow", "host": "pypi.org"}), json.dumps({"verdict": "deny"})]))
+        row = t.finish({"files": [], "bytes": 0, "skipped": 0}, verdict)
+        assert row["score"] == 0.25 and row["state"] == "scored", row
+        assert row["weights"]["flagged"] is True and row["weights"]["files"] == 2, row["weights"]
+        assert row["weights"]["refused_model_hosts"] == {"huggingface.co": 1}, row["weights"]
+        full = json.loads((t.dir / "weights.json").read_text())
+        assert sorted(f["file"] for f in full["weight_files"]) == ["home/net.safetensors", "work/dl/weights.bin"], full
+        assert len(audit(t.dir)["weight_files"]) == 3                                         # by hand: artifacts/ too
+        assert check(t.dir, out=Path(d) / "no" / "such" / "folder.json")["flagged"] is None    # a failing check never raises
 
 
 ok = sum(1 for _, good, _ in results if good)

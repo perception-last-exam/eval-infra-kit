@@ -1,6 +1,6 @@
 # r2s-base for Docker: same content as r2s-base.def (Apptainer).
 # Built and tested on Docker 25.0.3 (RTX A6000). Differences from Apptainer: ../ALIGNMENT.md.
-#   docker build -t r2s-base:0.3.2 -f image/Dockerfile image/
+#   docker build -t r2s-base:0.3.4 -f image/Dockerfile image/
 # Base pinned by digest (the one the tested image was built from); a moving tag would change the image silently.
 FROM ubuntu:24.04@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b
 ARG BLENDER_VERSION=4.5.3
@@ -28,8 +28,8 @@ RUN curl -fsSL "https://download.blender.org/release/Blender4.5/blender-${BLENDE
 
 # Python packages from the shared lock files (same as r2s-base.def; ALIGNMENT.md item 18). Exact versions with hashes,
 # nothing resolved at build time. The labels name the lock digests; a stale copy fails the build here.
-ARG LOCK_PY312=e83831d85870f597b55e7293b5ac3d52d1af7b28054a99c266793856a0e73943
-ARG LOCK_BLENDER_PY311=ef1ec6924eab307f2f3f5bd986a35594bd7d36e71f3c4131612bae30632a461d
+ARG LOCK_PY312=b4fd928e6781934156b008f2ba9c1c66ad2ebfe7e1be06db1f683737c646a47e
+ARG LOCK_BLENDER_PY311=2c0f87c1634fd7bea74b3fe573386d3b244c98fd9ce856616e15a211f7758aac
 COPY requirements/py312.lock requirements/blender-py311.lock requirements/py312.in requirements/blender-py311.in /opt/r2s-pkgs/requirements/
 RUN printf '%s  %s\n' "${LOCK_PY312}" /opt/r2s-pkgs/requirements/py312.lock "${LOCK_BLENDER_PY311}" /opt/r2s-pkgs/requirements/blender-py311.lock \
       | sha256sum -c - \
@@ -40,10 +40,13 @@ RUN printf '%s  %s\n' "${LOCK_PY312}" /opt/r2s-pkgs/requirements/py312.lock "${L
  && echo /opt/r2s-pkgs/blender-py311 > /opt/blender/4.5/python/lib/python3.11/site-packages/r2s-pkgs.pth
 
 # Agents install with plain "pip install"; send that to the user's own site (the image is read-only at run time).
+# "user = true" goes to /usr/pip.conf, which only the system Python's pip reads: in /etc/pip.conf it also applied inside virtual
+# environments, where pip then refused every install or put it outside the environment.
 # Written after the installs above, so those go to the system site.
-RUN printf '[global]\nbreak-system-packages = true\nuser = true\ndisable-pip-version-check = true\n' > /etc/pip.conf
+RUN printf '[global]\nbreak-system-packages = true\ndisable-pip-version-check = true\n' > /etc/pip.conf \
+ && printf '[global]\nuser = true\n' > /usr/pip.conf
 
-LABEL org.real2sim.version=0.3.2 \
+LABEL org.real2sim.version=0.3.4 \
       org.real2sim.blender_sha256=975c58fcb244273838534bba771e64ad87739216b0f9b39a888531a49a72d845 \
       org.real2sim.lock.py312=${LOCK_PY312} \
       org.real2sim.lock.blender_py311=${LOCK_BLENDER_PY311}

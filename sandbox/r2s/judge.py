@@ -16,7 +16,9 @@ Judge image (ALIGNMENT item 23): every judge of one run starts in one image, by 
 scoring, name one image with --image and pin its ID with --image-id; scores.json records the image and its ID, and
 one label folder never mixes answers made in different images.
 """
+import hashlib
 import json
+import math
 import re
 import subprocess
 import sys
@@ -58,6 +60,11 @@ def convert(value, unit, counting=False):
     return u[0], float(value) * u[1]
 
 
+def within(err, limit):
+    """err <= limit, with an answer exactly on the bound counted as inside (1.1 against 1 at 10% is 0.10000000000000009)."""
+    return err <= limit or math.isclose(err, limit, rel_tol=1e-9)
+
+
 def compare(query, result):
     """Score one judge answer. Returns {"ok": bool|None, ...}; ok is None when there is nothing to score against."""
     out = {"id": query["id"], "group": query.get("group"), "expected": query.get("expected"), "unit": query.get("unit"),
@@ -71,6 +78,13 @@ def compare(query, result):
         return out
     if isinstance(result["value"], bool) or not isinstance(result["value"], (int, float)):
         out["why"] = "value is not a number"
+        return out
+    if not math.isfinite(result["value"]) or result.get("status") not in ("ok", "approximate", "ambiguous", "invalid"):
+        # Not one of the answers the judge prompt allows: a failed evaluation, not a wrong reconstruction.
+        out.update(malformed=True, why=f"not a valid judge answer (status {result.get('status')!r}, value {result['value']!r})")
+        return out
+    if result["status"] == "invalid":
+        out["why"] = "the judge reports that the submission cannot be loaded"
         return out
     if query.get("expected") is None:
         out.update(ok=None, why="no expected value yet; recorded only")
@@ -86,11 +100,11 @@ def compare(query, result):
         return out
     bound = str(out["error_bound"]).strip().lower()
     if bound == "exact":
-        ok = round(got) == round(exp) and abs(got - round(got)) < 1e-6
+        ok = abs(got - exp) < 1e-6
     elif bound.startswith("abs:"):
-        ok = abs(got - exp) <= float(bound[4:]) * UNITS[_unit_key(query.get("unit"))][1]
+        ok = within(abs(got - exp), float(bound[4:]) * UNITS[_unit_key(query.get("unit"))][1])
     else:
-        ok = exp != 0 and abs(got - exp) / abs(exp) <= float(bound.rstrip("%")) / 100
+        ok = within(abs(got - exp), abs(exp) * float(bound.rstrip("%")) / 100)
     out.update(ok=bool(ok), got_in_expected_unit=round(got / UNITS[_unit_key(query.get("unit"))][1], 6))
     return out
 
@@ -203,6 +217,14 @@ def run_judges(trial_dir, agent, agent_cfg, parallel=2, only=None, label=None, f
     backend_name = parent.cfg.get("backend", "apptainer")
     image = image or parent.cfg["image"]
     run_image, image_digest = judge_image(parent.backend, backend_name, image, image_id)
+    # What an answer depends on besides the image: the question as asked, the submission's files and the judge.
+    man = parent.dir / "artifacts.manifest.json"
+    sub_id = hashlib.sha256(json.dumps(json.loads(man.read_text())["files"], sort_keys=True).encode()).hexdigest() if man.is_file() else None
+
+    def judged_what(q):
+        return {"question": hashlib.sha256(template.replace("{WHAT_TO_MEASURE}", q["what_to_measure"]).encode()).hexdigest(),
+                "submission": sub_id, "agent": agent, "model": agent_cfg.get("model"), "effort": agent_cfg.get("effort")}
+
     if not force:
         # One label folder, one image: answers kept from an earlier run must come from this same image.
         clash = []
@@ -213,12 +235,18 @@ def run_judges(trial_dir, agent, agent_cfg, parallel=2, only=None, label=None, f
                     had = (json.loads((sub / "result.json").read_text()).get("pins") or {}).get("image")
                     if not same_id(had, image_digest):
                         clash.append(f"{q['id']} (made with {had})")
+                    key = jroot / label / f"{q['id']}.judged.json"          # absent for answers made before this record existed
+                    if key.is_file():
+                        was, now_ = json.loads(key.read_text()), judged_what(q)
+                        diff = [k for k in now_ if was.get(k) != now_[k]]
+                        if diff:
+                            clash.append(f"{q['id']} (the {', '.join(diff)} changed since)")
                 elif sub.exists() and json.loads((sub / "trial.json").read_text()).get("image") != run_image:
                     clash.append(f"{q['id']} (unfinished, started with {json.loads((sub / 'trial.json').read_text()).get('image')})")
             except (OSError, ValueError):
                 clash.append(f"{q['id']} (unreadable record)")
         if clash:
-            raise RuntimeError(f"{jroot / label} holds answers from another image, or one whose ID is unknown: {'; '.join(clash)}. "
+            raise RuntimeError(f"{jroot / label} holds answers that do not belong to this judge run: {'; '.join(clash)}. "
                                f"This run's image is {image}, ID {image_digest}. Judge again with --force (or remove those folders), "
                                f"or use a new --label.")
 
@@ -231,6 +259,8 @@ def run_judges(trial_dir, agent, agent_cfg, parallel=2, only=None, label=None, f
             if sub.exists():                                   # an interrupted judge run: continue it
                 cmd = [sys.executable, "-m", "r2s", "resume", str(sub)]
             else:
+                (jroot / label).mkdir(parents=True, exist_ok=True)
+                (jroot / label / f"{q['id']}.judged.json").write_text(json.dumps(judged_what(q), indent=1))
                 tdir = jroot / "_tasks" / label / q["id"]
                 (tdir / "input").mkdir(parents=True, exist_ok=True)
                 (tdir / "instruction.md").write_text(template.replace("{WHAT_TO_MEASURE}", q["what_to_measure"]))
@@ -275,6 +305,8 @@ def run_judges(trial_dir, agent, agent_cfg, parallel=2, only=None, label=None, f
         if result is None:
             c.update(ok=None if q.get("expected") is None else False, pending=True,
                      why=f"judge did not finish: {(row and row.get('exit_reason')) or start_error or 'no record'}")
+        elif c.pop("malformed", False):
+            c.update(ok=None if q.get("expected") is None else False, pending=True)
         used = ((row or {}).get("pins") or {}).get("image")
         c["judge"] = {"exit_reason": row and row.get("exit_reason"), "active_s": row and row.get("active_s"),
                       "usage": row and row.get("usage"), "method": (result or {}).get("method"), "notes": (result or {}).get("notes"),
@@ -323,6 +355,12 @@ def run_judges(trial_dir, agent, agent_cfg, parallel=2, only=None, label=None, f
                 if not c.get("pending"):
                     c.update(ok=None if c.get("expected") is None else False, pending=True,
                              why=f"the judge image changed during the run (now {after}, pinned {image_digest})")
+    scores_p = jroot / label / "scores.json"
+    if only and scores_p.is_file():             # --only judges some questions again: keep the other rows
+        old = {r["id"]: r for r in json.loads(scores_p.read_text()).get("measurements", [])}
+        old.update({r["id"]: r for r in rows})
+        order = [q["id"] for q in json.loads((parent.task_dir / jcfg["queries"]).read_text())]
+        rows = [old[i] for i in order if i in old]
     out = {"trial": parent.name, "task": parent.task["id"], "judge": {"agent": agent, "model": agent_cfg.get("model"),
            "effort": agent_cfg.get("effort"), "auth": agent_cfg.get("auth", "subscription"), "image": image, "image_id": image_digest,
            "image_pinned": bool(image_id), "solver_image_id": solver_image_id},

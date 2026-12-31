@@ -519,16 +519,28 @@ class ClaudeCode(Agent):
     def usage(self, stdout_paths):
         tot = {"input_tokens": 0, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0, "output_tokens": 0,
                "turns": 0, "cost_usd": 0.0, "permission_denials": 0}
+        # `usage` in a result line covers the main conversation of that attempt only. `modelUsage` and `total_cost_usd` cover
+        # everything, subagents included, and run on across the attempts of one session: take the last of each session.
+        last, open_attempt = {}, False
         for p in stdout_paths:
             for e in self._events(p):
-                if e.get("type") == "result":
-                    u = e.get("usage") or {}
-                    for k in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens", "output_tokens"):
-                        tot[k] += int(u.get(k) or 0)
+                if e.get("type") == "assistant":
+                    open_attempt = True
+                elif e.get("type") == "result":
+                    open_attempt = False
+                    last[e.get("session_id")] = e
                     tot["turns"] += int(e.get("num_turns") or 0)
-                    tot["cost_usd"] += float(e.get("total_cost_usd") or 0)
                     tot["permission_denials"] += len(e.get("permission_denials") or [])
+        names = {"input_tokens": "inputTokens", "cache_read_input_tokens": "cacheReadInputTokens",
+                 "cache_creation_input_tokens": "cacheCreationInputTokens", "output_tokens": "outputTokens"}
+        for e in last.values():
+            for m in (e.get("modelUsage") or {}).values():
+                for k, name in names.items():
+                    tot[k] += int(m.get(name) or 0)
+            tot["cost_usd"] += float(e.get("total_cost_usd") or 0)
         tot["cost_usd"] = round(tot["cost_usd"], 4)
+        if open_attempt or not last:      # stopped before its last result line (a time limit): the counts above miss that part
+            tot["usage_incomplete"] = True
         return tot
 
 
